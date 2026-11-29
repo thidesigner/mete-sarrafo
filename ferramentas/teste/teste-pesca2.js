@@ -9,7 +9,7 @@ const { chromium } = require('playwright'); const fs = require('fs'); const T = 
   const PESCA_MAR = { x: -27, z: -24.3 }, PIER_MAR = { z1: -16.5 }, LOJA_PESCA = { x: -31.5, z: -14.6 }, PESCA_LUGAR = { x: -36, z: -6.3 };
   const pg = await ctx.newPage(); const errs = []; pg.on('pageerror', e => errs.push(e.message));
   await pg.goto('http://localhost:8767/teste/'); { const ab = await pg.$('#abertura'); if (ab) await ab.click(); }
-  await pg.evaluate(() => { window.PRACA_HORA_TESTE = 12; window.PESCA_CLIMA_TESTE = "sol"; G.perfil = "Andre"; G.banco.Andre = 9000; G.peixes = {}; G.mochila = {}; G.pescaXp = {}; G.historias = { vistas: historiasAgora().map(h => h.id) }; salvar(); ir("lobby"); });
+  await pg.evaluate(() => { window.PRACA_HORA_TESTE = 12; window.PESCA_CLIMA_TESTE = "sol"; window.PESCA_CHEFE_TESTE = "nenhum"; window.EVENTO_TESTE = "nenhum"; window.MONSTRO_TESTE = null; G.perfil = "Andre"; G.banco.Andre = 9000; G.peixes = {}; G.mochila = {}; G.pescaXp = {}; G.historias = { vistas: historiasAgora().map(h => h.id) }; salvar(); ir("lobby"); });
   await pg.click('[data-a="praca"]'); await pg.waitForTimeout(1500); const r = {};
   const ir = (x, z, yaw = 0, alt = .4) => pg.evaluate(([x, z, yaw, alt]) => { PRACA.pesca = null; Object.assign(PRACA.eu, { x, z, y: 0 }); PRACA.yaw = yaw; PRACA.alt = alt; }, [x, z, yaw, alt]);
   const botao = () => pg.evaluate(() => $("pr-acao").hidden ? null : $("pr-acao").textContent);

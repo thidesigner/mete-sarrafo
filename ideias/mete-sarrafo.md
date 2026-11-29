@@ -441,3 +441,22 @@ Skin que **não aparece na loja** e não pode ser comprada: só se ganha com um 
 - **🔨 Forja do Ferreiro Brasa:** faz 4 varas novas com peixes da mochila.
 - **🧺 Bancada da Tia Juca:** troca peixes e lixo por iscas.
 
+## Pescaria 4 (pedido do Andre, 29/11): o que ainda faltava dos jogos de pesca
+
+- **Eventos com hora marcada:**
+  - 🏆 **Torneio:** todo começo de hora; ganha quem juntar mais pontos pescando contra os moradores das ilhas.
+  - ☄️ **Meteoro:** cai numa ilha; quem pega a pedra ganha uma 💠 relíquia.
+  - 🦈 **Caçada:** um Tubarão-tigre Dourado aparece num círculo no mar.
+  - 🐋 **Migração:** duas baleias atravessam o mar; pescando perto delas vem a Baleia-azul.
+- **🌌 Aurora:** aparece de noite e dá muita sorte.
+- **Equipamentos:** tanque de ar (60 ou 180 segundos), nadadeiras, planador, lanterna, GPS e mochilas maiores.
+- **🎨 Cor da vara:** Dourada, Neon, Gelo, Fogo e Arco-íris.
+- **💠 Relíquias:** dão encantos especiais (Estelar, Relâmpago, Titânico, Gêmeo).
+- **🧳 Mercador viajante** na Ilha do Porto, com ofertas que mudam todo dia.
+- **Poderes das varas especiais:** pegar 2 peixes, peixes maiores, congelar o peixe, isca grátis, mais XP.
+- **Livro dos peixes:**
+  - maestria de cada peixe (10, 30 e 100 pegos);
+  - prêmio por completar cada lugar;
+  - títulos (Caçador de Chefes, Campeão do Torneio, Pescador Cósmico...).
+- Fica para depois, se o Andre quiser: troca de peixes entre amigos.
+

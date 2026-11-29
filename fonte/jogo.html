@@ -480,6 +480,9 @@ button.evt-faixa { cursor: pointer; font-family: inherit; }
 .praca.pr-cena .pr-monstro { display: none !important; } .praca.pr-treme2 canvas { animation: prTreme2 .5s linear; } @keyframes prTreme2 { 20% { transform: translate(6px, -4px); } 40% { transform: translate(-6px, 3px); } 60% { transform: translate(4px, 4px); } 80% { transform: translate(-3px, -3px); } }
 .pr-pesca.pp-alerta { box-shadow: 0 0 0 4px #ff4d6d, 0 0 24px #ff4d6d; }
 @media (prefers-reduced-motion: reduce) { .praca.pr-treme2 canvas { animation: none; } }
+.pr-eventos { position: absolute; left: 12px; top: 384px; pointer-events: none; max-height: 150px; overflow: hidden; z-index: 5; max-width: 62%; background: rgba(11,27,51,.82); color: #fff; border: 2px solid #ffd23f; border-radius: 14px; padding: 6px 10px; font: 700 12px/1.35 Nunito, sans-serif; }
+.pr-eventos[hidden] { display: none; } .pr-eventos hr { border: 0; border-top: 1px solid rgba(255,255,255,.2); margin: 4px 0; } .pr-eventos i { display: inline-block; font-style: normal; color: #ffd23f; } .pr-eventos .pm-vida { width: 160px; }
+.praca .pr-clima.pr-chefe, .praca .pr-clima.pr-monstro { display: none !important; } .praca.pr-cena .pr-eventos { display: none !important; }
 .pp-esp-arco { animation: ppArco 2s linear infinite; } .pp-esp-gigante { transform: scale(1.12); filter: drop-shadow(0 0 5px #3d9bff); }
 @keyframes ppArco { to { filter: hue-rotate(360deg) drop-shadow(0 0 6px #ff7ad9); } }
 @media (prefers-reduced-motion: reduce) { .pp-pegou, .pp-esp-arco { animation: none; } }
@@ -7999,7 +8002,7 @@ function pegarPeixe(P) {
   pescaHoje(nome); G.pesca.por[nome] = (G.pesca.por[nome] || 0) + 1;
   let extra = "";
   if (px.k === "bau") { const v = 30 + Math.floor(Math.random() * 51); G.banco[nome] = Math.round(((G.banco[nome] || 0) + v) * 10) / 10; extra = ` Dentro tinha ${v} moedas! 🪙`; }
-  else { const mo = mochilaDe(nome); if (mo.length < MOCHILA_MAX) mo.push({ k: px.k, tam: P.tam, esp: esp ? esp.k : null, v: valorPeixe(px, P.tam, esp) }); else extra = " (mochila cheia: venda na Loja de pesca!)"; }
+  else { const mo = mochilaDe(nome); if (mo.length < mochilaMax(nome)) mo.push({ k: px.k, tam: P.tam, esp: esp ? esp.k : null, v: valorPeixe(px, P.tam, esp) }); else extra = " (mochila cheia: venda na Loja de pesca!)"; }
   if (!aq.bonusLivro && PEIXES.every(p => aq[p.k])) { aq.bonusLivro = 1; G.banco[nome] = Math.round(((G.banco[nome] || 0) + PESCA_LIVRO_BONUS) * 10) / 10; extra += ` Livro dos peixes completo! +${PESCA_LIVRO_BONUS} 🎉`; }
   extra += ganharXpPesca(nome, xpDoPeixe(px, esp)) + talvezMapa(nome, px);
   salvarPlacar(); montarPeixesAquario3D();
@@ -8131,9 +8134,9 @@ function passoMar(dt, t) {
 /* ---------- Loja de pesca: vender, varas e iscas ---------- */
 function lojaPescaHTML() {
   const nome = perfil(), inv = invPesca(nome), aba = PRACA.pescaAba || "vender", mo = mochilaDe(nome), total = mo.reduce((a, x) => a + x.v, 0);
-  const abas = [["vender", "💰 Vender"], ["avaliar", "🔍 Avaliador"], ["varas", "🎣 Varas"], ["encantar", "✨ Encantar"], ["iscas", "🪱 Iscas"], ["gaiolas", "🦀 Gaiolas"], ["radar", "📡 Radar"], ["totens", "🗿 Totens"]].map(([k, t]) => `<button type="button" class="chip pick" data-a="pescaAba" data-k="${k}" aria-pressed="${aba === k}">${t}</button>`).join("");
+  const abas = [["vender", "💰 Vender"], ["avaliar", "🔍 Avaliador"], ["varas", "🎣 Varas"], ["encantar", "✨ Encantar"], ["iscas", "🪱 Iscas"], ["gaiolas", "🦀 Gaiolas"], ["radar", "📡 Radar"], ["totens", "🗿 Totens"], ["equip", "🧰 Equipamentos"]].map(([k, t]) => `<button type="button" class="chip pick" data-a="pescaAba" data-k="${k}" aria-pressed="${aba === k}">${t}</button>`).join("");
   let corpo = "";
-  if (aba === "vender") corpo = mo.length ? `<p class="lb-sub">🎒 Mochila: ${mo.length}/${MOCHILA_MAX} · vale ${total} moedas</p><button class="lb-comprar" data-a="pescaVenderTudo">💰 Vender tudo por ${total}</button>
+  if (aba === "vender") corpo = mo.length ? `<p class="lb-sub">🎒 Mochila: ${mo.length}/${mochilaMax(nome)} · vale ${total} moedas</p><button class="lb-comprar" data-a="pescaVenderTudo">💰 Vender tudo por ${total}</button>
     <div class="aq-grid">${mo.map((x, i) => { const p = PEIXES.find(q => q.k === x.k) || PEIXES[0], e = x.esp && ESPECIAIS_PEIXE.find(q => q.k === x.esp), r = raridadePeixe(p);
       return `<button type="button" class="aq-card" style="border-color:${r[1]}" data-a="pescaVender" data-i="${i}"><img class="aq-img${e ? " pp-esp-" + e.k : ""}" src="${urlPeixe(p.k)}" alt=""><b>${e ? e.ic + " " : ""}${esc(p.nome)}</b><small>${fmtTam(x.tam)}</small><small>🪙 ${x.v}</small></button>`; }).join("")}</div>`
     : `<p class="lb-sub">🎒 Sua mochila está vazia. Vá pescar no lago ou no mar!</p>`;
@@ -8160,7 +8163,7 @@ function aquarioHTML() {
   const onde = p => nomeLugarPesca(p.z) + (p.noite ? " · 🌙 noite" : "") + (p.chefe ? " · 👑 peixe chefe" : p.evento ? " · 🌠 só na Chuva de estrelas" : "");
   const cards = PEIXES.slice().sort((a, b) => a.r - b.r || a.z.localeCompare(b.z)).map(p => { const tem = aq[p.k], r = raridadePeixe(p), mx = (aq.max || {})[p.k];
     return `<div class="aq-card${tem ? "" : " aq-falta"}" style="border-color:${r[1]}"><img class="aq-img" src="${urlPeixe(p.k, !tem)}" alt=""><b>${tem ? esc(p.nome) : "???"}</b>
-      <small style="color:${r[1]}">${p.r ? "★".repeat(p.r) : "🗑️"} ${r[0]}</small><small>${onde(p)}</small>${tem ? `<small>× ${tem}${mx ? ` · maior: ${fmtTam(mx)}` : ""}</small>` : ""}<small>🪙 ${p.m}</small></div>`; }).join("");
+      <small style="color:${r[1]}">${p.r ? "★".repeat(p.r) : "🗑️"} ${r[0]}</small><small>${onde(p)}</small>${tem ? `<small>× ${tem}${mx ? ` · maior: ${fmtTam(mx)}` : ""}</small><small>${maestriaTxt(tem)}</small>` : ""}<small>🪙 ${p.m}</small></div>`; }).join("");
   const esp = ESPECIAIS_PEIXE.map(e => `${e.ic} ${e.nome}: ${(aq.esp || {})[e.k] || 0}`).join(" · ");
   setTimeout(animarAquarioPainel, 30);
   return `<div class="mi-caixa"><h2 class="lb-secao">📖 Livro dos peixes de ${esc(nome)}</h2><p class="pp-mini">⭐ Nível ${nivelPesca(nome)} · ${tituloPesca(nivelPesca(nome))} · ${xpPescaDe(nome)} XP</p>
@@ -8689,7 +8692,7 @@ function lojaPesca2Corpo(aba, nome, inv) {
     return `<div class="pp-item"><span class="aq-ic">${v.ic}</span><div><b>${esc(v.nome)}</b><small>${v.enc ? `Encanto: ${v.enc.ic} ${v.enc.nome} (${v.enc.dica})` : "Sem encanto"}</small></div><span></span></div>
       ${PRACA.encRes ? `<p class="pp-res">${PRACA.encRes}</p>` : ""}
       <button class="lb-comprar" data-a="pescaEncantar" ${nv < NIVEL_ENCANTO ? "disabled" : ""}>${nv < NIVEL_ENCANTO ? `🔒 Nível ${NIVEL_ENCANTO} de pescador` : `✨ Encantar por 🪙 ${PRACA_ENC_TXT(v)}`}</button>
-      <p class="lb-sub">Sorteia um encanto para a vara que você está usando (troca o que ela já tem):</p>${ENCANTOS.map(e => `<p class="pp-mini">${e.ic} <b>${e.nome}</b>: ${e.dica}</p>`).join("")}`; }
+      <p class="lb-sub">Sorteia um encanto para a vara que você está usando (troca o que ela já tem):</p>${ENCANTOS.filter(e => !e.reliquia).map(e => `<p class="pp-mini">${e.ic} <b>${e.nome}</b>: ${e.dica}</p>`).join("")}`; }
   if (aba === "gaiolas") { const n = invPesca(nome).gaiolas || 0, postas = Object.keys(gaiolasDe(nome)).length;
     return `<p class="lb-sub">🦀 A gaiola fica na água e pega bichos sozinha. Ponha no começo de um píer (lago, mar ou ilha) e volte em ${GAIOLA_MIN} minutos para recolher.</p>
       <div class="pp-item"><span class="aq-ic">🦀</span><div><b>Gaiolas: ${n} (${postas} na água)</b><small>Máximo ${GAIOLA_MAX}</small></div><button class="lb-comprar" data-a="pescaGaiola" ${n >= GAIOLA_MAX ? "disabled" : ""}>${n >= GAIOLA_MAX ? "Máximo" : `🪙 ${GAIOLA_PRECO}`}</button></div>`; }
@@ -8716,7 +8719,7 @@ function recolherGaiola(z) {
   G.peixes = G.peixes || {}; const aq = G.peixes[nome] = G.peixes[nome] || {}; let xp = 0;
   for (let i = 0; i < n; i++) { let x = Math.random() * lista.reduce((a, p) => a + p.p, 0), p = lista[0]; for (const q of lista) { x -= q.p; if (x <= 0) { p = q; break; } }
     const tam = Math.round(p.tam[0] + (p.tam[1] - p.tam[0]) * Math.random() * .7); aq[p.k] = (aq[p.k] || 0) + 1; aq.max = aq.max || {}; if (!aq.max[p.k] || tam > aq.max[p.k]) aq.max[p.k] = tam;
-    const mo = mochilaDe(nome); if (mo.length < MOCHILA_MAX) mo.push({ k: p.k, tam, esp: null, v: valorPeixe(p, tam, null) }); pegos.push(p); xp += xpDoPeixe(p) * .5; }
+    const mo = mochilaDe(nome); if (mo.length < mochilaMax(nome)) mo.push({ k: p.k, tam, esp: null, v: valorPeixe(p, tam, null) }); pegos.push(p); xp += xpDoPeixe(p) * .5; }
   ganharXpPesca(nome, xp); salvarPlacar(); montarPeixesAquario3D();
   toast(`🦀 A gaiola pegou: ${pegos.map(p => p.nome).join(", ")}!`); if (typeof tocarNotas === "function") tocarNotas([[72, 84, 0, .2, "triangle"]]);
 }
@@ -9720,7 +9723,7 @@ montarIlhas3D = function (s) { _montarIlhas3DNado(s); try { montarFundo3D(s); mo
 function passoNado(dt, t) {
   const B = PRACA.bosque, F = B && B.fundo, eu = PRACA.eu, k = PRACA.keys || {}, nome = perfil(); if (!F) return;
   const naAguaAgora = podeNadar() && regiaoNado(eu.x, eu.z);
-  if (naAguaAgora && !PRACA.nado) { PRACA.nado = { prof: 0, y: -.55, ar: AR_MAX }; if (PRACA.pesca) pararPesca(); if (typeof respingo === "function") respingo(eu.x, eu.z, 16); if (typeof bip === "function") bip(200, .1); }
+  if (naAguaAgora && !PRACA.nado) { PRACA.nado = { prof: 0, y: -.55, ar: arMax() }; if (PRACA.pesca) pararPesca(); if (typeof respingo === "function") respingo(eu.x, eu.z, 16); if (typeof bip === "function") bip(200, .1); }
   if (!naAguaAgora && PRACA.nado) { PRACA.nado = null; if (eu.y < 0) eu.y = 0; }
   const N = PRACA.nado, hud = $("pr-nado");
   if (N) {
@@ -9731,7 +9734,7 @@ function passoNado(dt, t) {
     if (eu.y < N.y) eu.y = N.y; eu.vy = Math.min(eu.vy, 0);
     const embaixo = eu.y < -1.3;
     if (embaixo) { N.ar -= dt; if (N.ar <= 0 && !N.semAr) { N.ar = 0; N.semAr = true; toast("😮‍💨 O ar acabou! Subindo..."); if (typeof bip === "function") bip(150, .2); } }
-    else N.ar = Math.min(AR_MAX, N.ar + dt * 5);
+    else N.ar = Math.min(arMax(), N.ar + dt * 5);
     if (embaixo && Math.random() < dt * 3 && typeof faiscaPracaCor === "function") faiscaPracaCor(eu.x + (Math.random() - .5) * .3, eu.y + 1.6, eu.z, 0, 1.5, 0, 1.2, "#dff6ff");   // bolhinhas
     // pérolas
     const pegas = perolasPegas(nome);
@@ -9745,7 +9748,7 @@ function passoNado(dt, t) {
       toast(`🏴‍☠️ Baú do navio afundado! +${v} moedas`); if (typeof sfxVitoria === "function") sfxVitoria(); }
   }
   if (hud) { hud.hidden = !N || !!PRACA.hist; if (N) { const pg = perolasPegas(nome).length;
-    hud.querySelector(".pn-ar i").style.width = Math.round(N.ar / AR_MAX * 100) + "%"; hud.querySelector(".pn-ar").classList.toggle("baixo", N.ar < 7);
+    hud.querySelector(".pn-ar i").style.width = Math.round(N.ar / arMax() * 100) + "%"; hud.querySelector(".pn-ar").classList.toggle("baixo", N.ar < 7);
     hud.querySelector(".pn-txt").textContent = `🌊 ${N.prof < .3 ? "Nadando" : Math.round(N.prof + .5) + " m de fundo"} · 🦪 ${pg}/${PEROLAS_DIA}`; } }
   // enfeites do fundo
   for (const a of F.algas) a.m.rotation.z = Math.sin(t * 1.2 + a.f) * .18;
@@ -10083,6 +10086,215 @@ lugaresPraca = function () {
 };
 const _abrirPracaMonstro = abrirPraca;
 abrirPraca = function () { _abrirPracaMonstro(); const box = $("praca"); if (!box || !PRACA.on) return; box.insertAdjacentHTML("beforeend", `<div class="pr-clima pr-monstro" id="pr-monstro" hidden></div>`); };
+/* ===================== Pescaria 4: eventos do mar, equipamentos, relíquias e mais (pedido do Andre) =====================
+   Eventos com hora marcada (igual em todos os aparelhos; para testar window.EVENTO_TESTE = "cacada" | "migracao" | "meteoro" | "torneio"):
+     🏆 torneio (min 0–10 de cada hora), ☄️ meteoro (min 5–20 das horas pares), 🦈 caçada (min 15–25), 🐉 Rei das Ondas (30–45, bloco anterior), 🐋 migração (48–58).
+   🌌 Aurora: clima da noite (sorte e especiais). Equipamentos (EQUIP, aba 🧰 da loja): tanque de ar, nadadeiras, planador, lanterna, GPS, mochila maior.
+   💠 Relíquias (do meteoro, do mercador e da caçada) para os encantos especiais (ENCANTOS com reliquia: true). Poderes das varas (VARA_PODER).
+   Livro: prêmio por lugar completo (G.lugarCompleto), maestria por peixe (10/30/100) e títulos (G.titulosPesca). 🧳 Mercador viajante na Ilha do Porto. Skins de vara (SKINS_VARA). */
+const minutoHora = () => (Date.now() % 3600000) / 60000, horaAbs = () => Math.floor(Date.now() / 3600000);
+function eventoMar(k) {
+  if (window.EVENTO_TESTE) return window.EVENTO_TESTE === k ? { id: k + "teste", resta: 9 } : null;
+  const m = minutoHora(), h = horaAbs(), id = k + h;
+  if (k === "torneio" && m < 10) return { id, resta: Math.ceil(10 - m) };
+  if (k === "meteoro" && h % 2 === 0 && m >= 5 && m < 20) return { id, resta: Math.ceil(20 - m) };
+  if (k === "cacada" && m >= 15 && m < 25) return { id, resta: Math.ceil(25 - m) };
+  if (k === "migracao" && m >= 48 && m < 58) return { id, resta: Math.ceil(58 - m), f: (m - 48) / 10 };
+  return null;
+}
+const semente = n => { let s = (n * 9301 + 49297) % 233280; return () => (s = (s * 9301 + 49297) % 233280) / 233280; };
+/* ---------- peixes dos eventos ---------- */
+PEIXES.push(
+  { k: "tigredourado", ic: "🦈", nome: "Tubarão-tigre Dourado", z: "mar", r: 5, p: 0, m: 700, tam: [300, 550], f: 3.8, evento: "cacada" },
+  { k: "baleiaazul", ic: "🐋", nome: "Baleia-azul da Migração", z: "mar", r: 5, p: 0, m: 650, tam: [2000, 3000], f: 3.7, evento: "migracao" });
+Object.assign(PEIXE_TAM, Object.fromEntries(PEIXES.map(p => [p.k, [p.tam[0], p.tam[1], p.f]])));
+Object.assign(ARTE_PEIXE, {
+  tigredourado: { L: 84, h: 21, cima: "#c8961e", barriga: "#fff3c8", nad: "#a87a10", rabo: "tubarao", dorsalGrande: true, guelras: true, dentes: true, listras: ["#5a3a0a"], borda: "#5a3a0a", brilho: true },
+  baleiaazul: { L: 90, h: 24, cima: "#3a5a8a", barriga: "#c8d8ea", nad: "#2a4a7a", rabo: "cauda", olhoPequeno: true, sulcos: true, pintas: "#8aa8cc" } });
+const lugarCacada = () => { const r = semente(horaAbs() + 7); let x, z; for (let i = 0; i < 40; i++) { x = MAR.x0 + 20 + r() * (MAR.x1 - MAR.x0 - 40); z = MAR.z1 + 20 + r() * (MAR.z0 - MAR.z1 - 40); if (naAgua(x, z) && !Object.values(ILHAS).some(il => Math.hypot(x - il.x, z - il.z) < il.r + 12)) break; } return { x, z }; };
+function baleiasPos(f) { const r = semente(horaAbs() + 3), z0 = -40 - r() * 60, z1 = -110 - r() * 70; return [0, 1].map(i => ({ x: -30 - (MAR.x1 - MAR.x0 - 30) * f - i * 9, z: z0 + (z1 - z0) * f + i * 6 })); }
+const _morderPeixeEventos = morderPeixe;
+morderPeixe = function (P) {
+  _morderPeixeEventos(P); if (P.chefe) return; const base = P.base || pontoPesca(P.zona);
+  const ca = eventoMar("cacada"), mi = eventoMar("migracao"); let px = null;
+  if (ca && PRACA.barco) { const l = lugarCacada(); if (Math.hypot(base.x - l.x, base.z - l.z) < 16 && Math.random() < .35) px = PEIXES.find(p => p.k === "tigredourado"); }
+  if (!px && mi && PRACA.barco) { if (baleiasPos(mi.f || .5).some(b => Math.hypot(base.x - b.x, base.z - b.z) < 14) && Math.random() < .3) px = PEIXES.find(p => p.k === "baleiaazul"); }
+  if (px) { Object.assign(P, { px, esp: null, tam: Math.round(px.tam[0] + (px.tam[1] - px.tam[0]) * Math.random()), prog: .3 }); toast(`🌟 Fisgou o ${px.nome}!`); mostrarHudPesca(); }
+};
+/* ---------- aurora (noite) ---------- */
+CLIMAS_PESCA.aurora = { k: "aurora", ic: "🌌", nome: "Aurora", dica: "EVENTO da noite! Muita sorte e especiais 2x.", sorte: .5, esp: 2, vel: 1.1 };
+const _climaPescaAurora = climaPesca;
+climaPesca = function () { const c = _climaPescaAurora(); if (window.PESCA_CLIMA_TESTE || (G.totemPesca && G.totemPesca.ate > Date.now())) return c;
+  if ((c.k === "sol" || c.k === "neblina") && ehNoite()) { const slot = Math.floor(Date.now() / 1200000); if (Math.abs(Math.sin(slot * 3.3 + .7) * 9999) % 1 < .3) return CLIMAS_PESCA.aurora; } return c; };
+TOTENS.push({ k: "aurora", ic: "🌌", nome: "Totem da Aurora", preco: 2500, noite: true });
+/* ---------- equipamentos ---------- */
+const EQUIP = [
+  { k: "tanque1", ic: "🤿", nome: "Tanque de ar", preco: 400, dica: "Ar embaixo da água: 60 segundos" }, { k: "tanque2", ic: "🫧", nome: "Tanque grande", preco: 1500, precisa: "tanque1", dica: "Ar: 180 segundos" },
+  { k: "nadadeiras", ic: "🦶", nome: "Nadadeiras", preco: 600, dica: "Nada bem mais rápido" }, { k: "planador", ic: "🪂", nome: "Planador", preco: 900, dica: "Pule de um lugar alto e plane devagar" },
+  { k: "lanterna", ic: "🔦", nome: "Lanterna", preco: 300, dica: "Ilumina embaixo da água e de noite" }, { k: "gps", ic: "📍", nome: "GPS", preco: 100, dica: "Mostra onde você está (x, z) e a altura" },
+  { k: "mochila1", ic: "🎒", nome: "Mochila grande", preco: 800, dica: "Cabem 100 peixes" }, { k: "mochila2", ic: "🧳", nome: "Mochila gigante", preco: 2500, precisa: "mochila1", dica: "Cabem 160 peixes" } ];
+const temEquip = (nome, k) => !!((invPesca(nome).equip || {})[k]);
+function arMax() { const n = perfil(); return temEquip(n, "tanque2") ? 180 : temEquip(n, "tanque1") ? 60 : 25; }
+function mochilaMax(nome) { return temEquip(nome, "mochila2") ? 160 : temEquip(nome, "mochila1") ? 100 : 60; }
+const SKINS_VARA = [{ k: "normal", ic: "🪵", nome: "Normal", preco: 0, cor: null }, { k: "dourada", ic: "✨", nome: "Dourada", preco: 400, cor: "#ffd23f", brilho: "#806010" },
+  { k: "neon", ic: "💡", nome: "Neon", preco: 600, cor: "#3dffd8", brilho: "#3dffd8" }, { k: "gelo", ic: "❄️", nome: "Gelo", preco: 500, cor: "#bfe8ff", brilho: "#3a7aa0" },
+  { k: "fogo", ic: "🔥", nome: "Fogo", preco: 500, cor: "#ff6a1a", brilho: "#a03010" }, { k: "arco", ic: "🌈", nome: "Arco-íris", preco: 1200, cor: "#ff4d6d", brilho: "#ff4d6d", arco: true } ];
+acoes.comprarEquip = el => { const nome = perfil(), inv = invPesca(nome), q = EQUIP.find(x => x.k === el.dataset.k); if (!q) return; inv.equip = inv.equip || {}; if (inv.equip[q.k]) return;
+  if (q.precisa && !inv.equip[q.precisa]) { toast("Compre o anterior primeiro"); return; } if ((G.banco[nome] || 0) < q.preco) { toast("Faltam moedas"); return; }
+  G.banco[nome] = Math.round(((G.banco[nome] || 0) - q.preco) * 10) / 10; inv.equip[q.k] = true; salvarPlacar(); toast(`${q.ic} Comprou: ${q.nome}!`); };
+acoes.skinVara = el => { const nome = perfil(), inv = invPesca(nome), q = SKINS_VARA.find(x => x.k === el.dataset.k); if (!q) return; inv.skinsVara = inv.skinsVara || ["normal"];
+  if (!inv.skinsVara.includes(q.k)) { if ((G.banco[nome] || 0) < q.preco) { toast("Faltam moedas"); return; } G.banco[nome] = Math.round(((G.banco[nome] || 0) - q.preco) * 10) / 10; inv.skinsVara.push(q.k); }
+  inv.skinVara = q.k; salvarPlacar(); const eu = PRACA.eu; if (eu && eu.m.vara) { eu.m.corpo.remove(eu.m.vara); eu.m.vara = null; } };
+const _modeloVaraSkin = modeloVara;
+modeloVara = function () { const g = _modeloVaraSkin(); if (!PRACA.pesca) return g; const q = SKINS_VARA.find(x => x.k === invPesca(perfil()).skinVara);
+  if (q && q.cor) g.children.forEach((m, i) => { if (i === 1 && m.material) { m.material = new THREE.MeshLambertMaterial({ color: q.cor, emissive: q.brilho, emissiveIntensity: .7 }); g.userData.arco = !!q.arco; g.userData.haste = m; } }); return g; };
+/* ---------- relíquias e encantos especiais ---------- */
+ENCANTOS.push(
+  { k: "estelar", ic: "🌟", nome: "Estelar", dica: "+40% de sorte e mutações 2x", sorte: .4, mutTodos: 2, peso: 0, reliquia: true },
+  { k: "relampago", ic: "⚡", nome: "Relâmpago", dica: "o peixe morde 2x mais rápido", vel: 2, peso: 0, reliquia: true },
+  { k: "titanico", ic: "🔷", nome: "Titânico", dica: "peixes 30% maiores", tamMult: 1.3, peso: 0, reliquia: true },
+  { k: "gemeo", ic: "👯", nome: "Gêmeo", dica: "20% de chance de pegar 2 peixes", duplo: .2, peso: 0, reliquia: true });
+const _varaComEncantoRel = varaComEncanto;
+varaComEncanto = function (nome) { const v = _varaComEncantoRel(nome), pod = VARA_PODER[v.k] || {}, e = v.enc || {};
+  const mut = e.mutTodos ? { ...(v.mut || {}), todos: Math.max(e.mutTodos, (v.mut || {}).todos || 1) } : v.mut;
+  return { ...v, mut, tamMult: (e.tamMult || 1) * (pod.tamMult || 1), duplo: Math.max(e.duplo || 0, pod.duplo || 0), poder: pod }; };
+acoes.encantoReliquia = el => { const nome = perfil(), inv = invPesca(nome), e = ENCANTOS.find(x => x.k === el.dataset.k && x.reliquia); if (!e) return;
+  if ((inv.reliquias || 0) < 1) { toast("Precisa de 1 💠 relíquia"); return; } inv.reliquias--; inv.encantos = inv.encantos || {}; inv.encantos[inv.vara] = e.k; salvarPlacar();
+  PRACA.encRes = `💠 A vara ganhou o encanto especial ${e.ic} <b>${e.nome}</b>: ${e.dica}!`; if (typeof sfxVitoria === "function") sfxVitoria(); };
+/* ---------- poderes das varas ---------- */
+const VARA_PODER = { reiondas: { duplo: .25, txt: "25% de chance de 2 peixes" }, abismo: { duplo: .1, txt: "10% de chance de 2 peixes" }, tita: { tamMult: 1.25, txt: "peixes 25% maiores" },
+  martelo: { segura: .5, txt: "perde metade do progresso" }, glacial: { congela: true, txt: "às vezes congela o peixe na barra" }, anciao: { iscaGratis: .3, txt: "30% de chance de não gastar isca" },
+  vovo: { xp: 1.5, txt: "+50% de XP" }, arraia: { congela: true, txt: "às vezes o peixe para na barra" }, lunar: { xp: 1.2, txt: "+20% de XP" } };
+VARAS.forEach(v => { const p = VARA_PODER[v.k]; if (p && v.dica && !v.dica.includes(p.txt)) v.dica += " · Poder: " + p.txt; else if (p && !v.dica) v.dica = "Poder: " + p.txt; });
+const _ganharXpPescaPoder = ganharXpPesca;
+ganharXpPesca = function (nome, xp) { const v = VARAS.find(q => q.k === invPesca(nome).vara), p = v && VARA_PODER[v.k]; return _ganharXpPescaPoder(nome, xp * (p && p.xp || 1)); };
+const _lancarPescaPoder = lancarPesca;
+lancarPesca = function (P) { const nome = perfil(), is = iscaDe(nome); _lancarPescaPoder(P); const pod = P.vara && P.vara.poder || {}; if (is && pod.iscaGratis && Math.random() < pod.iscaGratis) { invPesca(nome).iscas[is.k]++; toast("🎋 A vara do Ancião guardou a isca!"); } };
+const _morderPeixeTam = morderPeixe;
+morderPeixe = function (P) { _morderPeixeTam(P); if (P.vara && P.vara.tamMult > 1 && P.px) P.tam = Math.round(P.tam * P.vara.tamMult); P.progAntes = P.prog; P.tCong = 4; };
+/* ---------- livro: maestria, lugar completo e títulos ---------- */
+function maestriaTxt(n) { return n >= 100 ? "🥇 Mestre" : n >= 30 ? "🥈 Experiente" : n >= 10 ? "🥉 Conhecido" : `🎯 ${n}/10`; }
+const LUGARES_LIVRO = ["lago", "mar", "porto", "recife", "pantano", "gelo", "vulcao", "caverna", "montanha"];
+function titulosDe(nome) { G.titulosPesca = G.titulosPesca || {}; return G.titulosPesca[nome] = G.titulosPesca[nome] || []; }
+function darTitulo(nome, t) { const l = titulosDe(nome); if (l.includes(t)) return false; l.push(t); setTimeout(() => toast(`🏅 Título novo: ${t}`), 2600); return true; }
+const _pegarPeixeLivro = pegarPeixe;
+pegarPeixe = function (P) {
+  const px = P.px, nome = perfil(), zona = P.zona, extra2 = P.vara && P.vara.duplo && !P.chefe && Math.random() < P.vara.duplo; _pegarPeixeLivro(P);
+  if (!px || PRACA.pesca === P) return;   // chefe com coração ainda não foi pego (a pesca continua)
+  const aq = G.peixes[nome]; G.lugarCompleto = G.lugarCompleto || {}; const lc = G.lugarCompleto[nome] = G.lugarCompleto[nome] || [];
+  if (extra2) { const mo = mochilaDe(nome); if (mo.length < mochilaMax(nome)) { mo.push({ k: px.k, tam: Math.round(P.tam * (.8 + Math.random() * .3)), esp: null, v: valorPeixe(px, P.tam, null) }); aq[px.k]++; setTimeout(() => toast(`👯 Pegou 2 ${px.nome}!`), 1500); } }
+  const n = aq[px.k]; if ([10, 30, 100].includes(n)) { const pr = n === 10 ? 20 : n === 30 ? 60 : 200; G.banco[nome] = Math.round(((G.banco[nome] || 0) + pr) * 10) / 10; setTimeout(() => toast(`${maestriaTxt(n)} em ${px.nome}! +${pr} moedas`), 2000); }
+  for (const z of LUGARES_LIVRO) { if (lc.includes(z)) continue; const l = PEIXES.filter(p => p.z === z && p.r >= 1 && !p.chefe && !p.evento); if (l.length && l.every(p => aq[p.k])) { lc.push(z); G.banco[nome] = Math.round(((G.banco[nome] || 0) + 250) * 10) / 10; darTitulo(nome, `Mestre: ${nomeLugarPesca(z).replace(/^\S+ /, "")}`); setTimeout(() => toast(`📖 Completou o livro de ${nomeLugarPesca(z)}! +250 moedas`), 3200); } }
+  if (px.chefe) darTitulo(nome, "Caçador de Chefes"); if (px.k === "tigredourado") darTitulo(nome, "Caçador de Tubarão"); if (px.k === "baleiaazul") darTitulo(nome, "Amigo das Baleias"); if (px.r === 6) darTitulo(nome, "Pescador Cósmico");
+  const to = eventoMar("torneio"); if (to) { const st = estadoTorneio(to.id); st.pts += valorPeixe(px, P.tam, P.esp); }
+  salvarPlacar();
+};
+const _aquarioHTMLTit = aquarioHTML;
+aquarioHTML = function () { const nome = perfil(), t = titulosDe(nome), lc = (G.lugarCompleto || {})[nome] || [];
+  return `<div class="mi-caixa"><p class="pp-mini">🏅 Títulos: ${t.length ? t.map(esc).join(" · ") : "ainda nenhum"}</p><p class="pp-mini">📖 Lugares completos (+250 cada): ${LUGARES_LIVRO.map(z => (lc.includes(z) ? "✅ " : "⬜ ") + nomeLugarPesca(z)).join(" · ")}</p></div>` + _aquarioHTMLTit(); };
+/* ---------- torneio de pesca (contra os moradores das ilhas) ---------- */
+const RIVAIS_TORNEIO = ["⚓ Capitã Marina", "🤿 Mergulhador Coral", "🧓 Vovô Pescador", "🐸 Tia Juca", "🔨 Ferreiro Brasa"];
+function estadoTorneio(id) { G.torneio = G.torneio && G.torneio.id === id ? G.torneio : { id, pts: 0, premiado: false, inicio: Date.now() }; return G.torneio; }
+function rivaisTorneio(id, f) { const r = semente([...id].reduce((a, c) => a + c.charCodeAt(0), 0)); return RIVAIS_TORNEIO.map(n => ({ n, pts: Math.round((60 + r() * 260) * f) })); }
+function placarTorneio() { const to = eventoMar("torneio"), st = G.torneio; if (!st) return null; const f = to ? Math.min(1, (10 - to.resta + 1) / 10) : 1;
+  return rivaisTorneio(st.id, f).concat([{ n: "⭐ " + perfil(), pts: st.pts, eu: true }]).sort((a, b) => b.pts - a.pts); }
+function checarFimTorneio() { const st = G.torneio; if (!st || st.premiado || eventoMar("torneio") && eventoMar("torneio").id === st.id) return; if (!st.pts) { st.premiado = true; return; }
+  const pl = placarTorneio(), pos = pl.findIndex(x => x.eu) + 1, pr = [300, 150, 80][pos - 1] || 20, nome = perfil(); st.premiado = true; G.banco[nome] = Math.round(((G.banco[nome] || 0) + pr) * 10) / 10; if (pos === 1) darTitulo(nome, "Campeão do Torneio"); salvarPlacar();
+  toast(`🏆 Fim do torneio: você ficou em ${pos}º lugar! +${pr} moedas`); if (pos === 1 && typeof sfxVitoria === "function") sfxVitoria(); }
+/* ---------- mercador viajante (Ilha do Porto) ---------- */
+const MERCADOR = { dx: 8.5, dz: -6.5 };
+function ofertasMercador() { const r = semente(Math.floor((Date.now() - 3 * 3600000) / 86400000) + 11), l = [{ t: "reliquia", ic: "💠", nome: "Relíquia de encanto", preco: 1200 + Math.round(r() * 4) * 100 }];
+  const iscas = ISCAS.filter(i => i.k !== "minhoca"), is = iscas[Math.floor(r() * iscas.length)]; l.push({ t: "isca", k: is.k, ic: is.ic, nome: `5× ${is.nome} (metade do preço)`, preco: Math.round(is.preco * 5 / 2) });
+  const to = TOTENS[Math.floor(r() * TOTENS.length)]; l.push({ t: "totem", k: to.k, ic: to.ic, nome: `${to.nome} (30% mais barato)`, preco: Math.round(to.preco * .7) }); return l; }
+function mercadorHTML() { const nome = perfil(), inv = invPesca(nome), comprados = ilhaDia("mercador", nome);
+  return `<div class="mi-caixa"><p class="lb-sub">🧳 "Olá! Eu viajo pelo mundo e trago coisas raras. As ofertas mudam todo dia!"</p><p class="pp-mini">💠 Suas relíquias: ${inv.reliquias || 0}</p>${ofertasMercador().map((o, i) =>
+    `<div class="pp-item"><span class="aq-ic">${o.ic}</span><div><b>${esc(o.nome)}</b></div><button class="lb-comprar" data-a="mercadorComprar" data-i="${i}" ${comprados.includes(i) ? "disabled" : ""}>${comprados.includes(i) ? "✔ Comprado" : `🪙 ${o.preco}`}</button></div>`).join("")}</div>`; }
+acoes.mercadorComprar = el => { const nome = perfil(), i = +el.dataset.i, o = ofertasMercador()[i], comp = ilhaDia("mercador", nome), inv = invPesca(nome); if (!o || comp.includes(i)) return;
+  if ((G.banco[nome] || 0) < o.preco) { toast("Faltam moedas"); return; } G.banco[nome] = Math.round(((G.banco[nome] || 0) - o.preco) * 10) / 10; comp.push(i);
+  if (o.t === "reliquia") inv.reliquias = (inv.reliquias || 0) + 1; else if (o.t === "isca") inv.iscas[o.k] = (inv.iscas[o.k] || 0) + 5; else { inv.totens = inv.totens || {}; inv.totens[o.k] = (inv.totens[o.k] || 0) + 1; }
+  salvarPlacar(); toast(`🧳 Comprou: ${o.nome}`); };
+/* ---------- loja: abas novas (equipamentos e skins de vara) e encanto com relíquia ---------- */
+const _lojaPesca2CorpoP4 = lojaPesca2Corpo;
+lojaPesca2Corpo = function (aba, nome, inv) {
+  if (aba === "equip") { inv.equip = inv.equip || {}; inv.skinsVara = inv.skinsVara || ["normal"];
+    return `<p class="lb-sub">🧰 Coisas para pescar, nadar e explorar.</p>${EQUIP.map(q => { const tem = inv.equip[q.k], falta = q.precisa && !inv.equip[q.precisa];
+      return `<div class="pp-item"><span class="aq-ic">${q.ic}</span><div><b>${esc(q.nome)}</b><small>${esc(q.dica)}</small></div><button class="lb-comprar" data-a="comprarEquip" data-k="${q.k}" ${tem || falta ? "disabled" : ""}>${tem ? "✔ Tem" : falta ? "🔒" : `🪙 ${q.preco}`}</button></div>`; }).join("")}
+      <h3 class="lb-secao">🎨 Cor da vara</h3><div class="chips" style="justify-content:center">${SKINS_VARA.map(q => { const tem = inv.skinsVara.includes(q.k), usa = (inv.skinVara || "normal") === q.k;
+        return `<button type="button" class="chip pick" data-a="skinVara" data-k="${q.k}" aria-pressed="${usa}">${q.ic} ${esc(q.nome)}${tem ? "" : ` · 🪙 ${q.preco}`}</button>`; }).join("")}</div>`; }
+  let h = _lojaPesca2CorpoP4(aba, nome, inv);
+  if (aba === "encantar") h += `<h3 class="lb-secao">💠 Encantos especiais (gastam 1 relíquia · você tem ${inv.reliquias || 0})</h3><p class="lb-sub">Relíquias caem dos ☄️ meteoros, vêm do 🧳 Mercador e da 🦈 caçada.</p>` +
+    ENCANTOS.filter(e => e.reliquia).map(e => `<div class="pp-item"><span class="aq-ic">${e.ic}</span><div><b>${esc(e.nome)}</b><small>${esc(e.dica)}</small></div><button class="lb-comprar" data-a="encantoReliquia" data-k="${e.k}" ${(inv.reliquias || 0) < 1 ? "disabled" : ""}>💠 1</button></div>`).join("");
+  return h;
+};
+/* ---------- 3D: baleias da migração, lugar da caçada, meteoro, aurora, lanterna, planador ---------- */
+function montarEventos3D(s) {
+  const E = PRACA.bosque.ev = {}, mat = (c, ex) => new THREE.MeshLambertMaterial(Object.assign({ color: c }, ex || {}));
+  E.baleias = [0, 1].map(() => { const g = new THREE.Group(); const c = new THREE.Mesh(new THREE.SphereGeometry(1.6, 16, 12), mat("#3a5a8a")); c.scale.set(1, .7, 3.2); g.add(c);
+    const b = new THREE.Mesh(new THREE.SphereGeometry(1.2, 12, 10), mat("#c8d8ea")); b.scale.set(1, .5, 2.6); b.position.y = -.5; g.add(b);
+    const rabo = new THREE.Mesh(new THREE.ConeGeometry(1.6, .3, 3), mat("#2a4a7a")); rabo.position.z = 5.4; rabo.rotation.x = Math.PI / 2; g.add(rabo); g.userData.rabo = rabo; g.visible = false; s.add(g); return g; });
+  E.cacada = new THREE.Group(); { const an = new THREE.Mesh(new THREE.RingGeometry(14, 15, 48), new THREE.MeshBasicMaterial({ color: "#ffd23f", transparent: true, opacity: .45, side: THREE.DoubleSide, depthWrite: false })); an.rotation.x = -Math.PI / 2; an.position.y = .1; E.cacada.add(an);
+    const bar = new THREE.Mesh(new THREE.ConeGeometry(.7, 1.8, 3), mat("#c8961e")); bar.scale.z = .3; bar.position.y = .6; E.cacada.add(bar); E.barbatana = bar;
+    const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: texTextoSemana("🦈"), transparent: true, depthWrite: false, fog: false })); sp.scale.setScalar(4); sp.position.y = 12; E.cacada.add(sp); E.cacada.visible = false; s.add(E.cacada); }
+  E.meteoro = new THREE.Group(); { const cr = new THREE.Mesh(new THREE.CircleGeometry(2.2, 24), mat("#2a2a2a")); cr.rotation.x = -Math.PI / 2; cr.position.y = .22; E.meteoro.add(cr);
+    const pd = new THREE.Mesh(new THREE.DodecahedronGeometry(.6), mat("#7fd8ff", { emissive: "#3a8aff", emissiveIntensity: .9 })); pd.position.y = .7; E.meteoro.add(pd); E.pedra = pd;
+    const br = new THREE.Sprite(new THREE.SpriteMaterial({ map: brilhoTextura("rgba(140,200,255,1)"), transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, fog: false })); br.scale.setScalar(5); br.position.y = .8; E.meteoro.add(br);
+    const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: texTextoSemana("☄️"), transparent: true, depthWrite: false, fog: false })); sp.scale.setScalar(3.5); sp.position.y = 13; E.meteoro.add(sp); E.meteoro.visible = false; s.add(E.meteoro); }
+  E.aurora = new THREE.Group(); for (let i = 0; i < 4; i++) { const tx = texturaCanvas(256, 64, (c, w, h) => { const g = c.createLinearGradient(0, 0, 0, h); g.addColorStop(0, "rgba(0,0,0,0)"); g.addColorStop(.5, ["rgba(60,255,160,.8)", "rgba(120,160,255,.8)", "rgba(200,100,255,.7)", "rgba(60,255,200,.8)"][i]); g.addColorStop(1, "rgba(0,0,0,0)"); c.fillStyle = g; c.fillRect(0, 0, w, h); });
+    const m = new THREE.Mesh(new THREE.PlaneGeometry(90, 14, 20, 1), new THREE.MeshBasicMaterial({ map: tx, transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, fog: false })); m.position.set(0, 13 + i * 3, -55 - i * 6); m.rotation.x = .15; E.aurora.add(m); }
+  E.aurora.visible = false; s.add(E.aurora);
+  E.luz = new THREE.PointLight("#fff3c8", 0, 14); s.add(E.luz);
+  // mercador viajante na Ilha do Porto
+  const mp = posIlha("porto", [MERCADOR.dx, MERCADOR.dz]), v = pracaModelo({ nome: "🧳 Mercador viajante", skin: "classico", cor: "#7a3ac0", pele: "#c68b59" }); v.g.position.set(mp.x, .2, mp.z); s.add(v.g); E.mercador = v;
+  const tapete = new THREE.Mesh(new THREE.CircleGeometry(1.4, 20), mat("#c0392b")); tapete.rotation.x = -Math.PI / 2; tapete.position.set(mp.x, .22, mp.z + 1); s.add(tapete);
+  for (const [dx, c] of [[-1, "#ffd23f"], [1, "#3d9bff"]]) { const cx = new THREE.Mesh(new THREE.BoxGeometry(.6, .5, .5), mat(c)); cx.position.set(mp.x + dx, .45, mp.z + 1.4); s.add(cx); }
+}
+function passoEventos(dt, t) {
+  const B = PRACA.bosque, E = B && B.ev, eu = PRACA.eu, nome = perfil(); if (!E) return;
+  const mi = eventoMar("migracao"); E.baleias.forEach((g, i) => { g.visible = !!mi; if (!mi) return; const p = baleiasPos(mi.f || .5)[i], q = baleiasPos(Math.min(1, (mi.f || .5) + .01))[i];
+    g.position.set(p.x, -.4 + Math.sin(t * .8 + i) * .5, p.z); g.rotation.y = Math.atan2(q.x - p.x, q.z - p.z) + Math.PI; g.userData.rabo.rotation.y = Math.sin(t * 2 + i) * .4;
+    if (Math.random() < dt * 2 && typeof faiscaPracaCor === "function") faiscaPracaCor(p.x, 1.2, p.z, (Math.random() - .5) * 1.5, 6, (Math.random() - .5) * 1.5, 1, "#dff6ff"); });
+  const ca = eventoMar("cacada"); E.cacada.visible = !!ca; if (ca) { const l = lugarCacada(); E.cacada.position.set(l.x, 0, l.z); E.barbatana.position.set(Math.cos(t * .7) * 6, .6, Math.sin(t * .7) * 6); E.barbatana.rotation.y = -t * .7; }
+  const me = eventoMar("meteoro"), il = Object.keys(ILHAS)[semente(horaAbs() + 1)() * Object.keys(ILHAS).length | 0], pegou = me && ilhaDia("meteoros", nome).includes(me.id);
+  E.meteoro.visible = !!me && !pegou; if (me && il) { const i = ILHAS[il], mp = { x: i.x + 5, z: i.z - 6 }; E.meteoro.position.set(mp.x, alturaIlha(mp.x, mp.z), mp.z); E.pedra.rotation.y += dt; E.meteoroLugar = { il, ...mp };
+    if (!pegou && Math.hypot(eu.x - mp.x, eu.z - mp.z) < 2 && !PRACA.barco) { ilhaDia("meteoros", nome).push(me.id); const inv = invPesca(nome); inv.reliquias = (inv.reliquias || 0) + 1; G.banco[nome] = Math.round(((G.banco[nome] || 0) + 80) * 10) / 10; ganharXpPesca(nome, 50); salvarPlacar();
+      if (typeof fogosPraca === "function") fogosPraca(mp.x, 1, mp.z, 60); if (typeof sfxVitoria === "function") sfxVitoria(); toast("☄️ Pegou a pedra do meteoro! +1 💠 relíquia e +80 moedas"); } }
+  const au = climaPesca().k === "aurora" && eu.x < -19; E.aurora.visible = au; if (au) { E.aurora.position.set(eu.x, 0, eu.z); E.aurora.rotation.y = PRACA.yaw; E.aurora.children.forEach((m, i) => { m.material.opacity = .6 + .3 * Math.sin(t * .7 + i); m.position.x = Math.sin(t * .2 + i) * 10; }); }
+  // lanterna
+  const nf = typeof noiteFator === "function" && typeof horaPraca === "function" ? noiteFator(horaPraca()) : 0, luz = temEquip(nome, "lanterna") && (eu.y < -1.3 || nf > .5);
+  E.luz.intensity = luz ? 1.6 : 0; E.luz.position.set(eu.x, eu.y + 1.8, eu.z);
+  // planador: caindo de um lugar alto plana devagar para frente
+  if (temEquip(nome, "planador") && !PRACA.nado && !PRACA.barco && !PRACA.voando && !PRACA.kart) { const chao = alturaChaoPraca(eu.x, eu.z, eu.y), alto = eu.y - chao;
+    if (alto > 2.2 && eu.vy < -3) { eu.vy = -2.2; const nx = eu.x - Math.sin(eu.r) * 6 * dt, nz = eu.z - Math.cos(eu.r) * 6 * dt; if (pracaLivre(nx, nz)) { eu.x = nx; eu.z = nz; } if (!E.asa) { E.asa = new THREE.Mesh(new THREE.ConeGeometry(1.4, .5, 3), new THREE.MeshLambertMaterial({ color: "#ff4d6d" })); E.asa.rotation.x = Math.PI / 2; E.asa.scale.set(1, 1, .2); E.asa.position.set(0, 2.1, .1); eu.m.corpo.add(E.asa); } E.asa.visible = true; }
+    else if (E.asa && alto < .3) E.asa.visible = false; }
+  else if (E.asa) E.asa.visible = false;
+  // nadadeiras: nada mais rápido
+  if (PRACA.nado && temEquip(nome, "nadadeiras") && (Math.abs(PRACA.mov.x) + Math.abs(PRACA.mov.y) > .2 || Object.values(PRACA.keys || {}).some(Boolean))) { const nx = eu.x - Math.sin(eu.r) * 3 * dt, nz = eu.z - Math.cos(eu.r) * 3 * dt; if (pracaLivre(nx, nz)) { eu.x = nx; eu.z = nz; } }
+  // skin de vara arco-íris
+  if (eu.m.vara && eu.m.vara.userData.arco) eu.m.vara.userData.haste.material.color.setHSL((t * .3) % 1, .9, .6);
+  // poderes das varas na briga: congelar e segurar
+  const P = PRACA.pesca; if (P && P.fase === "briga" && P.vara && P.vara.poder) { const pod = P.vara.poder;
+    if (pod.congela) { P.tCong = (P.tCong ?? 4) - dt; if (P.tCong <= 0) { P.tCong = 6; P.alvoP = P.peixe; P.tAlvo = 1.5; toast("❄️ O peixe congelou!"); } }
+    if (pod.segura && P.progAntes != null && P.prog < P.progAntes) P.prog = P.progAntes - (P.progAntes - P.prog) * pod.segura; P.progAntes = P.prog; }
+  // torneio e avisos
+  checarFimTorneio();
+  const el = $("pr-eventos"); if (el) { const l = []; const to = eventoMar("torneio"), ec = $("pr-chefe"), em = $("pr-monstro");
+    if (ec && !ec.hidden && ec.innerHTML) l.push(ec.innerHTML); if (em && !em.hidden && em.innerHTML) l.push(em.innerHTML);
+    if (to) { estadoTorneio(to.id); const pl = placarTorneio(), pos = pl.findIndex(x => x.eu) + 1; l.push(`🏆 <b>Torneio</b> · ${to.resta} min · você: ${G.torneio.pts} pts (${pos}º)`); }
+    if (me && !pegou && E.meteoroLugar) l.push(`☄️ <b>Meteoro</b> caiu na ${esc(ILHAS[E.meteoroLugar.il].nome)} · ${me.resta} min`);
+    if (ca) { const lc = lugarCacada(), d = Math.round(Math.hypot(lc.x - eu.x, lc.z - eu.z)); l.push(`🦈 <b>Caçada</b>: Tubarão-tigre Dourado a ${d} m · pesque do barco no círculo · ${ca.resta} min`); }
+    if (mi) { const b = baleiasPos(mi.f || .5)[0], d = Math.round(Math.hypot(b.x - eu.x, b.z - eu.z)); l.push(`🐋 <b>Migração</b>: baleias a ${d} m · pesque do barco perto delas`); }
+    if (temEquip(nome, "gps")) l.push(`📍 ${Math.round(eu.x)}, ${Math.round(eu.z)} · ⬆ ${Math.round(Math.max(0, eu.y))} m`);
+    el.hidden = !l.length || !!PRACA.hist || !!PRACA.painel || (eu.x > -19 && !temEquip(nome, "gps") && !to); const h = l.join("<hr>"); if (el.innerHTML !== h) el.innerHTML = h; }
+}
+const _montarIlhas3DEv = montarIlhas3D;
+montarIlhas3D = function (s) { _montarIlhas3DEv(s); try { montarEventos3D(s); } catch (e) { console.error(e); } };
+const _passoPesca2Ev = passoPesca2;
+passoPesca2 = function (dt, t) { _passoPesca2Ev(dt, t); try { passoEventos(dt, t); } catch (e) { console.error(e); } };
+const _lugaresPracaP4 = lugaresPraca;
+lugaresPraca = function () { const l = _lugaresPracaP4(); if (PRACA.barco || PRACA.kart || PRACA.pesca || PRACA.naRoda || PRACA.nado) return l;
+  const mp = posIlha("porto", [MERCADOR.dx, MERCADOR.dz]); l.push({ x: mp.x, z: mp.z + 1, r: 1.8, txt: "🧳 Mercador viajante", abrir: () => abrirPainelPraca("🧳 Mercador viajante", mercadorHTML) }); return l; };
+const _abrirPracaP4 = abrirPraca;
+abrirPraca = function () { _abrirPracaP4(); const box = $("praca"); if (!box || !PRACA.on) return; box.insertAdjacentHTML("beforeend", `<div class="pr-eventos" id="pr-eventos" hidden></div>`); };
 </script>
 
 <script>
