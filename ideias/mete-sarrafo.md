@@ -423,3 +423,21 @@ Skin que **não aparece na loja** e não pode ser comprada: só se ganha com um 
   - Chegar no topo dá 100 moedas uma vez por dia.
   - Tem 5 peixes novos (Truta, Truta-arco-íris, Salmão-real, Esturjão-gigante e o Mítico Peixe-nuvem).
 
+## Mais chefes e mais coisas da pescaria (pedido do Andre, 29/11)
+
+- **9 peixes chefes** (um em cada lugar). Agora aparecem 2 ao mesmo tempo.
+  - Cada chefe tem corações (2 ou 3): quando a barra enche, ele perde um coração e a briga recomeça mais forte.
+  - Às vezes ele dá uma investida e foge para a ponta da barra.
+  - Na primeira vez que você pega um chefe, ganha a vara especial dele.
+- **👑 Isca do Chefe:** com ela, se o chefe estiver no lugar, ele morde com certeza.
+- **🐉 Rei das Ondas:** monstro gigante do mar que aparece do minuto 30 ao 45 de cada hora.
+  - Ele joga ondas que empurram o barco.
+  - Do barco, você acerta ele com o arpão.
+  - Vencer dá 500 moedas e, na primeira vez, o 🔱 Tridente do Rei das Ondas.
+- **📡 Radar de cardumes:** mostra os lugares onde um peixe aparece 4 vezes mais. Os lugares mudam a cada 20 minutos.
+- **🗿 Totens:** mudam o clima da pescaria por 10 minutos (chuva, neblina, tempestade, mutações ou estrelas).
+- **🧬 Onda de mutações:** evento em que as mutações aparecem 3 vezes mais.
+- **🌸 Estações do ano:** mudam a cada 3 dias, e cada uma deixa alguns peixes mais fáceis.
+- **🔨 Forja do Ferreiro Brasa:** faz 4 varas novas com peixes da mochila.
+- **🧺 Bancada da Tia Juca:** troca peixes e lixo por iscas.
+

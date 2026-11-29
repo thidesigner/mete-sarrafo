@@ -462,12 +462,12 @@ button.evt-faixa { cursor: pointer; font-family: inherit; }
 .pp-esp-congelado { filter: hue-rotate(170deg) saturate(.6) brightness(1.4) drop-shadow(0 0 6px #9fe0ff); } .pp-esp-fantasma { opacity: .55; filter: grayscale(.6) brightness(1.4) drop-shadow(0 0 8px #e0f0ff); }
 .pp-esp-queimado { filter: sepia(.8) saturate(3) hue-rotate(-25deg) brightness(.85) drop-shadow(0 0 7px #ff5a1a); } .pp-esp-musgo { filter: hue-rotate(60deg) saturate(1.4) drop-shadow(0 0 5px #7dbb4c); }
 .pp-esp-cristal { filter: hue-rotate(200deg) saturate(2) brightness(1.3) drop-shadow(0 0 8px #c8a0ff); }
-.pr-chefe { top: 142px; border-color: #ffd23f; } .pr-chefe.on { background: rgba(120,20,40,.9); animation: prChefe 1s ease-in-out infinite alternate; } @keyframes prChefe { to { box-shadow: 0 0 16px #ffd23f; } }
+.pr-clima.pr-chefe { top: 142px; border-color: #ffd23f; max-width: 72%; font-size: 12px; } .pr-chefe.on { background: rgba(120,20,40,.9); animation: prChefe 1s ease-in-out infinite alternate; } @keyframes prChefe { to { box-shadow: 0 0 16px #ffd23f; } }
 .pp-hist { border: 2px solid #ffd23f; margin-bottom: 8px; }
 @media (prefers-reduced-motion: reduce) { .pp-esp-eletrico, .pr-chefe.on { animation: none; } }
 .pp-pegou.pp-mitico { box-shadow: 0 0 30px #c26dff; } .pp-pegou.pp-cosmico { animation: ppPegou .35s ease-out, ppCosmico 1.6s linear infinite; box-shadow: 0 0 36px #ff4dd2; }
 @keyframes ppCosmico { 0% { border-color: #ff4d6d; } 25% { border-color: #ffd23f; } 50% { border-color: #37d99a; } 75% { border-color: #3d9bff; } 100% { border-color: #ff4dd2; } }
-.pr-nado { position: absolute; left: 12px; top: 186px; z-index: 6; display: grid; gap: 6px; width: 170px; background: rgba(11,27,51,.82); color: #fff; border: 2px solid #3dd9ff; border-radius: 14px; padding: 8px; font: 800 13px Nunito, sans-serif; }
+.pr-nado { position: absolute; left: 12px; top: 256px; z-index: 6; display: grid; gap: 6px; width: 170px; background: rgba(11,27,51,.82); color: #fff; border: 2px solid #3dd9ff; border-radius: 14px; padding: 8px; font: 800 13px Nunito, sans-serif; }
 .pr-nado[hidden] { display: none; } .pn-ar { position: relative; height: 16px; border-radius: 8px; background: rgba(255,255,255,.15); overflow: hidden; } .pn-ar i { position: absolute; inset: 0 auto 0 0; background: linear-gradient(90deg, #7fd3ff, #dff6ff); }
 .pn-ar span { position: relative; z-index: 1; font-size: 11px; padding-left: 6px; color: #0b1b33; } .pn-ar.baixo i { background: #ff4d6d; animation: pnPisca .5s steps(2) infinite; } @keyframes pnPisca { 50% { opacity: .4; } }
 .pn-btns { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; } .pn-btns button { min-height: 52px; border-radius: 12px; border: 3px solid #0b1b33; background: linear-gradient(180deg, #7fd3ff, #2f80ed); color: #fff; font: 900 14px Nunito, sans-serif; touch-action: none; }
@@ -475,6 +475,11 @@ button.evt-faixa { cursor: pointer; font-family: inherit; }
 .pr-agua { position: absolute; inset: 0; z-index: 1; pointer-events: none; opacity: 0; transition: opacity .3s; background: radial-gradient(ellipse at 50% 0, rgba(120,220,255,.25), transparent 60%), linear-gradient(180deg, rgba(20,110,150,.25), rgba(5,40,70,.45)); }
 .praca.pr-embaixo .pr-agua { opacity: 1; } .praca.pr-cena .pr-nado, .praca.pr-cena .pr-altura { display: none !important; }
 @media (prefers-reduced-motion: reduce) { .pn-ar.baixo i { animation: none; } }
+.pr-clima.pr-monstro { top: 196px; border-color: #3dd9c0; max-width: 72%; font-size: 12px; } .pr-monstro.on { background: rgba(10,60,70,.92); } .pr-monstro i { display: inline-block; font-style: normal; color: #ffd23f; }
+.pm-vida { margin-top: 4px; height: 8px; border-radius: 4px; background: rgba(255,255,255,.2); overflow: hidden; } .pm-vida i { display: block; height: 100%; background: linear-gradient(90deg, #ff4d6d, #ffb03b); }
+.praca.pr-cena .pr-monstro { display: none !important; } .praca.pr-treme2 canvas { animation: prTreme2 .5s linear; } @keyframes prTreme2 { 20% { transform: translate(6px, -4px); } 40% { transform: translate(-6px, 3px); } 60% { transform: translate(4px, 4px); } 80% { transform: translate(-3px, -3px); } }
+.pr-pesca.pp-alerta { box-shadow: 0 0 0 4px #ff4d6d, 0 0 24px #ff4d6d; }
+@media (prefers-reduced-motion: reduce) { .praca.pr-treme2 canvas { animation: none; } }
 .pp-esp-arco { animation: ppArco 2s linear infinite; } .pp-esp-gigante { transform: scale(1.12); filter: drop-shadow(0 0 5px #3d9bff); }
 @keyframes ppArco { to { filter: hue-rotate(360deg) drop-shadow(0 0 6px #ff7ad9); } }
 @media (prefers-reduced-motion: reduce) { .pp-pegou, .pp-esp-arco { animation: none; } }
@@ -8126,7 +8131,7 @@ function passoMar(dt, t) {
 /* ---------- Loja de pesca: vender, varas e iscas ---------- */
 function lojaPescaHTML() {
   const nome = perfil(), inv = invPesca(nome), aba = PRACA.pescaAba || "vender", mo = mochilaDe(nome), total = mo.reduce((a, x) => a + x.v, 0);
-  const abas = [["vender", "💰 Vender"], ["avaliar", "🔍 Avaliador"], ["varas", "🎣 Varas"], ["encantar", "✨ Encantar"], ["iscas", "🪱 Iscas"], ["gaiolas", "🦀 Gaiolas"]].map(([k, t]) => `<button type="button" class="chip pick" data-a="pescaAba" data-k="${k}" aria-pressed="${aba === k}">${t}</button>`).join("");
+  const abas = [["vender", "💰 Vender"], ["avaliar", "🔍 Avaliador"], ["varas", "🎣 Varas"], ["encantar", "✨ Encantar"], ["iscas", "🪱 Iscas"], ["gaiolas", "🦀 Gaiolas"], ["radar", "📡 Radar"], ["totens", "🗿 Totens"]].map(([k, t]) => `<button type="button" class="chip pick" data-a="pescaAba" data-k="${k}" aria-pressed="${aba === k}">${t}</button>`).join("");
   let corpo = "";
   if (aba === "vender") corpo = mo.length ? `<p class="lb-sub">🎒 Mochila: ${mo.length}/${MOCHILA_MAX} · vale ${total} moedas</p><button class="lb-comprar" data-a="pescaVenderTudo">💰 Vender tudo por ${total}</button>
     <div class="aq-grid">${mo.map((x, i) => { const p = PEIXES.find(q => q.k === x.k) || PEIXES[0], e = x.esp && ESPECIAIS_PEIXE.find(q => q.k === x.esp), r = raridadePeixe(p);
@@ -8182,7 +8187,7 @@ function desenharPeixeArte(c, k, W, H, t = 0) {
   const a = ARTE_PEIXE[k];
   if (a) peixeGenerico(c, a, t);
   else if (k === "enguia") enguiaArte(c, t);
-  else (ARTE_OUTROS[k] || ARTE_OUTROS.peixinho)(c, t);
+  else if (ARTE_OUTROS[k]) ARTE_OUTROS[k](c, t); else peixeGenerico(c, ARTE_PEIXE.peixinho, t);
   c.restore();
 }
 function gradV(c, y0, y1, ...cores) { const g = c.createLinearGradient(0, y0, 0, y1); cores.forEach((cor, i) => g.addColorStop(i / (cores.length - 1), cor)); return g; }
@@ -8390,7 +8395,7 @@ function montarPeixesAquario3D() {
   const B = PRACA.bosque; if (!B || !B.tanquePeixes) return;
   B.tanquePeixes.clear(); const aq = (G.peixes || {})[perfil()] || {}, lista = [];
   for (const p of PEIXES) if (aq[p.k] && p.k !== "bota") for (let i = 0; i < Math.min(3, aq[p.k]); i++) lista.push(p);
-  lista.slice(0, 14).forEach((p, i) => { const tam = ((aq.max || {})[p.k] || 20), sp = spritePeixe(p.k, .14 + Math.min(.2, tam / 900)); sp.userData = { fase: Math.random() * 9, vel: .4 + Math.random() * .5, y: .8 + Math.random() * (TANQUE.h - .5), z: (Math.random() - .5) * (TANQUE.d - .3) }; B.tanquePeixes.add(sp); });
+  lista.slice(0, 14).forEach((p, i) => { const tam = ((aq.max || {})[p.k] || 20), sp = spritePeixe(p.k, .14 + Math.min(.2, tam / 900)); sp.userData = { k: p.k, fase: Math.random() * 9, vel: .4 + Math.random() * .5, y: .8 + Math.random() * (TANQUE.h - .5), z: (Math.random() - .5) * (TANQUE.d - .3) }; B.tanquePeixes.add(sp); });
   if (aq.bota) { const sp = spritePeixe("bota", .18); sp.position.set(.95, .75, -.2); sp.userData.parado = true; B.tanquePeixes.add(sp); }
 }
 function passoAquario3D(dt, t) {
@@ -9434,7 +9439,7 @@ function passoIlhas(dt, t) {
   if (B.sinais) Object.values(ILHAS).forEach((i, n) => { const sn = B.sinais[n]; if (sn) sn.g.visible = Math.hypot(eu.x - i.x, eu.z - i.z) > i.r + 10; });   // o sinal alto some quando você está na ilha
   // peixe chefe: sombra rodando na água e o aviso no alto
   const ch = chefeAgora(), el = $("pr-chefe");
-  if (ch) { const base = ch.zona === "mar" ? { x: PESCA_MAR.x, z: PESCA_MAR.z - 6 } : (() => { const p = pontoIlha(ch.zona); return { x: p.x, z: p.z - 6 }; })();
+  if (ch) { const base = ch.zona === "mar" ? { x: PESCA_MAR.x, z: PESCA_MAR.z - 6 } : ch.zona === "lago" ? { x: PESCA_LUGAR.x, z: PESCA_LUGAR.z - 2 } : (() => { const p = pontoIlha(ch.zona); return { x: p.x, z: p.z - 6 }; })();
     I.chefe.visible = true; const a = t * .5; I.chefe.position.set(base.x + Math.cos(a) * 4, Math.sin(t * 2) * .05, base.z + Math.sin(a) * 2.5); I.chefe.rotation.y = -a; }
   else I.chefe.visible = false;
   if (el) { const prox = !ch && proximoChefe(); el.hidden = eu.x > -19 || !!PRACA.hist || (!ch && !prox);
@@ -9799,6 +9804,285 @@ abrirPraca = function () {
 };
 const _fecharPracaNado = fecharPraca;
 fecharPraca = function (irLobby) { PRACA.nado = null; PRACA.nadoSobe = PRACA.nadoDesce = false; return _fecharPracaNado(irLobby); };
+/* ===================== Mais chefes e mais coisas da pescaria (pedido do Andre) =====================
+   Chefes: um em cada lugar (CHEFES_PESCA, com "vidas": a briga tem rodadas e o chefe dá investidas). 2 chefes ao mesmo tempo (chefesAgora), 12 min a cada 20 min.
+   Rei das Ondas: chefão gigante do mar (MONSTRO), 15 min por hora; do barco, "🎯 Arpão!" tira vida (G.monstro). Ele joga ondas.
+   Radar de cardumes (CARDUMES, inv.radar), totens de clima (TOTENS, G.totemPesca), estações do ano (ESTACOES), onda de mutações (clima "mutacao"),
+   Forja do Ferreiro Brasa (FORJA: varas feitas com peixes) e Bancada de iscas da Tia Juca (BANCADA), Isca do Chefe. */
+/* ---------- chefes novos ---------- */
+PEIXES.push(
+  { k: "bagreanciao", ic: "🐟", nome: "Bagre Ancião", z: "lago", r: 4, p: 0, m: 420, tam: [200, 400], f: 3.3, chefe: true, evento: "chefe" },
+  { k: "martelorei", ic: "🦈", nome: "Tubarão-martelo Rei", z: "porto", r: 4, p: 0, m: 470, tam: [400, 700], f: 3.5, chefe: true, evento: "chefe" },
+  { k: "raiagigante", ic: "🌊", nome: "Arraia Gigante", z: "recife", r: 4, p: 0, m: 450, tam: [300, 600], f: 3.4, chefe: true, evento: "chefe" },
+  { k: "baleiagelo", ic: "🐋", nome: "Baleia de Gelo Ancestral", z: "gelo", r: 4, p: 0, m: 500, tam: [1500, 2800], f: 3.6, chefe: true, evento: "chefe" },
+  { k: "dragaomagma", ic: "🐉", nome: "Dragão de Magma", z: "vulcao", r: 4, p: 0, m: 540, tam: [600, 1200], f: 3.7, chefe: true, evento: "chefe" },
+  { k: "salmaotita", ic: "🐟", nome: "Salmão Titã", z: "montanha", r: 4, p: 0, m: 480, tam: [200, 350], f: 3.5, chefe: true, evento: "chefe" });
+Object.assign(PEIXE_TAM, Object.fromEntries(PEIXES.map(p => [p.k, [p.tam[0], p.tam[1], p.f]])));
+Object.assign(ARTE_PEIXE, {
+  bagreanciao: { L: 86, h: 24, cima: "#3a3428", barriga: "#c8c0a0", nad: "#2a2418", rabo: "redondo", olhoPequeno: true, bigode: true, coroa: true, pintas: "#1a1810" },
+  martelorei: { L: 86, h: 20, cima: "#5a6a7a", barriga: "#eef2f5", nad: "#4a5a6a", rabo: "tubarao", dorsalGrande: true, guelras: true, martelo: true, coroa: true },
+  baleiagelo: { L: 90, h: 26, cima: "#9fd8ff", barriga: "#ffffff", nad: "#7fc0e8", rabo: "cauda", olhoPequeno: true, brilho: true, transp: .9, coroa: true, pintas: "#ffffff" },
+  dragaomagma: { L: 86, h: 22, cima: "#2a0a06", barriga: "#ff6a1a", nad: "#ff9a3c", rabo: "fita", chifre: true, espinhos: true, rachas: "#ffd23f", coroa: true, olhoBrilho: "#ffe14d" },
+  salmaotita: { L: 90, h: 26, cima: "#3a5a7a", barriga: "#ff7a5a", nad: "#5a7a9a", pintas: "#1a2a3a", rabo: "garfo", dentes: true, linha: true, coroa: true } });
+ARTE_OUTROS.raiagigante = function (c, t) {
+  const b = Math.sin(t * 3) * 8; c.fillStyle = gradV(c, 10, 90, "#3a4a6a", "#2a3a5a", "#6a7a9a"); c.beginPath(); c.moveTo(172, 50); c.quadraticCurveTo(110, 2 + b, 58, 46); c.lineTo(40, 50); c.lineTo(58, 54); c.quadraticCurveTo(110, 98 - b, 172, 50); c.fill();
+  c.strokeStyle = "#2a3a5a"; c.lineWidth = 3; c.beginPath(); c.moveTo(42, 50); c.lineTo(4, 48 + Math.sin(t * 4) * 5); c.stroke();
+  c.fillStyle = "rgba(255,255,255,.45)"; for (let i = 0; i < 9; i++) { c.beginPath(); c.arc(80 + (i % 3) * 22, 36 + Math.floor(i / 3) * 12, 3, 0, 7); c.fill(); }
+  olhoArte(c, 156, 44, 3.5, "#ffd23f"); coroaArte(c, 140, 28, .7);
+};
+const _peixeGenericoChefe = peixeGenerico;
+peixeGenerico = function (c, a, t) {
+  if (a.martelo) { c.save(); c.fillStyle = a.cima; c.beginPath(); c.roundRect ? c.roundRect(105 + a.L - 14, 50 - a.h - 12, 14, a.h * 2 + 24, 6) : c.rect(105 + a.L - 14, 50 - a.h - 12, 14, a.h * 2 + 24); c.fill(); c.restore(); }
+  _peixeGenericoChefe(c, a, t);
+  if (a.coroa) coroaArte(c, 105 + a.L * .45, 50 - a.h - 10, .85);
+};
+CHEFES_PESCA.forEach(c => (c.vidas = c.k === "serpentecristal" ? 3 : 2));
+CHEFES_PESCA.push(
+  { k: "bagreanciao", zona: "lago", vara: "anciao", onde: "no lago do Bosque", vidas: 2 },
+  { k: "martelorei", zona: "porto", vara: "martelo", onde: "na Ilha do Porto", vidas: 2 },
+  { k: "raiagigante", zona: "recife", vara: "arraia", onde: "na Ilha do Recife", vidas: 2 },
+  { k: "baleiagelo", zona: "gelo", vara: "glacial", onde: "na Ilha de Gelo", vidas: 3 },
+  { k: "dragaomagma", zona: "vulcao", vara: "magma", onde: "na Ilha do Vulcão", vidas: 3 },
+  { k: "salmaotita", zona: "montanha", vara: "tita", onde: "na Ilha da Montanha", vidas: 2 });
+VARAS.push(
+  { k: "anciao", ic: "🎋", nome: "Vara do Ancião", especial: "Pegue o 🐟 Bagre Ancião", sorte: .38, controle: .37, forca: 1.6, vel: 1.4, dica: "sábia e calma: barrinha grande" },
+  { k: "martelo", ic: "🔨", nome: "Vara Martelo", especial: "Pegue o 🦈 Tubarão-martelo Rei", sorte: .3, controle: .32, forca: 2.1, vel: 1.3, dica: "a que puxa mais forte" },
+  { k: "arraia", ic: "🪁", nome: "Vara da Arraia", especial: "Pegue a 🌊 Arraia Gigante", sorte: .45, controle: .42, forca: 1.5, vel: 1.45, dica: "barrinha enorme" },
+  { k: "glacial", ic: "❄️", nome: "Vara Glacial", especial: "Pegue a 🐋 Baleia de Gelo Ancestral", sorte: .42, controle: .36, forca: 1.6, vel: 1.35, mut: { congelado: 4 }, dica: "4x mais peixe ❄️ Congelado" },
+  { k: "magma", ic: "🌋", nome: "Vara de Magma", especial: "Pegue o 🐉 Dragão de Magma", sorte: .45, controle: .35, forca: 1.85, vel: 1.35, mut: { queimado: 4 }, dica: "4x mais peixe 🔥 Queimado" },
+  { k: "tita", ic: "⛰️", nome: "Vara Titã", especial: "Pegue o 🐟 Salmão Titã", sorte: .5, controle: .37, forca: 1.9, vel: 1.4, dica: "forte e com sorte" },
+  { k: "reiondas", ic: "🔱", nome: "Tridente do Rei das Ondas", especial: "Derrote o 🐉 Rei das Ondas no mar", sorte: .75, controle: .42, forca: 2.1, vel: 1.6, esp: 1.8, mut: { todos: 2 }, dica: "a vara mais poderosa do mar" },
+  { k: "coral", ic: "🪸", nome: "Vara Coral", especial: "Faça na 🔨 Forja (Ilha do Vulcão)", sorte: .32, controle: .35, forca: 1.4, vel: 1.35, esp: 1.3, dica: "feita de peixes do recife" },
+  { k: "selva", ic: "🌿", nome: "Vara da Selva", especial: "Faça na 🔨 Forja (Ilha do Vulcão)", sorte: .38, controle: .34, forca: 1.75, vel: 1.35, mut: { musgo: 3, eletrico: 2 }, dica: "mais 🌿 Musgoso e ⚡ Elétrico" },
+  { k: "lunar", ic: "🌙", nome: "Vara Lunar", especial: "Faça na 🔨 Forja (Ilha do Vulcão)", sorte: .5, controle: .36, forca: 1.6, vel: 1.4, mut: { fantasma: 4 }, dica: "4x mais peixe 👻 Fantasma" },
+  { k: "abissal", ic: "🌑", nome: "Vara Abissal", especial: "Faça na 🔨 Forja (Ilha do Vulcão)", sorte: .7, controle: .38, forca: 1.9, vel: 1.5, esp: 1.8, dica: "muita, muita sorte" });
+ISCAS.push({ k: "chefe", ic: "👑", nome: "Isca do Chefe", preco: 80, dica: "Se o chefe estiver no lugar, ele morde com certeza!", chefe: true });
+/* 2 chefes ao mesmo tempo: 12 minutos a cada 20 (igual em todos os aparelhos) */
+const CHEFE_SLOT = 20 * 60000, CHEFE_ATIVO = 12 * 60000;
+function chefesAgora() {
+  const comPx = c => ({ ...c, px: PEIXES.find(p => p.k === c.k) });
+  if (window.PESCA_CHEFE_TESTE) { const c = CHEFES_PESCA.find(q => q.k === window.PESCA_CHEFE_TESTE); return c ? [{ ...comPx(c), resta: 9 }] : []; }
+  const agora = Date.now(), slot = Math.floor(agora / CHEFE_SLOT), dentro = agora % CHEFE_SLOT; if (dentro >= CHEFE_ATIVO) return [];
+  const n = CHEFES_PESCA.length, a = (slot * 2) % n, b = (slot * 2 + 1) % n, resta = Math.ceil((CHEFE_ATIVO - dentro) / 60000);
+  return [a, b].map(i => ({ ...comPx(CHEFES_PESCA[i]), resta }));
+}
+chefeAgora = function (z) { const l = chefesAgora(), zz = z || (PRACA.pesca && PRACA.pesca.zona); return l.find(c => c.zona === zz) || l[0] || null; };
+proximoChefe = function () { if (window.PESCA_CHEFE_TESTE) return null; const agora = Date.now(), slot = Math.floor(agora / CHEFE_SLOT) + 1, n = CHEFES_PESCA.length;
+  return { px: PEIXES.find(p => p.k === CHEFES_PESCA[(slot * 2) % n].k), px2: PEIXES.find(p => p.k === CHEFES_PESCA[(slot * 2 + 1) % n].k), em: Math.ceil((slot * CHEFE_SLOT - agora) / 60000) }; };
+const _morderPeixeChefe2 = morderPeixe;
+morderPeixe = function (P) {
+  _morderPeixeChefe2(P);
+  const ch = chefeAgora(P.zona);
+  if (!P.chefe && ch && ch.zona === P.zona && P.isca && P.isca.chefe) { const px = ch.px; Object.assign(P, { px, esp: null, chefe: true, prog: .35, tam: Math.round(px.tam[0] + (px.tam[1] - px.tam[0]) * Math.random()) }); toast(`👑 A Isca do Chefe funcionou! É o ${px.nome}!`); }
+  if (P.chefe) { const c = CHEFES_PESCA.find(q => q.k === P.px.k); P.vidaChefe = (c && c.vidas) || 2; P.vidaMax = P.vidaChefe; P.tInv = 3; mostrarHudPesca(); }
+};
+const _pegarPeixeChefe2 = pegarPeixe;
+pegarPeixe = function (P) {
+  if (P.chefe && P.vidaChefe > 1) {   // o chefe ainda tem coração: nova rodada, mais forte
+    P.vidaChefe--; P.prog = .35; P.px = { ...P.px, f: P.px.f * 1.08 }; P.tInv = 2;
+    toast(`💥 O ${P.px.nome} perdeu um coração! Faltam ${P.vidaChefe}`); if (typeof vibrar === "function") vibrar(200);
+    if (typeof fogosPraca === "function" && PRACA.bosque) fogosPraca(PRACA.bosque.boia.position.x, 1, PRACA.bosque.boia.position.z, 25); mostrarHudPesca(); return;
+  }
+  return _pegarPeixeChefe2(P);
+};
+const _mostrarHudPescaChefe = mostrarHudPesca;
+mostrarHudPesca = function () {
+  _mostrarHudPescaChefe(); const P = PRACA.pesca, tx = $("pp-txt");
+  if (P && P.chefe && P.fase === "briga" && tx) tx.innerHTML = `👑 ${esc(P.px.nome)} ${"❤️".repeat(P.vidaChefe || 1)}${"🖤".repeat(Math.max(0, (P.vidaMax || 1) - (P.vidaChefe || 1)))}<br>Segure para a barra ir para a direita!`;
+};
+/* ---------- estações do ano (mudam a cada 3 dias) e cardumes (mudam a cada 20 minutos) ---------- */
+const ESTACOES = [
+  { k: "primavera", ic: "🌸", nome: "Primavera", dica: "Peixes do lago e do Pântano aparecem mais.", zonas: ["lago", "pantano"] },
+  { k: "verao", ic: "☀️", nome: "Verão", dica: "Peixes do mar, do Porto e do Recife aparecem mais.", zonas: ["mar", "porto", "recife"] },
+  { k: "outono", ic: "🍂", nome: "Outono", dica: "Peixes da Montanha e da Caverna aparecem mais.", zonas: ["montanha", "caverna"] },
+  { k: "inverno", ic: "❄️", nome: "Inverno", dica: "Peixes do Gelo aparecem mais e ❄️ Congelado sai em todo lugar.", zonas: ["gelo"] } ];
+function estacaoAtual() { if (window.PESCA_ESTACAO_TESTE) return ESTACOES.find(e => e.k === window.PESCA_ESTACAO_TESTE) || ESTACOES[0]; const d = Math.floor((Date.now() - 3 * 3600000) / 86400000); return ESTACOES[Math.floor(d / 3) % 4]; }
+const CARDUME_LUGARES = () => Object.entries(ILHAS).map(([k, i]) => ({ z: k, x: i.x + i.r + 9, zz: i.z - 4 })).concat([{ z: "mar", x: -34, zz: -40 }, { z: "mar", x: -80, zz: -90 }, { z: "mar", x: -140, zz: -60 }]);
+function cardumesAgora() {
+  const slot = Math.floor(Date.now() / 1200000); let s = (slot * 9301 + 49297) % 233280; const rnd = () => (s = (s * 9301 + 49297) % 233280) / 233280;
+  const lug = CARDUME_LUGARES(), l = [];
+  while (l.length < 4) { const g = lug[Math.floor(rnd() * lug.length)]; if (l.some(c => c.x === g.x)) continue; const op = PEIXES.filter(p => p.z === g.z && p.r >= 2 && p.r <= 5 && !p.evento); if (!op.length) continue;
+    l.push({ x: g.x, z: g.zz, zona: g.z, px: op[Math.floor(rnd() * op.length)] }); }
+  return l;
+}
+function cardumePerto(x, z) { return cardumesAgora().find(c => Math.hypot(x - c.x, z - c.z) < 12) || null; }
+sortearPeixe = function (zona, sorte, grande) {   // igual ao de antes + estação do ano + cardume
+  const cl = climaPesca(), noite = ehNoite() || cl.k === "neblina", est = estacaoAtual(), eu = PRACA.eu, base = PRACA.pesca && (PRACA.pesca.base || pontoPesca(PRACA.pesca.zona));
+  const card = base ? cardumePerto(base.x, base.z - 4) : eu ? cardumePerto(eu.x, eu.z) : null;
+  const lista = PEIXES.filter(p => (p.z === zona || p.z === "todos") && (!p.noite || noite) && (!p.evento || p.evento === cl.k)); sorte += cl.sorte || 0;
+  const peso = p => p.p * (1 + sorte * Math.max(0, p.r - 1) * 1.6) * (grande && p.f >= 1.6 ? 2 : 1) * (p.r === 0 ? Math.max(.3, 1 - sorte) : 1) * (p.r >= 4 && cl.lend ? cl.lend : 1)
+    * (est.zonas.includes(p.z) && p.r >= 1 ? 1.5 : 1) * (card && card.px.k === p.k ? 4 : 1);
+  let x = Math.random() * lista.reduce((a, p) => a + peso(p), 0); for (const p of lista) { x -= peso(p); if (x <= 0) return p; } return lista[0];
+};
+/* ---------- totens de clima e onda de mutações ---------- */
+CLIMAS_PESCA.mutacao = { k: "mutacao", ic: "🧬", nome: "Onda de mutações", dica: "EVENTO! As mutações aparecem 3x mais.", sorte: .1, esp: 1.5, vel: 1.1, mutMult: 3 };
+const TOTENS = [
+  { k: "chuva", ic: "🌧️", nome: "Totem da Chuva", preco: 300 }, { k: "neblina", ic: "🌫️", nome: "Totem da Neblina", preco: 400 },
+  { k: "tempestade", ic: "⛈️", nome: "Totem da Tempestade", preco: 900 }, { k: "mutacao", ic: "🧬", nome: "Totem das Mutações", preco: 1500 },
+  { k: "estrelas", ic: "🌠", nome: "Totem das Estrelas", preco: 2000, noite: true } ];
+const TOTEM_MIN = 10;
+const _climaPescaAntes = climaPesca;
+climaPesca = function () {
+  if (window.PESCA_CLIMA_TESTE) return _climaPescaAntes();
+  const t = G.totemPesca; if (t && t.ate > Date.now() && CLIMAS_PESCA[t.k]) return CLIMAS_PESCA[t.k];
+  const c = _climaPescaAntes(); if (c.k !== "sol") return c;
+  const slot = Math.floor(Date.now() / 1200000), r = Math.abs(Math.sin(slot * 7.77 + 1.3) * 9999) % 1; return r < .12 ? CLIMAS_PESCA.mutacao : c;
+};
+sortearEspecial = function (mult) {   // + onda de mutações e o inverno
+  const P = PRACA.pesca, vara = (P && P.vara) || {}, cl = climaPesca(), ctx = { zona: P && P.zona, clima: cl.k, noite: ehNoite() }, inverno = estacaoAtual().k === "inverno";
+  for (const e of ESPECIAIS_PESCA_ORDEM()) { const okCond = !e.cond || e.cond(ctx) || (inverno && e.k === "congelado"); if (!okCond) continue;
+    const m = e.mut ? (vara.mut ? vara.mut[e.k] || vara.mut.todos || 1 : 1) * (cl.mutMult || 1) * (inverno && e.k === "congelado" && ctx.zona !== "gelo" ? .5 : 1) : 1;
+    if (Math.random() < e.ch * mult * m) return e; }
+  return null;
+};
+const ESPECIAIS_PESCA_ORDEM = () => ESPECIAIS_PEIXE.slice().reverse();
+/* ---------- Forja (Ferreiro Brasa, Vulcão) e Bancada de iscas (Tia Juca, Pântano) ---------- */
+const FORJA = [
+  { vara: "coral", moedas: 800, pede: [["cirurgiao", 3], ["anjo", 2], ["papagaio", 1]] },
+  { vara: "selva", moedas: 1200, pede: [["piranha", 3], ["bagre", 3], ["poraque", 1]] },
+  { vara: "lunar", moedas: 1500, pede: [[p => p.noite, 5, "🌙 peixes da noite"]] },
+  { vara: "abissal", moedas: 3000, pede: [[p => p.r === 5, 2, "💜 peixes Míticos"]] } ];
+const BANCADA = [
+  { isca: "minhoca", n: 5, pede: [p => p.r === 0, 3, "🗑️ lixo"] }, { isca: "camarao", n: 3, pede: [p => p.r === 1, 3, "★ comuns"] },
+  { isca: "mar", n: 3, pede: [p => p.r === 2, 2, "★★ incomuns"] }, { isca: "brilho", n: 2, pede: [p => p.r === 3, 1, "★★★ raro"] },
+  { isca: "chefe", n: 1, pede: [p => p.r === 4 && !p.chefe, 1, "★★★★ lendário"] } ];
+const casaPeixe = (cond, x) => { const p = PEIXES.find(q => q.k === x.k); return p && (typeof cond === "function" ? cond(p) : p.k === cond); };
+const nomeReq = (cond, rot) => rot || (PEIXES.find(p => p.k === cond) || {}).nome || cond;
+const temNaMochila = (nome, cond, n) => mochilaDe(nome).filter(x => casaPeixe(cond, x)).length >= n;
+function tirarDaMochila(nome, cond, n) { const mo = mochilaDe(nome); for (let i = mo.length - 1; i >= 0 && n > 0; i--) if (casaPeixe(cond, mo[i])) { mo.splice(i, 1); n--; } }
+function forjaHTML() {
+  const nome = perfil(), inv = invPesca(nome);
+  return `<div class="mi-caixa"><h2 class="lb-secao">🔨 Forja</h2><p class="lb-sub">Traga os peixes na mochila e eu faço uma vara especial!</p>${FORJA.map((r, i) => { const v = VARAS.find(q => q.k === r.vara), tem = inv.varas.includes(v.k);
+    const ok = r.pede.every(([c, n]) => temNaMochila(nome, c, n)) && (G.banco[nome] || 0) >= r.moedas;
+    return `<div class="pp-item"><span class="aq-ic">${v.ic}</span><div><b>${esc(v.nome)}</b><small>${r.pede.map(([c, n, rot]) => `${n}× ${esc(nomeReq(c, rot))} ${temNaMochila(nome, c, n) ? "✔" : ""}`).join(" · ")} · 🪙 ${r.moedas}</small><small>✨ ${esc(v.dica)}</small></div>
+      <button class="lb-comprar" data-a="forjar" data-i="${i}" ${tem || !ok ? "disabled" : ""}>${tem ? "Já tem" : ok ? "🔨 Fazer" : "Falta"}</button></div>`; }).join("")}</div>`;
+}
+acoes.forjar = el => { const nome = perfil(), r = FORJA[+el.dataset.i]; if (!r || invPesca(nome).varas.includes(r.vara)) return;
+  if (!r.pede.every(([c, n]) => temNaMochila(nome, c, n)) || (G.banco[nome] || 0) < r.moedas) return;
+  r.pede.forEach(([c, n]) => tirarDaMochila(nome, c, n)); G.banco[nome] = Math.round(((G.banco[nome] || 0) - r.moedas) * 10) / 10; ganharVara(nome, r.vara); salvarPlacar();
+  const v = VARAS.find(q => q.k === r.vara); toast(`🔨 Tum! Tum! O Ferreiro fez a ${v.ic} ${v.nome}!`); if (typeof sfxVitoria === "function") sfxVitoria(); };
+function bancadaHTML() {
+  const nome = perfil(), inv = invPesca(nome);
+  return `<div class="mi-caixa"><h2 class="lb-secao">🧺 Bancada de iscas</h2><p class="lb-sub">Troque peixes da mochila por iscas. Até o lixo serve!</p>${BANCADA.map((r, i) => { const is = ISCAS.find(q => q.k === r.isca), [c, n, rot] = r.pede, ok = temNaMochila(nome, c, n);
+    return `<div class="pp-item"><span class="aq-ic">${is.ic}</span><div><b>${r.n}× ${esc(is.nome)}</b><small>${n}× ${esc(rot)} · você tem ${inv.iscas[is.k] || 0}</small></div><button class="lb-comprar" data-a="bancada" data-i="${i}" ${ok ? "" : "disabled"}>${ok ? "🧺 Fazer" : "Falta"}</button></div>`; }).join("")}</div>`;
+}
+acoes.bancada = el => { const nome = perfil(), r = BANCADA[+el.dataset.i]; if (!r) return; const [c, n] = r.pede; if (!temNaMochila(nome, c, n)) return;
+  tirarDaMochila(nome, c, n); const inv = invPesca(nome); inv.iscas[r.isca] = (inv.iscas[r.isca] || 0) + r.n; salvarPlacar(); toast(`🧺 Fez ${r.n} ${ISCAS.find(q => q.k === r.isca).nome}!`); if (typeof bip === "function") bip(700, .06); };
+const _npcIlhaHTMLForja = npcIlhaHTML;
+npcIlhaHTML = function (k) { return _npcIlhaHTMLForja(k) + (k === "vulcao" ? forjaHTML() : k === "pantano" ? bancadaHTML() : ""); };
+/* ---------- loja: radar e totens ---------- */
+const RADAR_PRECO = 600;
+const _lojaPesca2CorpoMais = lojaPesca2Corpo;
+lojaPesca2Corpo = function (aba, nome, inv) {
+  if (aba === "radar") { const card = cardumesAgora(), est = estacaoAtual();
+    return `<p class="lb-sub">📡 O radar mostra os <b>cardumes</b>: lugares onde um peixe aparece 4x mais. Eles mudam a cada 20 minutos. Com o radar, aparecem bolhas na água e no aviso do alto.</p>
+      ${inv.radar ? `<p class="pp-res">📡 Você tem o radar!</p>${card.map(c => `<p class="pp-mini">🫧 ${esc(c.px.nome)} · ${nomeLugarPesca(c.zona)}</p>`).join("")}` : `<button class="lb-comprar" data-a="pescaRadar">📡 Comprar o radar por 🪙 ${RADAR_PRECO}</button>`}
+      <p class="lb-sub">${est.ic} Agora é <b>${est.nome}</b>: ${esc(est.dica)} (muda a cada 3 dias)</p>`; }
+  if (aba === "totens") { const t = G.totemPesca, ativo = t && t.ate > Date.now() && TOTENS.find(q => q.k === t.k); inv.totens = inv.totens || {};
+    return `<p class="lb-sub">🗿 O totem muda o clima da pescaria por ${TOTEM_MIN} minutos (só neste aparelho).</p>${ativo ? `<p class="pp-res">${ativo.ic} ${esc(ativo.nome)} ligado: mais ${Math.ceil((t.ate - Date.now()) / 60000)} min</p>` : ""}
+      ${TOTENS.map(q => { const n = inv.totens[q.k] || 0, c = CLIMAS_PESCA[q.k];
+        return `<div class="pp-item"><span class="aq-ic">${q.ic}</span><div><b>${esc(q.nome)} × ${n}</b><small>${esc(c.dica)}${q.noite ? " (só de noite)" : ""}</small></div><div class="pp-col"><button class="lb-comprar" data-a="pescaTotem" data-k="${q.k}">🪙 ${q.preco}</button>${n ? `<button class="btn small" data-a="usarTotem" data-k="${q.k}" ${ativo || (q.noite && !ehNoite()) ? "disabled" : ""}>Usar</button>` : ""}</div></div>`; }).join("")}`; }
+  return _lojaPesca2CorpoMais(aba, nome, inv);
+};
+acoes.pescaRadar = () => { const nome = perfil(), inv = invPesca(nome); if (inv.radar) return; if ((G.banco[nome] || 0) < RADAR_PRECO) { toast("Faltam moedas para o radar"); return; }
+  G.banco[nome] = Math.round(((G.banco[nome] || 0) - RADAR_PRECO) * 10) / 10; inv.radar = true; salvarPlacar(); toast("📡 Radar ligado! Procure as bolhas na água."); };
+acoes.pescaTotem = el => { const nome = perfil(), inv = invPesca(nome), q = TOTENS.find(x => x.k === el.dataset.k); if (!q) return; if ((G.banco[nome] || 0) < q.preco) { toast("Faltam moedas para o totem"); return; }
+  G.banco[nome] = Math.round(((G.banco[nome] || 0) - q.preco) * 10) / 10; inv.totens = inv.totens || {}; inv.totens[q.k] = (inv.totens[q.k] || 0) + 1; salvarPlacar(); };
+acoes.usarTotem = el => { const nome = perfil(), inv = invPesca(nome), q = TOTENS.find(x => x.k === el.dataset.k); if (!q || !(inv.totens || {})[q.k]) return; if (q.noite && !ehNoite()) { toast("Esse totem só funciona de noite 🌙"); return; }
+  inv.totens[q.k]--; G.totemPesca = { k: q.k, ate: Date.now() + TOTEM_MIN * 60000 }; salvarPlacar(); toast(`${q.ic} ${q.nome} ligado! O clima mudou.`); if (typeof sfxVitoria === "function") sfxVitoria(); };
+/* ---------- Rei das Ondas: chefão gigante do mar ---------- */
+const MONSTRO = { vida: 40, lugares: [{ x: -90, z: -72 }, { x: -150, z: -132 }, { x: -62, z: -150 }], premio: 500, xp: 300 };
+function monstroAgora() {
+  if (window.MONSTRO_TESTE != null) { const p = MONSTRO.lugares[window.MONSTRO_TESTE % 3]; return { id: "teste", ...p, resta: 15 }; }
+  const agora = Date.now(), h = Math.floor(agora / 3600000), m = (agora % 3600000) / 60000; if (m < 30 || m >= 45) return null;
+  return { id: "m" + h, ...MONSTRO.lugares[h % 3], resta: Math.ceil(45 - m) };
+}
+function proximoMonstro() { const agora = Date.now(), m = (agora % 3600000) / 60000; return Math.ceil(m < 30 ? 30 - m : 90 - m); }
+function estadoMonstro(id) { G.monstro = G.monstro && G.monstro.id === id ? G.monstro : { id, dano: 0, premiado: [] }; return G.monstro; }
+function montarMonstro3D(s) {
+  const g = new THREE.Group(), mat = (c, ex) => new THREE.MeshLambertMaterial(Object.assign({ color: c }, ex || {})); s.add(g); g.visible = false;
+  const corpo = mat("#1f6a6a", { emissive: "#000000" }), barriga = mat("#e8d8a0");
+  const cab = new THREE.Group(); g.add(cab); const c1 = new THREE.Mesh(new THREE.SphereGeometry(2.2, 20, 16), corpo); c1.scale.set(1, .9, 1.5); cab.add(c1);
+  const fo = new THREE.Mesh(new THREE.SphereGeometry(1.6, 16, 12), barriga); fo.scale.set(1, .45, 1.2); fo.position.set(0, -1, -1.4); cab.add(fo);
+  for (const sx of [-1, 1]) { const o = new THREE.Mesh(new THREE.SphereGeometry(.45, 12, 10), new THREE.MeshBasicMaterial({ color: "#ffe14d" })); o.position.set(sx * 1.1, .7, -2.6); cab.add(o);
+    const p = new THREE.Mesh(new THREE.SphereGeometry(.2, 8, 6), new THREE.MeshBasicMaterial({ color: "#1b1b1b" })); p.position.set(sx * 1.1, .7, -3.02); cab.add(p);
+    const ch = new THREE.Mesh(new THREE.ConeGeometry(.35, 2, 8), mat("#f2ead6")); ch.position.set(sx * 1, 2.2, -.2); ch.rotation.z = -sx * .4; ch.rotation.x = .4; cab.add(ch); }
+  for (let i = 0; i < 6; i++) { const d = new THREE.Mesh(new THREE.ConeGeometry(.16, .5, 6), mat("#ffffff")); d.position.set(-.9 + i * .36, -.7, -2.9); d.rotation.x = Math.PI; cab.add(d); }
+  const coroa = new THREE.Group(); coroa.position.set(0, 2.1, .2); cab.add(coroa); coroa.add(new THREE.Mesh(new THREE.CylinderGeometry(1, 1.1, .5, 12, 1, true), mat("#ffd23f", { side: THREE.DoubleSide, emissive: "#806010" })));
+  for (let i = 0; i < 6; i++) { const p = new THREE.Mesh(new THREE.ConeGeometry(.22, .6, 6), mat("#ffd23f", { emissive: "#806010" })); const a = i / 6 * Math.PI * 2; p.position.set(Math.cos(a), .5, Math.sin(a)); coroa.add(p); }
+  const aneis = []; for (let i = 0; i < 4; i++) { const a = new THREE.Mesh(new THREE.TorusGeometry(2.2 - i * .25, .9 - i * .1, 12, 24, Math.PI), corpo); a.rotation.y = Math.PI / 2; g.add(a); aneis.push(a);
+    for (let j = 0; j < 3; j++) { const sp = new THREE.Mesh(new THREE.ConeGeometry(.25, .9, 6), mat("#0f4a4a")); const an = Math.PI * (.25 + j * .25); sp.position.set(0, Math.sin(an) * (2.2 - i * .25 + .8), Math.cos(an) * (2.2 - i * .25 + .8)); sp.rotation.x = Math.PI / 2 - an; a.add(sp); } }
+  const onda = new THREE.Mesh(new THREE.RingGeometry(.9, 1.3, 40), new THREE.MeshBasicMaterial({ color: "#ffffff", transparent: true, opacity: 0, side: THREE.DoubleSide, depthWrite: false })); onda.rotation.x = -Math.PI / 2; onda.position.y = .12; s.add(onda);
+  PRACA.bosque.monstro = { g, cab, aneis, corpo, onda, ondaR: 0, tOnda: 5, arpoes: [], tArpao: 0, morto: 0 };
+}
+function arpao() {
+  const M = PRACA.bosque && PRACA.bosque.monstro, mo = monstroAgora(), eu = PRACA.eu; if (!M || !mo || !PRACA.barco) return; const st = estadoMonstro(mo.id); if (st.dano >= MONSTRO.vida) return;
+  if (M.tArpao > 0) return; M.tArpao = 1.1;
+  const de = new THREE.Vector3(eu.x, 1.6, eu.z), para = M.cab.getWorldPosition(new THREE.Vector3()), m = new THREE.Group();
+  const h = new THREE.Mesh(new THREE.CylinderGeometry(.05, .05, 1.6, 6), new THREE.MeshLambertMaterial({ color: "#8a5a2b" })); h.rotation.x = Math.PI / 2; m.add(h);
+  const pt = new THREE.Mesh(new THREE.ConeGeometry(.14, .4, 8), new THREE.MeshLambertMaterial({ color: "#dfe6ee" })); pt.rotation.x = -Math.PI / 2; pt.position.z = -.95; m.add(pt);
+  m.position.copy(de); m.lookAt(para); PRACA.cena.add(m); M.arpoes.push({ m, de, para, t: 0 }); if (typeof bip === "function") bip(500, .05);
+}
+function passoMonstro(dt, t) {
+  const B = PRACA.bosque, M = B && B.monstro, eu = PRACA.eu, el = $("pr-monstro"); if (!M) return;
+  const mo = monstroAgora(), st = mo && estadoMonstro(mo.id), vivo = mo && st.dano < MONSTRO.vida; M.tArpao = Math.max(0, M.tArpao - dt);
+  M.g.visible = !!mo && (vivo || M.morto > 0); M.onda.visible = !!vivo;
+  if (mo) { M.g.position.set(mo.x, 0, mo.z); const sobe = vivo ? 0 : -Math.min(8, (2 - M.morto) * 4);
+    M.cab.position.set(Math.sin(t * .4) * 3, 3.2 + Math.sin(t * 1.3) * .6 + sobe, -4); M.cab.rotation.y = Math.atan2(eu.x - mo.x - M.cab.position.x, eu.z - mo.z - M.cab.position.z) + Math.PI;
+    M.aneis.forEach((a, i) => { a.position.set(Math.sin(t * .4 + i * .8) * 2, -.4 + Math.sin(t * 1.3 + i) * .4 + sobe, 1 + i * 3.2); });
+    M.corpo.emissive.setRGB(M.flash > 0 ? 1 : 0, 0, 0); M.flash = Math.max(0, (M.flash || 0) - dt * 4); if (M.morto > 0) M.morto -= dt; }
+  // ondas que empurram o barco
+  if (vivo) { M.tOnda -= dt; if (M.tOnda <= 0) { M.tOnda = 6 + Math.random() * 3; M.ondaR = 1; if (typeof tocarNotas === "function" && Math.hypot(eu.x - mo.x, eu.z - mo.z) < 50) tocarNotas([[38, 34, 0, .8, "sawtooth"]]); }
+    if (M.ondaR > 0) { const antes = M.ondaR; M.ondaR += dt * 14; M.onda.position.set(mo.x, .12, mo.z); M.onda.scale.setScalar(M.ondaR); M.onda.material.opacity = Math.max(0, .8 - M.ondaR / 40);
+      const d = Math.hypot(eu.x - mo.x, eu.z - mo.z); if (PRACA.barco && d >= antes && d < M.ondaR) { PRACA.barco.v = -7; const box = $("praca"); box.classList.add("pr-treme2"); setTimeout(() => box.classList.remove("pr-treme2"), 500); toast("🌊 Onda do Rei das Ondas!"); if (typeof vibrar === "function") vibrar(250); }
+      if (M.ondaR > 40) M.ondaR = 0; } }
+  // arpões voando
+  M.arpoes = M.arpoes.filter(a => { a.t += dt / .55; const q = Math.min(1, a.t); a.m.position.lerpVectors(a.de, a.para, q); a.m.position.y += Math.sin(Math.PI * q) * 2;
+    if (q < 1) return true; PRACA.cena.remove(a.m);
+    if (mo && vivo) { const st2 = estadoMonstro(mo.id), dano = Math.random() < .2 ? 2 : 1; st2.dano = Math.min(MONSTRO.vida, st2.dano + dano); M.flash = 1; if (typeof fogosPraca === "function") fogosPraca(a.para.x, a.para.y, a.para.z, dano * 8);
+      if (dano > 1) toast("💥 Acerto crítico!"); salvar();
+      if (st2.dano >= MONSTRO.vida) { const nome = perfil(); M.morto = 2; if (!st2.premiado.includes(nome)) { st2.premiado.push(nome); G.banco[nome] = Math.round(((G.banco[nome] || 0) + MONSTRO.premio) * 10) / 10; ganharXpPesca(nome, MONSTRO.xp);
+        const nova = ganharVara(nome, "reiondas"); salvarPlacar(); if (typeof sfxVitoria === "function") sfxVitoria(); if (typeof fogosPraca === "function") fogosPraca(a.para.x, a.para.y + 2, a.para.z, 150);
+        toast(`🏆 Você venceu o Rei das Ondas! +${MONSTRO.premio} moedas, +${MONSTRO.xp} XP${nova ? " e o 🔱 Tridente do Rei das Ondas!" : ""}`); } } }
+    return false; });
+  // aviso no alto (direção, distância e vida)
+  if (el) { const longe = eu.x > -19 || !!PRACA.hist; el.hidden = longe || (!mo && !(PRACA.barco || naIlha(eu.x, eu.z)));
+    if (mo) { const dx = mo.x - eu.x, dz = mo.z - eu.z, dist = Math.round(Math.hypot(dx, dz)), ang = Math.atan2(-dx, -dz) - (PRACA.barco ? eu.r : PRACA.yaw), resta = MONSTRO.vida - st.dano;
+      el.innerHTML = vivo ? `🐉 <b>Rei das Ondas</b> <i style="transform:rotate(${(-ang * 180 / Math.PI).toFixed(0)}deg)">⬆</i> ${dist} m · ${mo.resta} min<div class="pm-vida"><i style="width:${Math.round(resta / MONSTRO.vida * 100)}%"></i></div>` : "🏆 O Rei das Ondas foi vencido!"; }
+    else el.innerHTML = `🐉 Rei das Ondas volta em ${proximoMonstro()} min`; el.classList.toggle("on", !!vivo); }
+}
+/* ---------- bolhas dos cardumes (só com radar), sombras dos 2 chefes e o aviso dos chefes ---------- */
+function passoChefes2(dt, t) {
+  const B = PRACA.bosque, I = B && B.ilhas, eu = PRACA.eu, nome = perfil(); if (!I) return;
+  const l = chefesAgora(), pontoZona = z => z === "mar" ? { x: PESCA_MAR.x, z: PESCA_MAR.z - 6 } : z === "lago" ? { x: PESCA_LUGAR.x, z: PESCA_LUGAR.z - 2 } : (p => ({ x: p.x, z: p.z - 6 }))(pontoIlha(z));
+  if (!I.chefe2) { I.chefe2 = I.chefe.clone(); PRACA.cena.add(I.chefe2); }
+  [I.chefe, I.chefe2].forEach((s, i) => { const c = l[i]; s.visible = !!c; if (!c) return; const b = pontoZona(c.zona), a = t * .5 + i * 2, r = c.zona === "lago" ? 1.5 : 4; s.position.set(b.x + Math.cos(a) * r, Math.sin(t * 2) * .05, b.z + Math.sin(a) * r * .6); s.rotation.y = -a; s.scale.setScalar(c.zona === "lago" ? .55 : 1); });
+  const el = $("pr-chefe"); if (el && !el.hidden) { const prox = !l.length && proximoChefe(); el.innerHTML = l.length ? l.map(c => `👑 ${c.px.ic} <b>${esc(c.px.nome)}</b> ${esc(c.onde)}`).join("<br>") + ` · ${l[0].resta} min` : prox ? `👑 Próximos chefes: ${prox.px.ic} ${prox.px2.ic} em ${prox.em} min` : ""; }
+  if (el && el.hidden && l.length && eu.x <= -19 && !PRACA.hist) el.hidden = false;
+  // bolhas dos cardumes
+  const temRadar = !!invPesca(nome).radar, cards = cardumesAgora(); B.bolhas = B.bolhas || [];
+  while (B.bolhas.length < 4) { const g = new THREE.Group(); for (let i = 0; i < 6; i++) { const b = new THREE.Mesh(new THREE.SphereGeometry(.18, 8, 6), new THREE.MeshBasicMaterial({ color: "#dff6ff", transparent: true, opacity: .8 })); g.add(b); }
+    const anel = new THREE.Mesh(new THREE.RingGeometry(2.6, 3, 32), new THREE.MeshBasicMaterial({ color: "#7fe0ff", transparent: true, opacity: .5, side: THREE.DoubleSide, depthWrite: false })); anel.rotation.x = -Math.PI / 2; g.add(anel); PRACA.cena.add(g); B.bolhas.push(g); }
+  B.bolhas.forEach((g, n) => { const c = cards[n]; g.visible = temRadar && !!c && Math.hypot(eu.x - c.x, eu.z - c.z) < 90; if (!g.visible) return; g.position.set(c.x, .1, c.z);
+    g.children.forEach((b, i) => { if (b.geometry.type === "RingGeometry") { b.scale.setScalar(1 + .15 * Math.sin(t * 2)); return; } const f = (t * .6 + i / 6) % 1; b.position.set(Math.cos(i * 1.7) * 1.8, f * 1.4, Math.sin(i * 1.7) * 1.8); b.material.opacity = .9 * (1 - f); }); });
+  const cl = $("pr-clima"); if (cl && !cl.hidden) { const est = estacaoAtual(), cp = PRACA.pesca && PRACA.pesca.base ? cardumePerto(PRACA.pesca.base.x, PRACA.pesca.base.z - 4) : cardumePerto(eu.x, eu.z), tt = G.totemPesca && G.totemPesca.ate > Date.now();
+    cl.innerHTML = `${climaPesca().ic} ${climaPesca().nome}${tt ? " 🗿" : ""} · ${est.ic} ${est.nome}${cp && temRadar ? `<br>🫧 Cardume: ${esc(cp.px.nome)}` : ""}`; }
+  // investida do chefe na briga
+  const P = PRACA.pesca; if (P && P.chefe && P.fase === "briga") { P.tInv = (P.tInv ?? 3) - dt; if (P.tInv <= 0) { P.tInv = 3.5 + Math.random() * 2; P.alvoP = P.peixe > .5 ? .06 : .94; P.tAlvo = 1.1;
+    const h = $("pr-pesca"); if (h) { h.classList.add("pp-alerta"); setTimeout(() => h.classList.remove("pp-alerta"), 600); } if (typeof vibrar === "function") vibrar(120); if (typeof bip === "function") bip(160, .1); } }
+}
+const _montarIlhas3DMonstro = montarIlhas3D;
+montarIlhas3D = function (s) { _montarIlhas3DMonstro(s); try { montarMonstro3D(s); } catch (e) { console.error(e); } };
+const _passoPesca2Chefes = passoPesca2;
+passoPesca2 = function (dt, t) { _passoPesca2Chefes(dt, t); try { passoChefes2(dt, t); passoMonstro(dt, t); } catch (e) { console.error(e); } };
+const _lugaresPracaMonstro = lugaresPraca;
+lugaresPraca = function () {
+  const l = _lugaresPracaMonstro(), eu = PRACA.eu, mo = monstroAgora();
+  if (PRACA.barco && !PRACA.pesca && mo && estadoMonstro(mo.id).dano < MONSTRO.vida && Math.hypot(eu.x - mo.x, eu.z - mo.z) < 32) return [{ x: eu.x, z: eu.z, r: 99, txt: "🎯 Arpão!", abrir: arpao }].concat(l);
+  return l;
+};
+const _abrirPracaMonstro = abrirPraca;
+abrirPraca = function () { _abrirPracaMonstro(); const box = $("praca"); if (!box || !PRACA.on) return; box.insertAdjacentHTML("beforeend", `<div class="pr-clima pr-monstro" id="pr-monstro" hidden></div>`); };
 </script>
 
 <script>

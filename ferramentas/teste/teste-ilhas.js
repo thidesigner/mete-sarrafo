@@ -46,7 +46,7 @@ const { chromium } = require('playwright'); const fs = require('fs'); const T = 
   r.chefeAviso = await pg.evaluate(() => $("pr-chefe").textContent);
   r.chefe = await pg.evaluate(() => { comecarPesca(); const P = PRACA.pesca; P.vara = varaDe("Andre"); P.alvo = new THREE.Vector3(PRACA.eu.x, .06, PRACA.eu.z - 3); P.isca = { sorte: 5 }; for (let i = 0; i < 30 && !P.chefe; i++) { P.fase = "espera"; morderPeixe(P); } return { px: P.px.k, chefe: !!P.chefe }; });
   await pg.waitForTimeout(500); await pg.screenshot({ path: S + '/il-chefe-briga.png' });
-  r.chefePego = await pg.evaluate(() => { const m0 = G.banco.Andre; pegarPeixe(PRACA.pesca); return { vara: invPesca("Andre").varas.includes("cristal"), moedas: G.banco.Andre > m0 }; });
+  r.chefePego = await pg.evaluate(() => { const m0 = G.banco.Andre; for (let i = 0; i < 5 && PRACA.pesca.fase === "briga"; i++) pegarPeixe(PRACA.pesca); return { vara: invPesca("Andre").varas.includes("cristal"), moedas: G.banco.Andre > m0 }; });
   await pg.waitForTimeout(600); await pg.screenshot({ path: S + '/il-chefe-pegou.png' });
   // livro dos peixes e loja de varas
   await pg.evaluate(() => { PRACA.pescaAba = "varas"; abrirPainelPraca("🏪 Loja", lojaPescaHTML); }); await pg.waitForTimeout(300); await pg.screenshot({ path: S + '/il-varas.png' });
