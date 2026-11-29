@@ -5,6 +5,12 @@
       "texto": "Amanhã começará a tarde as 14:00",
       "de": "2026-11-29T01:46:07.938Z",
       "ate": "2026-11-30T01:46:07.938Z"
+    },
+    {
+      "id": "amx23bjgu",
+      "texto": "É hoje",
+      "de": "2026-11-29T17:05:36.846Z",
+      "ate": "2026-11-29T18:05:36.846Z"
     }
   ],
   "presentes": [
@@ -45,12 +51,6 @@
     }
   ],
   "historias": [
-    {
-      "id": "mbatoceano",
-      "tema": "oceano",
-      "de": "2026-11-22T17:00:00.000Z",
-      "ate": "2026-11-29T02:59:59.000Z"
-    },
     {
       "id": "mbatdinos",
       "tema": "dinos",
