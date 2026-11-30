@@ -8175,7 +8175,7 @@ acoes.pescaUsarIsca = el => { const inv = invPesca(perfil()); if ((inv.iscas[el.
 /* ---------- Livro dos peixes (o painel do aquário) ---------- */
 function aquarioHTML() {
   const nome = perfil(), aq = (G.peixes || {})[nome] || {}, tipos = PEIXES.filter(p => aq[p.k]).length, total = PEIXES.reduce((a, p) => a + (aq[p.k] || 0), 0);
-  const onde = p => nomeLugarPesca(p.z) + (p.noite ? " · 🌙 noite" : "") + (p.chefe ? " · 👑 peixe chefe" : p.evento ? " · 🌠 só na Chuva de estrelas" : "");
+  const onde = p => nomeLugarPesca(p.z) + (p.noite ? " · 🌙 noite" : "") + (p.chefe ? " · 👑 peixe chefe" : p.evento ? ` · 🎉 só no evento: ${nomeEventoPeixe(p.evento)}` : "");
   const cards = PEIXES.slice().sort((a, b) => a.r - b.r || a.z.localeCompare(b.z)).map(p => { const tem = aq[p.k], r = raridadePeixe(p), mx = (aq.max || {})[p.k];
     return `<div class="aq-card${tem ? "" : " aq-falta"}" style="border-color:${r[1]}"><img class="aq-img" src="${urlPeixe(p.k, !tem)}" alt=""><b>${tem ? esc(p.nome) : "???"}</b>
       <small style="color:${r[1]}">${p.r ? "★".repeat(p.r) : "🗑️"} ${r[0]}</small><small>${onde(p)}</small>${tem ? `<small>× ${tem}${mx ? ` · maior: ${fmtTam(mx)}` : ""}</small><small>${maestriaTxt(tem)}</small>` : ""}<small>🪙 ${p.m}</small></div>`; }).join("");
@@ -9854,7 +9854,7 @@ peixeGenerico = function (c, a, t) {
   _peixeGenericoChefe(c, a, t);
   if (a.coroa) coroaArte(c, 105 + a.L * .45, 50 - a.h - 10, .85);
 };
-CHEFES_PESCA.forEach(c => (c.vidas = c.k === "serpentecristal" ? 3 : 2));
+CHEFES_PESCA.forEach(c => (c.vidas = 1));   // sem corações (pedido do Andre: era difícil demais)
 CHEFES_PESCA.push(
   { k: "bagreanciao", zona: "lago", vara: "anciao", onde: "no lago do Bosque", vidas: 2 },
   { k: "martelorei", zona: "porto", vara: "martelo", onde: "na Ilha do Porto", vidas: 2 },
@@ -9892,7 +9892,7 @@ morderPeixe = function (P) {
   _morderPeixeChefe2(P);
   const ch = chefeAgora(P.zona);
   if (!P.chefe && ch && ch.zona === P.zona && P.isca && P.isca.chefe) { const px = ch.px; Object.assign(P, { px, esp: null, chefe: true, prog: .35, tam: Math.round(px.tam[0] + (px.tam[1] - px.tam[0]) * Math.random()) }); toast(`👑 A Isca do Chefe funcionou! É o ${px.nome}!`); }
-  if (P.chefe) { const c = CHEFES_PESCA.find(q => q.k === P.px.k); P.vidaChefe = (c && c.vidas) || 2; P.vidaMax = P.vidaChefe; P.tInv = 3; mostrarHudPesca(); }
+  if (P.chefe) { const c = CHEFES_PESCA.find(q => q.k === P.px.k); P.vidaChefe = (c && c.vidas) || 1; P.vidaMax = P.vidaChefe; P.tInv = 3; mostrarHudPesca(); }
 };
 const _pegarPeixeChefe2 = pegarPeixe;
 pegarPeixe = function (P) {
@@ -9906,7 +9906,7 @@ pegarPeixe = function (P) {
 const _mostrarHudPescaChefe = mostrarHudPesca;
 mostrarHudPesca = function () {
   _mostrarHudPescaChefe(); const P = PRACA.pesca, tx = $("pp-txt");
-  if (P && P.chefe && P.fase === "briga" && tx) tx.innerHTML = `👑 ${esc(P.px.nome)} ${"❤️".repeat(P.vidaChefe || 1)}${"🖤".repeat(Math.max(0, (P.vidaMax || 1) - (P.vidaChefe || 1)))}<br>Segure para a barra ir para a direita!`;
+  if (P && P.chefe && P.fase === "briga" && tx) tx.innerHTML = `👑 ${esc(P.px.nome)} ${(P.vidaMax || 1) > 1 ? "❤️".repeat(P.vidaChefe || 1) + "🖤".repeat(Math.max(0, (P.vidaMax || 1) - (P.vidaChefe || 1))) : ""}<br>Segure para a barra ir para a direita!`;
 };
 /* ---------- estações do ano (mudam a cada 3 dias) e cardumes (mudam a cada 20 minutos) ---------- */
 const ESTACOES = [
@@ -10359,7 +10359,7 @@ VARAS.push({ k: "lanterna", ic: "🏮", nome: "Vara Lanterna", especial: "Pegue 
   { k: "bengala", ic: "🍭", nome: "Vara Bengala", especial: "Termine as missões do 🎅 Papai Noel", sorte: .45, controle: .38, forca: 1.6, vel: 1.45, esp: 1.4, dica: "doce e com sorte" });
 VARA_PODER.lanterna = { duplo: .15, txt: "15% de chance de 2 peixes" };
 LUGARES_LIVRO.push("abismo");
-const eventoPeixeOk = (p, cl) => !p.evento || p.evento === cl.k || (p.evento === "natal" && natalAtivo()) || (p.evento === "sangue" && luaDeSangue());
+const eventoPeixeOk = (p, cl) => !p.evento || p.evento === cl.k || (p.evento === "natal" && natalAtivo()) || (p.evento === "sangue" && luaDeSangue()) || (typeof eventoPeixeExtra === "function" && eventoPeixeExtra(p));
 sortearPeixe = function (zona, sorte, grande) {   // + peixes da Lua de sangue e do Natal
   const cl = climaPesca(), noite = ehNoite() || cl.k === "neblina", est = estacaoAtual(), eu = PRACA.eu, base = PRACA.pesca && (PRACA.pesca.base || pontoPesca(PRACA.pesca.zona));
   const card = base ? cardumePerto(base.x, base.z - 4) : eu ? cardumePerto(eu.x, eu.z) : null;
@@ -10375,7 +10375,7 @@ climaPesca = function () { if (!window.PESCA_CLIMA_TESTE && !(G.totemPesca && G.
 const _chefesAgoraNoite = chefesAgora;
 chefesAgora = function () { if (noiteDosChefes() && !(window.PESCA_CHEFE_TESTE)) { const resta = window.EVENTO_TESTE ? 9 : Math.ceil(30 - minutoHora()); return CHEFES_PESCA.map(c => ({ ...c, px: PEIXES.find(p => p.k === c.k), resta })); } return _chefesAgoraNoite(); };
 const _morderPeixeSangue = morderPeixe;
-morderPeixe = function (P) { _morderPeixeSangue(P); if (P.chefe && luaDeSangue()) { P.vidaChefe = (P.vidaChefe || 2) + 1; P.vidaMax = P.vidaChefe; toast("🔴 Lua de sangue: o chefe está mais forte!"); mostrarHudPesca(); } };
+morderPeixe = function (P) { _morderPeixeSangue(P); if (P.chefe && luaDeSangue()) { toast("🔴 Lua de sangue: o chefe está bravo! (prêmio dobrado)"); } };
 const _premiarChefeDobro = premiarChefe;
 premiarChefe = function (nome, px) { _premiarChefeDobro(nome, px); if (luaDeSangue() || noiteDosChefes()) { G.banco[nome] = Math.round(((G.banco[nome] || 0) + 300) * 10) / 10; salvarPlacar(); setTimeout(() => toast(`${luaDeSangue() ? "🔴" : "👑"} Prêmio dobrado! +300 moedas`), 2600); } };
 /* ---------- Natal: presentes no mar e missões do Papai Noel ---------- */
@@ -11177,6 +11177,49 @@ acoes.pescaria = () => {
   const c = chegadaIlha("porto"); eu.x = c.x; eu.z = c.z; eu.y = .2; eu.vy = 0; eu.r = 0; PRACA.yaw = 0; PRACA.alt = .35;
   setTimeout(() => toast("⚓ Bem-vindo à Ilha do Porto! Loja, Estaleiro, Peixaria, Vovô e a Competição do dia ficam aqui. Pegue o ⛵ barco no cais para as outras ilhas."), 600);
 };
+/* ===================== Peixes de evento (pedido do Andre): peixes que só vêm durante um evento =====================
+   Cada um tem "evento" e só entra no sorteio enquanto o evento acontece (eventoPeixeExtra, chamado por eventoPeixeOk).
+   Nomes dos eventos no Livro dos peixes: nomeEventoPeixe. Os chefes não têm mais corações (pedido do Andre: era difícil demais). */
+PEIXES.push(
+  { k: "peixetrofeu", ic: "🏆", nome: "Peixe-troféu", z: "todos", r: 4, p: 2.5, m: 220, tam: [40, 90], f: 2.8, evento: "torneio" },
+  { k: "peixemeteoro", ic: "☄️", nome: "Peixe-meteoro", z: "todos", r: 4, p: 2.5, m: 240, tam: [30, 80], f: 2.9, evento: "meteoro" },
+  { k: "guardachuva", ic: "☂️", nome: "Peixe-guarda-chuva", z: "todos", r: 3, p: 6, m: 90, tam: [20, 50], f: 2.2, evento: "chuvapeixes" },
+  { k: "peixecoroado", ic: "👑", nome: "Peixe-coroado", z: "todos", r: 4, p: 2.5, m: 260, tam: [50, 120], f: 3, evento: "noitechefes" },
+  { k: "peixemutante", ic: "🧬", nome: "Peixe-mutante", z: "todos", r: 4, p: 2.5, m: 230, tam: [30, 90], f: 2.9, evento: "mutacao" },
+  { k: "enguiatempestade", ic: "🌩️", nome: "Enguia-tempestade", z: "todos", r: 4, p: 2, m: 250, tam: [100, 260], f: 3.1, evento: "tempestade" },
+  { k: "peixeonda", ic: "🌊", nome: "Peixe-onda", z: "mar", r: 4, p: 3, m: 260, tam: [60, 150], f: 3, evento: "monstro" },
+  { k: "medusaaurora", ic: "🪼", nome: "Medusa-aurora", z: "todos", r: 4, p: 2, m: 240, tam: [20, 60], f: 2.7, evento: "aurora" },
+  { k: "peixenevoa", ic: "🌫️", nome: "Peixe-névoa", z: "todos", r: 3, p: 5, m: 100, tam: [20, 60], f: 2.2, evento: "neblina" });
+Object.assign(PEIXE_TAM, Object.fromEntries(PEIXES.map(p => [p.k, [p.tam[0], p.tam[1], p.f]])));
+Object.assign(ARTE_PEIXE, {
+  peixetrofeu: { L: 62, h: 28, cima: "#ffd23f", barriga: "#fff3b0", nad: "#c8961a", rabo: "garfo", brilho: true, coroa: true, borda: "#a87a10" },
+  peixemeteoro: { L: 64, h: 26, cima: "#5a3a2a", barriga: "#ff8a3a", nad: "#ffb03b", rabo: "fita", rachas: true, olhoBrilho: "#ffd23f" },
+  guardachuva: { L: 50, h: 34, cima: "#ff4d6d", barriga: "#ffe0e8", nad: "#ffffff", rabo: "redondo", listras: ["#ffffff", "#ff4d6d"], borda: "#c0392b" },
+  peixecoroado: { L: 66, h: 28, cima: "#8a3cff", barriga: "#e8d8ff", nad: "#ffd23f", rabo: "cauda", coroa: true, brilho: true },
+  peixemutante: { L: 60, h: 26, cima: "#37d99a", barriga: "#c8ffe8", nad: "#c26dff", rabo: "garfo", pintas: "#c26dff", olhoBrilho: "#c8ff3a", espinhos: true },
+  peixeonda: { L: 74, h: 24, cima: "#1f4e8c", barriga: "#9fe0ff", nad: "#ffffff", rabo: "tubarao", listras: ["#9fe0ff"], dorsalGrande: true },
+  peixenevoa: { L: 60, h: 24, cima: "#c8d0d8", barriga: "#f0f4f8", nad: "#e0e8f0", rabo: "fita", transp: .55, olhoBrilho: "#ffffff" } });
+Object.assign(ARTE_OUTROS, {
+  enguiatempestade: (c, t) => serpenteArte(c, t, ["#2a2a5a", "#5a5aa0", "#ffd23f"], "#fff3b0"),
+  medusaaurora: (c, t) => { const g = c.createLinearGradient(60, 20, 140, 60); g.addColorStop(0, "#3dffd8"); g.addColorStop(.5, "#9b5de5"); g.addColorStop(1, "#ff6ad5"); c.globalAlpha = .85; c.fillStyle = g;
+    c.beginPath(); c.ellipse(100, 42, 38, 26, 0, Math.PI, 0); c.closePath(); c.fill(); c.strokeStyle = "#c8fff4"; c.lineWidth = 3;
+    for (let i = 0; i < 6; i++) { c.beginPath(); c.moveTo(70 + i * 12, 42); for (let y = 0; y < 40; y += 5) c.lineTo(70 + i * 12 + Math.sin(y * .25 + t * 4 + i) * 4, 44 + y); c.stroke(); } c.globalAlpha = 1;
+    c.fillStyle = "#fff"; c.beginPath(); c.arc(88, 32, 3, 0, 7); c.arc(112, 32, 3, 0, 7); c.fill(); } });
+function eventoPeixeExtra(p) {
+  try {
+    if (p.evento === "torneio") return !!eventoMar("torneio");
+    if (p.evento === "meteoro") return !!eventoMar("meteoro");
+    if (p.evento === "chuvapeixes") return !!chuvaPeixesAgora();
+    if (p.evento === "noitechefes") return !!noiteDosChefes();
+    if (p.evento === "monstro") return !!monstroAgora();
+  } catch (e) {}
+  return false;
+}
+const EVENTO_PEIXE_NOME = { estrelas: "🌠 Chuva de estrelas", sangue: "🔴 Lua de sangue", natal: "🎄 Festa de Natal", cacada: "🦈 Caçada", migracao: "🐋 Migração",
+  torneio: "🏆 Torneio", meteoro: "☄️ Meteoro", chuvapeixes: "🐟 Chuva de peixes", noitechefes: "👑 Noite dos chefes", mutacao: "🧬 Onda de mutações",
+  tempestade: "⛈️ Tempestade", monstro: "🐉 Rei das Ondas", aurora: "🌌 Aurora", neblina: "🌫️ Neblina" };
+CHEFES_PESCA.forEach(c => (c.vidas = 1));   // nenhum chefe tem corações a mais (nem o Rei do Abismo)
+function nomeEventoPeixe(ev) { return (typeof EVENTO_PEIXE_NOME !== "undefined" && EVENTO_PEIXE_NOME[ev]) || ev; }
 </script>
 
 <script>

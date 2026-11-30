@@ -523,3 +523,8 @@ Skin que **não aparece na loja** e não pode ser comprada: só se ganha com um 
 - **A Pescaria começa na Ilha do Porto**, que ficou maior: farol, Estaleiro (onde se compram barcos), Peixaria (onde se vende), casas novas, arco de "Bem-vindo", deque de madeira e mais palmeiras.
 - **Ilha no Céu** (nível 3 de pescador): sobe de balão pela estação do balão no Porto. Lá em cima tem a Guardiã Brisa, um templo e um arco-íris. Na beirada dá para **pescar nas nuvens**, com 7 peixes do céu (o mais raro é a Baleia-das-nuvens). Não dá para cair lá de cima.
 - **Competição de pesca todo dia:** vale o maior peixe do dia (lixo não conta), contra 4 moradores das ilhas. Acaba à meia-noite. Prêmios: 1º lugar 300, 2º 150, 3º 75, e quem participou ganha 20 moedas. O prêmio cai quando o dia vira.
+
+## Peixes de evento e chefes sem corações (pedido do Andre)
+
+- **9 peixes que só aparecem durante um evento:** Peixe-troféu (Torneio), Peixe-meteoro (Meteoro), Peixe-guarda-chuva (Chuva de peixes), Peixe-coroado (Noite dos chefes), Peixe-mutante (Onda de mutações), Enguia-tempestade (Tempestade), Peixe-onda (Rei das Ondas), Medusa-aurora (Aurora) e Peixe-névoa (Neblina). O Livro dos peixes diz em qual evento cada um aparece.
+- **Os peixes chefes não têm mais corações**, porque era difícil demais: encheu a barra uma vez, pegou o chefe. Na Lua de sangue o chefe também não ganha coração a mais, mas o prêmio continua dobrado.
