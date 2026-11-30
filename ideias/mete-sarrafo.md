@@ -508,3 +508,12 @@ Skin que **não aparece na loja** e não pode ser comprada: só se ganha com um 
 - **Avisos:** ficam num quadrinho pequeno; "📋 Ver mais" mostra todos.
 - **Câmera:** não fica mais presa atrás das coisas (vela, aquário, mural); ela chega perto do bonequinho.
 
+
+## Pescaria 6 (pedido do Andre: "coloca mais coisas na pescaria")
+
+- **Barcos novos** na loja de pesca (aba ⛵ Barcos), só com moedas do jogo: Lancha (1500), Moto aquática (2500, a mais rápida), Barco pirata (4000, vela de caveira e canhões) e Iate (8000). O Barquinho continua grátis.
+- **Ilha dos Piratas** (nível 4 de pescador): Capitã Maré, navio encalhado, canhões, bandeira, a Pedra Caveira com um baú lá no alto e 6 peixes só de lá (o mais raro é o Tubarão-corsário).
+- **22 peixes novos** espalhados pelo lago, mar e ilhas, todos desenhados.
+- **Altitude em todas as ilhas:** cada ilha ganhou morro para subir, e o medidor de altitude aparece em qualquer ilha.
+- **Pescar em qualquer lugar:** na Pescaria, olhando para a água, aparece "🎣 Pescar aqui". Perto de uma ilha vêm os peixes dela; longe, os do mar.
+- **Aquário em casa:** na casinha da Praça você escolhe até 6 peixes do seu livro, e eles nadam num aquário do lado da porta.

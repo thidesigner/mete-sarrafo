@@ -2,7 +2,7 @@
 <html lang="pt-BR">
 <head>
 <meta charset="utf-8">
-<meta name="versao-site" content="790e48e99e">
+<meta name="versao-site" content="879e2e1729">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#0f3057">
 <style>:root{padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}body{margin:0;-webkit-text-size-adjust:100%}img{max-width:100%}[hidden]{display:none!important}.faixa-teste{position:fixed;top:0;left:50%;transform:translateX(-50%);z-index:50;background:#ff4d6d;color:#fff;font:800 12px/1 system-ui,sans-serif;letter-spacing:.08em;padding:4px 10px;border-radius:0 0 8px 8px;pointer-events:none}</style>
@@ -8159,7 +8159,7 @@ function passoMar(dt, t) {
 /* ---------- Loja de pesca: vender, varas e iscas ---------- */
 function lojaPescaHTML() {
   const nome = perfil(), inv = invPesca(nome), aba = PRACA.pescaAba || "vender", mo = mochilaDe(nome), total = mo.reduce((a, x) => a + x.v, 0);
-  const abas = [["vender", "💰 Vender"], ["avaliar", "🔍 Avaliador"], ["varas", "🎣 Varas"], ["encantar", "✨ Encantar"], ["iscas", "🪱 Iscas"], ["gaiolas", "🦀 Gaiolas"], ["radar", "📡 Radar"], ["totens", "🗿 Totens"], ["equip", "🧰 Equipamentos"]].map(([k, t]) => `<button type="button" class="chip pick" data-a="pescaAba" data-k="${k}" aria-pressed="${aba === k}">${t}</button>`).join("");
+  const abas = [["vender", "💰 Vender"], ["avaliar", "🔍 Avaliador"], ["varas", "🎣 Varas"], ["encantar", "✨ Encantar"], ["iscas", "🪱 Iscas"], ["gaiolas", "🦀 Gaiolas"], ["radar", "📡 Radar"], ["totens", "🗿 Totens"], ["equip", "🧰 Equipamentos"], ["barcos", "⛵ Barcos"]].map(([k, t]) => `<button type="button" class="chip pick" data-a="pescaAba" data-k="${k}" aria-pressed="${aba === k}">${t}</button>`).join("");
   let corpo = "";
   if (aba === "vender") corpo = mo.length ? `<p class="lb-sub">🎒 Mochila: ${mo.length}/${mochilaMax(nome)} · vale ${total} moedas</p><button class="lb-comprar" data-a="pescaVenderTudo">💰 Vender tudo por ${total}</button>
     <div class="aq-grid">${mo.map((x, i) => { const p = PEIXES.find(q => q.k === x.k) || PEIXES[0], e = x.esp && ESPECIAIS_PEIXE.find(q => q.k === x.esp), r = raridadePeixe(p);
@@ -8553,7 +8553,7 @@ quadroPraca = function (ts) {
   const dt = Math.min(.05, (ts - (PRACA.ultB || ts)) / 1000); PRACA.ultB = ts;
   let guardaMov = null, guardaKeys = null;
   if (PRACA.kart && PRACA.eu) { passoKartFisica(dt); guardaMov = PRACA.mov; guardaKeys = PRACA.keys; PRACA.mov = { x: 0, y: 0 }; PRACA.keys = {}; }
-  else if (PRACA.pesca && PRACA.pesca.fase !== "fim" && PRACA.eu) { guardaMov = PRACA.mov; guardaKeys = PRACA.keys; PRACA.mov = { x: 0, y: 0 }; PRACA.keys = {}; PRACA.eu.r = 0; }   // pescando: fica parado olhando o lago
+  else if (PRACA.pesca && PRACA.pesca.fase !== "fim" && PRACA.eu) { guardaMov = PRACA.mov; guardaKeys = PRACA.keys; PRACA.mov = { x: 0, y: 0 }; PRACA.keys = {}; PRACA.eu.r = PRACA.pesca.dirR || 0; }   // pescando: fica parado olhando o lago
   try { _quadroPracaAntes(ts); } finally { if (guardaMov) { PRACA.mov = guardaMov; PRACA.keys = guardaKeys; } }
   if (!PRACA.on || !PRACA.bosque || !PRACA.eu) return;
   try { passoBosque(dt, ts / 1000); } catch (e) { console.error(e); }
@@ -8898,7 +8898,7 @@ function passoBarcoFisica(dt) {
   const ky = (k.w || k.arrowup ? 1 : 0) - (k.s || k.arrowdown ? 1 : 0), kx = (k.d || k.arrowright ? 1 : 0) - (k.a || k.arrowleft ? 1 : 0);
   if (ky || kx) { acel = ky; vira = kx; }
   if (PRACA.painel || PRACA.hist || PRACA.pesca) { acel = 0; vira = 0; }
-  B.v += acel * 9 * dt; B.v *= Math.pow(.55, dt); B.v = Math.max(-4, Math.min(14, B.v));
+  const vMax = typeof velBarco === "function" ? velBarco() : 14; B.v += acel * 9 * (vMax / 14) * dt; B.v *= Math.pow(.55, dt); B.v = Math.max(-4, Math.min(vMax, B.v));
   eu.r -= vira * dt * 1.6 * Math.min(1, (Math.abs(B.v) + 1.2) / 4) * (B.v < -.1 ? -1 : 1);
   const nx = eu.x - Math.sin(eu.r) * B.v * dt, nz = eu.z - Math.cos(eu.r) * B.v * dt;
   if (naAgua(nx, nz)) { eu.x = nx; eu.z = nz; } else if (Math.abs(B.v) > .5) { B.v *= -.3; if (typeof bip === "function") bip(140, .06); }
@@ -10780,6 +10780,207 @@ depoisDaCamera = function () {
   }
   return _depoisDaCameraCol();
 };
+/* ===================== Pescaria 6 (pedido do Andre): barcos novos, Ilha dos Piratas, 20+ peixes, morros e altitude em todas as ilhas,
+   aquário na casinha e pescar em qualquer lugar =====================
+   BARCOS (aba ⛵ Barcos da loja; inv.barcos/inv.barco; velBarco() muda a velocidade em passoBarcoFisica; modeloBarcoTipo desenha cada um).
+   ILHAS.piratas (nível 4) com ILHA_CFG/NPC_ILHA próprios, navio encalhado, canhões, bandeira e 6 peixes. ILHA_MORROS: morros a mais em cada ilha (alturaIlha);
+   o medidor de altitude aparece em todas as ilhas na Pescaria. Pescar em qualquer lugar (lugarPescaLivre): na Pescaria, com água na sua frente, "🎣 Pescar aqui"
+   (P.dir = direção que você olha; a boia vai para lá). Aquário da casinha (G.casa[nome].aquario, até 6 peixes do seu livro; tanque ao lado da casinha na Praça). */
+/* ---------- Ilha dos Piratas ---------- */
+ILHAS.piratas = { x: -188, z: -40, r: 15, nome: "Ilha dos Piratas", ic: "🏴‍☠️", nivel: 4, chao: "#d8c48a" };
+ILHA_CFG.piratas = { areia: "#f2e2b4", caminho: "#c8a870", morro: { dx: -7, dz: -4, R: 5, H: 4 }, morroCor: "#8a8f99", barco: "#3a2a1a",
+  casas: [[8, 4, "#8a5a2b", "#3a2a1a", -1.3, "tenda"], [7, -6, "#7a4a22", "#3a2a1a", -1.9, "tenda"]], vend: [-4, 9.5, "#3a2a1a"], npc: [2.4, 11.5], bau: [-7, -4],
+  bichos: [["🦜", 0, 0, 8, 3, 6], ["🦀", 4, -2, 3, 2]] };
+NPC_ILHA.piratas = { nome: "🏴‍☠️ Capitã Maré", cor: "#3a2a1a", pele: "#c68b59", falas: ["Arr! Bem-vindo à Ilha dos Piratas!", "Dizem que no alto da Pedra Caveira tem um baú escondido...", "Os peixes daqui gostam de moedas brilhantes. Hehe!"] };
+for (const h of ILHA_CFG.piratas.casas) OBST_ILHA.push({ x: ILHAS.piratas.x + h[0], z: ILHAS.piratas.z + h[1], r: 1.3 });
+OBST_ILHA.push({ x: ILHAS.piratas.x - 4, z: ILHAS.piratas.z + 9.5, r: 1.1 }, { x: ILHAS.piratas.x + 8, z: ILHAS.piratas.z - 0.5, r: 2.2 });   // vendinha e navio encalhado
+MAPA_LUGARES.push({ dica: "Na Ilha dos Piratas, perto dos canhões", ilha: "piratas", dx: 3, dz: 6 });
+LUGARES_LIVRO.push("piratas");
+/* ---------- peixes novos ---------- */
+PEIXES.push(
+  { k: "tilapia", ic: "🐟", nome: "Tilápia", z: "lago", r: 1, p: 22, m: 6, tam: [15, 40], f: 1.1 },
+  { k: "tucunare", ic: "🐟", nome: "Tucunaré", z: "lago", r: 2, p: 12, m: 18, tam: [30, 80], f: 1.7 },
+  { k: "atum", ic: "🐟", nome: "Atum", z: "mar", r: 2, p: 12, m: 22, tam: [60, 200], f: 1.9 },
+  { k: "peixevoador", ic: "🐟", nome: "Peixe-voador", z: "mar", r: 2, p: 10, m: 18, tam: [20, 40], f: 1.5 },
+  { k: "moreia", ic: "🐍", nome: "Moreia", z: "mar", r: 3, p: 4, m: 45, tam: [60, 180], f: 2.3 },
+  { k: "sardinha", ic: "🐟", nome: "Sardinha", z: "porto", r: 1, p: 24, m: 4, tam: [10, 25], f: .9 },
+  { k: "cavala", ic: "🐟", nome: "Cavala", z: "porto", r: 1, p: 18, m: 7, tam: [25, 60], f: 1.2 },
+  { k: "borboleta", ic: "🐠", nome: "Peixe-borboleta", z: "recife", r: 1, p: 20, m: 9, tam: [8, 20], f: 1 },
+  { k: "mero", ic: "🐟", nome: "Mero", z: "recife", r: 3, p: 4, m: 60, tam: [100, 250], f: 2.6 },
+  { k: "traira", ic: "🐟", nome: "Traíra", z: "pantano", r: 1, p: 20, m: 8, tam: [20, 60], f: 1.3 },
+  { k: "pacu", ic: "🐟", nome: "Pacu", z: "pantano", r: 2, p: 12, m: 17, tam: [20, 70], f: 1.6 },
+  { k: "peixelobo", ic: "🐺", nome: "Peixe-lobo", z: "gelo", r: 2, p: 12, m: 20, tam: [40, 120], f: 1.8, },
+  { k: "tubaraogroen", ic: "🦈", nome: "Tubarão-da-groenlândia", z: "gelo", r: 4, p: .6, m: 230, tam: [300, 600], f: 3.3 },
+  { k: "peixecinza", ic: "🐟", nome: "Peixe-cinza", z: "vulcao", r: 1, p: 20, m: 9, tam: [10, 35], f: 1.2 },
+  { k: "enguialava", ic: "🔥", nome: "Enguia-de-lava", z: "vulcao", r: 3, p: 4, m: 58, tam: [80, 200], f: 2.4 },
+  { k: "peixeespelho", ic: "🪞", nome: "Peixe-espelho", z: "caverna", r: 2, p: 12, m: 26, tam: [10, 30], f: 1.6 },
+  { k: "lampreia", ic: "🐍", nome: "Lampreia", z: "caverna", r: 2, p: 10, m: 24, tam: [30, 90], f: 1.7 },
+  { k: "lambari", ic: "🐟", nome: "Lambari", z: "montanha", r: 1, p: 22, m: 6, tam: [8, 20], f: 1 },
+  { k: "piraputanga", ic: "🐟", nome: "Piraputanga", z: "montanha", r: 2, p: 12, m: 19, tam: [20, 50], f: 1.6 },
+  { k: "peixemoeda", ic: "🪙", nome: "Peixe-moeda", z: "piratas", r: 1, p: 24, m: 10, tam: [10, 25], f: 1.1 },
+  { k: "espadapirata", ic: "🗡️", nome: "Peixe-sabre", z: "piratas", r: 2, p: 13, m: 22, tam: [40, 100], f: 1.8 },
+  { k: "peixebau", ic: "📦", nome: "Peixe-cofre", z: "piratas", r: 2, p: 12, m: 20, tam: [15, 40], f: 1.5 },
+  { k: "barracuda", ic: "🐟", nome: "Barracuda", z: "piratas", r: 3, p: 5, m: 55, tam: [60, 180], f: 2.4 },
+  { k: "fantasmanavio", ic: "👻", nome: "Peixe-assombrado", z: "piratas", r: 4, p: .6, m: 240, tam: [50, 120], f: 3.3, noite: true },
+  { k: "tubaraopirata", ic: "🦈", nome: "Tubarão-corsário", z: "piratas", r: 5, p: .22, m: 450, tam: [300, 600], f: 3.8 });
+Object.assign(PEIXE_TAM, Object.fromEntries(PEIXES.map(p => [p.k, [p.tam[0], p.tam[1], p.f]])));
+Object.assign(ARTE_PEIXE, {
+  tilapia: { L: 62, h: 24, cima: "#6a7a6a", barriga: "#e8e0d0", nad: "#8a6a6a", rabo: "garfo", listras: ["#4a5a4a"], borda: "#4a5a4a" },
+  tucunare: { L: 70, h: 24, cima: "#5a7a2a", barriga: "#ffd23f", nad: "#ff6a2a", rabo: "redondo", listras: ["#2a3a1a"], borda: "#2a3a1a", pintas: "#ff6a2a" },
+  atum: { L: 80, h: 26, cima: "#1a2a5a", barriga: "#d8e0ea", nad: "#ffd23f", rabo: "garfo", linha: true, brilho: true },
+  peixevoador: { L: 62, h: 16, cima: "#3d6fb8", barriga: "#e8f0ff", nad: "#9fd3ff", rabo: "garfo", dorsalGrande: true },
+  peixemoeda: { L: 46, h: 34, cima: "#ffd23f", barriga: "#ffe680", nad: "#e8a010", rabo: "redondo", brilho: true, pintas: "#fff3b0", borda: "#a87a10" },
+  espadapirata: { L: 82, h: 18, cima: "#5a6474", barriga: "#e8eef4", nad: "#3a2a1a", rabo: "tubarao", chifre: true, dentes: true },
+  peixebau: { L: 48, h: 30, cima: "#c8963a", barriga: "#ffe0a0", nad: "#8a5a1a", rabo: "redondo", pintas: "#6a3a0a", borda: "#6a3a0a" },
+  barracuda: { L: 84, h: 16, cima: "#5a6a7a", barriga: "#e8f0f4", nad: "#3a4a5a", rabo: "garfo", dentes: true, pintas: "#2a3a4a" },
+  fantasmanavio: { L: 66, h: 24, cima: "#9fe0d0", barriga: "#e0fff8", nad: "#c8fff0", rabo: "fita", transp: .55, olhoBrilho: "#3dffd8" },
+  tubaraopirata: { L: 86, h: 21, cima: "#3a3a44", barriga: "#d8d8e0", nad: "#1a1a24", rabo: "tubarao", dorsalGrande: true, guelras: true, dentes: true, coroa: true },
+  sardinha: { L: 56, h: 14, cima: "#3a6a9a", barriga: "#eef4f8", nad: "#9ab8d0", rabo: "garfo", linha: true, brilho: true },
+  cavala: { L: 66, h: 18, cima: "#2a6a7a", barriga: "#eef4f4", nad: "#5a8a9a", rabo: "garfo", listras: ["#1a3a4a"], borda: "#1a3a4a" },
+  borboleta: { L: 44, h: 32, cima: "#ffd23f", barriga: "#fff4c0", nad: "#ffffff", rabo: "redondo", pintas: "#1b1b24", olhoPequeno: true },
+  mero: { L: 84, h: 32, cima: "#6a5a3a", barriga: "#c8b88a", nad: "#5a4a2a", rabo: "redondo", pintas: "#3a2a1a", dentes: true },
+  traira: { L: 70, h: 20, cima: "#3a4a2a", barriga: "#a8a888", nad: "#4a4a3a", rabo: "redondo", pintas: "#2a2a1a", dentes: true },
+  pacu: { L: 54, h: 34, cima: "#5a5a64", barriga: "#ff9a6a", nad: "#4a4a54", rabo: "garfo" },
+  peixelobo: { L: 78, h: 22, cima: "#5a6a7a", barriga: "#b8c0c8", nad: "#4a5a6a", rabo: "redondo", dentes: true, listras: ["#3a4a5a"], borda: "#3a4a5a" },
+  tubaraogroen: { L: 88, h: 24, cima: "#4a4a50", barriga: "#8a8a90", nad: "#3a3a40", rabo: "tubarao", olhoPequeno: true, guelras: true },
+  peixecinza: { L: 58, h: 20, cima: "#5a5a5a", barriga: "#8a8a8a", nad: "#3a3a3a", rabo: "garfo", pintas: "#ff7a2a" },
+  peixeespelho: { L: 54, h: 26, cima: "#d8e0ea", barriga: "#ffffff", nad: "#b8c8d8", rabo: "garfo", brilho: true, olhoBrilho: "#ffffff" },
+  lambari: { L: 50, h: 14, cima: "#7a8a6a", barriga: "#f0f0e0", nad: "#ff7a5a", rabo: "garfo", linha: true },
+  piraputanga: { L: 64, h: 20, cima: "#8a6a3a", barriga: "#f0e0c0", nad: "#ff5a3a", rabo: "garfo", linha: true } });
+Object.assign(ARTE_OUTROS, {
+  moreia(c, t) { serpenteArte(c, t, ["#5a6a2a", "#7a8a3a", "#c8c87a"], "#ffd23f"); c.fillStyle = "rgba(40,50,10,.6)"; for (let i = 0; i < 12; i++) { c.beginPath(); c.arc(20 + i * 13, 50 + Math.sin(i * .65 - t * 5) * 8, 2.5, 0, 7); c.fill(); } },
+  enguialava(c, t) { serpenteArte(c, t, ["#2a0a06", "#ff5a1a", "#ffd23f"], "#fff3b0"); },
+  lampreia(c, t) { serpenteArte(c, t, ["#4a4a54", "#6a6a74", "#a8a8b0"], "#ff9aaa"); } });
+/* ---------- morros a mais em todas as ilhas ---------- */
+const ILHA_MORROS = {
+  porto: [{ dx: -10.5, dz: -8, R: 3, H: 2.6, cor: "#7dbb4c" }], recife: [{ dx: 9, dz: -4, R: 3.5, H: 2.4, cor: "#cfe08a" }],
+  pantano: [{ dx: -3, dz: -1, R: 4, H: 2.6, cor: "#4a6a2a" }], gelo: [{ dx: 0, dz: 4, R: 3.4, H: 2.8, cor: "#f4fbff" }],
+  vulcao: [{ dx: 4, dz: -1, R: 3, H: 2.4, cor: "#4a3a34" }], caverna: [{ dx: 6.5, dz: -.5, R: 3, H: 2.2, cor: "#6a6474" }],
+  montanha: [], piratas: [{ dx: -9, dz: 7, R: 3, H: 1.8, cor: "#c8b47a" }] };
+const _alturaIlhaMais = alturaIlha;
+alturaIlha = function (x, z) { let h = _alturaIlhaMais(x, z);
+  for (const [k, l] of Object.entries(ILHA_MORROS)) { const i = ILHAS[k]; if (!i || Math.abs(x - i.x) > i.r + 2 || Math.abs(z - i.z) > i.r + 2) continue;
+    for (const m of l) { const d = Math.hypot(x - i.x - m.dx, z - i.z - m.dz); if (d < m.R) h = Math.max(h, m.H * (1 + Math.cos(Math.PI * d / m.R)) / 2); } }
+  return h; };
+/* ---------- barcos novos ---------- */
+const BARCOS = [
+  { k: "bote", ic: "⛵", nome: "Barquinho", preco: 0, vel: 14, cor: "#2f80ed", dica: "o barco de sempre" },
+  { k: "lancha", ic: "🚤", nome: "Lancha", preco: 1500, vel: 22, cor: "#ff4d6d", dica: "bem rápida" },
+  { k: "jetski", ic: "🛥️", nome: "Moto aquática", preco: 2500, vel: 26, cor: "#37d99a", dica: "a mais rápida" },
+  { k: "pirata", ic: "🏴‍☠️", nome: "Barco pirata", preco: 4000, vel: 18, cor: "#6b4423", dica: "vela com caveira e canhões" },
+  { k: "iate", ic: "🛳️", nome: "Iate", preco: 8000, vel: 21, cor: "#ffffff", dica: "grande e chique" } ];
+function barcoAtual() { const inv = invPesca(perfil()); return BARCOS.find(b => b.k === inv.barco) || BARCOS[0]; }
+function velBarco() { return barcoAtual().vel; }
+function modeloBarcoTipo(k) {
+  const b = BARCOS.find(q => q.k === k) || BARCOS[0]; if (k === "bote") { const g = modeloBarco(b.cor); g.userData.tipo = k; return g; }
+  const g = new THREE.Group(), m = (c, ex) => new THREE.MeshLambertMaterial(Object.assign({ color: c }, ex || {})), add = (geo, c, x, y, z) => { const o = new THREE.Mesh(geo, typeof c === "string" ? m(c) : c); o.position.set(x, y, z); g.add(o); return o; };
+  const proa = (w, h, comp, cor, y, z) => { const p = add(new THREE.ConeGeometry(w / 2, comp, 4), cor, 0, y, z); p.rotation.x = -Math.PI / 2; p.rotation.y = Math.PI / 4; p.scale.set(1, 1, h / w * 1.4); return p; };
+  if (k === "lancha") { add(new THREE.BoxGeometry(1.5, .45, 3.2), b.cor, 0, .1, .3); proa(1.5, .45, 1.6, b.cor, .1, -2.1); add(new THREE.BoxGeometry(1.52, .08, 3.2), "#ffffff", 0, .3, .3);
+    const vid = add(new THREE.BoxGeometry(1.2, .45, .06), m("#9fd3ff", { transparent: true, opacity: .6 }), 0, .55, -.7); vid.rotation.x = -.5; add(new THREE.BoxGeometry(.5, .4, .4), "#2a2a2a", 0, .4, 1.8); }
+  else if (k === "jetski") { add(new THREE.BoxGeometry(.9, .4, 2.2), b.cor, 0, .1, .2); proa(.9, .4, 1, b.cor, .1, -1.4); add(new THREE.BoxGeometry(.5, .25, 1), "#1b1b24", 0, .4, .4); add(new THREE.CylinderGeometry(.04, .04, .7, 6), "#c8d3e0", 0, .65, -.5).rotation.z = Math.PI / 2; }
+  else if (k === "pirata") { add(new THREE.BoxGeometry(1.9, .7, 3.8), b.cor, 0, .2, .2); proa(1.9, .7, 1.6, b.cor, .2, -2.5); add(new THREE.BoxGeometry(1.95, .1, 3.85), "#3a2412", 0, .58, .2);
+    add(new THREE.CylinderGeometry(.07, .08, 3.6, 8), "#3a2412", 0, 2.2, -.2); const vela = new THREE.Mesh(new THREE.PlaneGeometry(1.8, 2), new THREE.MeshLambertMaterial({ map: texTexto("☠️", "#ffffff", "#1b1b1b", 256, 256, 160), side: THREE.DoubleSide })); vela.position.set(0, 2.4, -.15); g.add(vela); g.userData.vela = vela;
+    for (const s of [-1, 1]) { const c = add(new THREE.CylinderGeometry(.09, .12, .6, 8), "#2a2a2a", s * 1, .55, .6); c.rotation.z = Math.PI / 2; }
+    const band = new THREE.Mesh(new THREE.PlaneGeometry(.6, .4), new THREE.MeshBasicMaterial({ color: "#1b1b1b", side: THREE.DoubleSide })); band.position.set(.3, 4.1, -.2); g.add(band); g.userData.band = band; }
+  else { add(new THREE.BoxGeometry(2.2, .7, 4.4), b.cor, 0, .2, .3); proa(2.2, .7, 1.8, b.cor, .2, -2.8); add(new THREE.BoxGeometry(2.25, .1, 4.45), "#2f80ed", 0, .5, .3);
+    add(new THREE.BoxGeometry(1.6, .7, 2), "#ffffff", 0, .9, .6); add(new THREE.BoxGeometry(1.62, .25, 2.02), m("#3d6fb8", { emissive: "#0a1a3a" }), 0, 1, .6); add(new THREE.BoxGeometry(1.2, .4, 1.2), "#ffffff", 0, 1.45, .8); }
+  g.userData.tipo = k; return g;
+}
+const _vestirBarcoTipo = vestirBarco;
+vestirBarco = function (m, cor) {
+  if (PRACA.eu && m === PRACA.eu.m) { const k = barcoAtual().k; if (!m.barcoM || m.barcoM.parent !== m.g || m.barcoM.userData.tipo !== k) { if (m.barcoM && m.barcoM.parent) m.barcoM.parent.remove(m.barcoM); m.barcoM = modeloBarcoTipo(k); m.g.add(m.barcoM); } return; }
+  return _vestirBarcoTipo(m, cor);
+};
+acoes.barcoComprar = el => { const nome = perfil(), inv = invPesca(nome), b = BARCOS.find(q => q.k === el.dataset.k); if (!b) return; inv.barcos = inv.barcos || ["bote"];
+  if (!inv.barcos.includes(b.k)) { if ((G.banco[nome] || 0) < b.preco) { toast("Faltam moedas para esse barco"); return; } G.banco[nome] = Math.round(((G.banco[nome] || 0) - b.preco) * 10) / 10; inv.barcos.push(b.k); toast(`${b.ic} Comprou: ${b.nome}!`); if (typeof sfxVitoria === "function") sfxVitoria(); }
+  inv.barco = b.k; salvarPlacar(); };
+const _lojaPesca2CorpoBarcos = lojaPesca2Corpo;
+lojaPesca2Corpo = function (aba, nome, inv) {
+  if (aba === "barcos") { inv.barcos = inv.barcos || ["bote"]; const atual = barcoAtual().k;
+    return `<p class="lb-sub">⛵ Escolha o barco que aparece quando você pega o barco no píer ou no cais das ilhas.</p>${BARCOS.map(b => { const tem = b.k === "bote" || inv.barcos.includes(b.k), usa = atual === b.k;
+      return `<div class="pp-item"><span class="aq-ic">${b.ic}</span><div><b>${esc(b.nome)}</b><small>🚀 velocidade ${b.vel} · ${esc(b.dica)}</small></div><button class="lb-comprar" data-a="barcoComprar" data-k="${b.k}" ${usa ? "disabled" : ""}>${usa ? "Usando" : tem ? "Usar" : `🪙 ${b.preco}`}</button></div>`; }).join("")}`; }
+  return _lojaPesca2CorpoBarcos(aba, nome, inv);
+};
+/* ---------- pescar em qualquer lugar (com água na frente) ---------- */
+function lugarPescaLivre() {
+  const eu = PRACA.eu; if (PRACA.modo !== "pesca" || PRACA.barco || PRACA.nado || PRACA.sub || PRACA.pesca || PRACA.skate) return null;
+  const dx = -Math.sin(eu.r), dz = -Math.cos(eu.r); for (const d of [2.5, 3.5]) { const x = eu.x + dx * d, z = eu.z + dz * d; if (naAgua(x, z) || (LAGOA_PORTO && Math.hypot(x - LAGOA_PORTO.x, z - LAGOA_PORTO.z) < 2.8)) return { x, z, lagoa: !naAgua(x, z) }; }
+  return null;
+}
+function pescarAqui() {
+  const eu = PRACA.eu, alvo = lugarPescaLivre(); if (!alvo) return; let zona = "mar";
+  if (alvo.lagoa) zona = "lago"; else { let melhor = 22; for (const [k, i] of Object.entries(ILHAS)) { const d = Math.hypot(eu.x - i.x, eu.z - i.z) - i.r; if (d < melhor) { melhor = d; zona = k; } } }
+  const r = eu.r; comecarPesca(); eu.r = r; if (PRACA.pesca) { Object.assign(PRACA.pesca, { zona, dirR: r, base: { x: eu.x, z: eu.z }, dir: { x: -Math.sin(r), z: -Math.cos(r) } }); mostrarHudPesca(); }
+}
+const _lancarPescaDir = lancarPesca;
+lancarPesca = function (P) { _lancarPescaDir(P); if (P.dir && P.alvo) { const d = 1.6 + P.forca * 3.2; P.alvo.set(P.base.x + P.dir.x * d + (Math.random() - .5) * .8, .06, P.base.z + P.dir.z * d + (Math.random() - .5) * .8); } };
+function corrigirBoiaDir(t) {   // na briga, com direção livre, a boia vem para a sua frente (não só para o sul)
+  const P = PRACA.pesca, B = PRACA.bosque; if (!P || !P.dir || P.fase !== "briga" || !B || !P.inicio) return;
+  const f = 1 - Math.max(0, Math.min(1, P.prog)), perto = new THREE.Vector3(P.base.x + P.dir.x * 1.1, .05, P.base.z + P.dir.z * 1.1), bo = B.boia.position;
+  bo.lerpVectors(perto, P.inicio, f); bo.x += (P.peixe - .5) * 2.6 * f * -P.dir.z; bo.z += (P.peixe - .5) * 2.6 * f * P.dir.x; bo.y = .02 + Math.sin(t * 20) * .03;
+  if (B.sombra) B.sombra.position.set(bo.x, .045, bo.z);
+  const eu = PRACA.eu, vara = eu.m.vara; if (!vara || !vara.userData.ponta) return; const ponta = new THREE.Vector3(); eu.m.g.updateMatrixWorld(true); vara.userData.ponta.getWorldPosition(ponta);
+  const ps = B.linha.geometry.attributes.position, n = ps.count; for (let i = 0; i < n; i++) { const q = i / (n - 1); ps.setXYZ(i, ponta.x + (bo.x - ponta.x) * q, ponta.y + (bo.y - ponta.y) * q, ponta.z + (bo.z - ponta.z) * q); } ps.needsUpdate = true;
+}
+const _lugaresPracaLivre = lugaresPraca;
+lugaresPraca = function () { const l = _lugaresPracaLivre();
+  const a = lugarPescaLivre(); if (a) l.push({ x: PRACA.eu.x, z: PRACA.eu.z, r: .5, txt: "🎣 Pescar aqui", abrir: pescarAqui }); return l; };
+/* ---------- aquário da casinha (Praça) ---------- */
+function aquarioCasa(nome) { const c = casaDe(nome); c.aquario = Array.isArray(c.aquario) ? c.aquario : []; return c.aquario; }
+const _casaHTMLAquario = casaHTML;
+casaHTML = function () { const nome = perfil(), aq = (G.peixes || {})[nome] || {}, meus = aquarioCasa(nome), tem = PEIXES.filter(p => aq[p.k] && p.r >= 1).sort((a, b) => b.r - a.r).slice(0, 40);
+  return _casaHTMLAquario() + `<h3 style="color:#fff">🐠 Aquário da casinha (até 6 peixes)</h3><p class="pr-sub" style="font-size:14px">Escolha os peixes do seu livro para nadar no aquário do lado da casinha.</p>
+    ${tem.length ? `<div class="chips">${tem.map(p => `<button type="button" class="chip pick" data-a="casaAquario" data-k="${p.k}" aria-pressed="${meus.includes(p.k)}"><img src="${urlPeixe(p.k)}" alt="" style="width:40px;height:20px;vertical-align:middle"> ${esc(p.nome)}</button>`).join("")}</div>` : `<p class="pr-sub">Pesque na 🎣 Pescaria para ter peixes aqui!</p>`}`; };
+acoes.casaAquario = el => { const l = aquarioCasa(perfil()), k = el.dataset.k, i = l.indexOf(k); if (i >= 0) l.splice(i, 1); else { if (l.length >= 6) { toast("O aquário já tem 6 peixes"); return; } l.push(k); } salvar(); };
+function montarAquarioCasa() {
+  if (!PRACA.casa || (PRACA.casaAq && PRACA.casaAq.g.parent === PRACA.casa)) return; const g = new THREE.Group(); g.position.set(-2.6, 0, 2.3); g.rotation.y = Math.PI / 2; PRACA.casa.add(g); PRACA.casaAq = { g, peixes: [], chave: "" };
+  const m = (c, ex) => new THREE.MeshLambertMaterial(Object.assign({ color: c }, ex || {}));
+  const pe = new THREE.Mesh(new THREE.BoxGeometry(2.4, .7, .9), m("#8a5a2b")); pe.position.y = .35; g.add(pe);
+  const agua = new THREE.Mesh(new THREE.BoxGeometry(2.3, 1.1, .8), m("#5fc8f0", { transparent: true, opacity: .35, emissive: "#0a3050" })); agua.position.y = 1.25; g.add(agua);
+  const borda = new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.BoxGeometry(2.32, 1.12, .82)), new THREE.LineBasicMaterial({ color: "#ffffff" })); borda.position.y = 1.25; g.add(borda);
+  const areia = new THREE.Mesh(new THREE.BoxGeometry(2.28, .12, .78), m("#e8d8a8")); areia.position.y = .76; g.add(areia);
+  for (let i = 0; i < 4; i++) { const a = new THREE.Mesh(new THREE.BoxGeometry(.06, .5 + i * .1, .02), m("#3a8a3a")); a.position.set(-.9 + i * .55, 1.05, -.2); g.add(a); }
+}
+function passoAquarioCasa(dt, t) {
+  const A = PRACA.casaAq; if (!A) return; const l = aquarioCasa(perfil()), chave = l.join(",");
+  if (chave !== A.chave) { A.chave = chave; A.peixes.forEach(p => A.g.remove(p.sp)); A.peixes = l.map((k, i) => { const sp = spritePeixe(k, .3, false); A.g.add(sp); return { sp, k, f: i * 1.3, y: 1.0 + (i % 3) * .25, inv: false }; }); }
+  for (const p of A.peixes) { const x = Math.sin(t * .6 + p.f) * .9, vx = Math.cos(t * .6 + p.f); p.sp.position.set(x, p.y + Math.sin(t * 2 + p.f) * .05, .05 * Math.sin(p.f)); const inv = vx < 0; if (inv !== p.inv) { p.inv = inv; p.sp.material.map = texPeixe(p.k, inv); p.sp.material.needsUpdate = true; } }
+}
+/* ---------- 3D da Ilha dos Piratas e dos morros a mais ---------- */
+function montarPesca6(s) {
+  const mat = (c, ex) => new THREE.MeshLambertMaterial(Object.assign({ color: c }, ex || {})), add = (geo, c, x, y, z, pai = s) => { const o = new THREE.Mesh(geo, typeof c === "string" ? mat(c) : c); o.position.set(x, y, z); pai.add(o); return o; };
+  for (const [k, l] of Object.entries(ILHA_MORROS)) { const i = ILHAS[k]; if (!i) continue;
+    for (const m of l) { const pts = []; for (let j = 0; j <= 16; j++) { const q = j / 16; pts.push(new THREE.Vector2(m.R * q, m.H * (1 + Math.cos(Math.PI * q)) / 2)); } add(new THREE.LatheGeometry(pts, 28), mat(m.cor, { side: THREE.DoubleSide }), i.x + m.dx, .2, i.z + m.dz); } }
+  const P = ILHAS.piratas, g = new THREE.Group(); g.position.set(P.x, 0, P.z); s.add(g);
+  // navio encalhado
+  const nv = new THREE.Group(); nv.position.set(8, .2, -.5); nv.rotation.set(0, .5, .18); g.add(nv);
+  add(new THREE.BoxGeometry(2.4, 1.2, 5), "#5a3a1e", 0, .5, 0, nv); add(new THREE.BoxGeometry(2.45, .1, 5.05), "#3a2412", 0, 1.1, 0, nv);
+  add(new THREE.CylinderGeometry(.1, .12, 4, 8), "#3a2412", 0, 3, -.5, nv); const vela = add(new THREE.PlaneGeometry(1.8, 1.8), new THREE.MeshLambertMaterial({ map: texTexto("☠️", "#ffffff", "#1b1b1b", 256, 256, 160), side: THREE.DoubleSide }), 0, 3.2, -.4, nv); vela.rotation.y = .1;
+  for (const s2 of [-1, 1]) { const c = add(new THREE.CylinderGeometry(.1, .13, .7, 8), "#2a2a2a", s2 * 1.25, .7, .8, nv); c.rotation.z = Math.PI / 2; }
+  // canhões e balas, bandeira, palmeiras, barris e a Pedra Caveira (o morro)
+  for (const [x, z, r] of [[2, 7, .6], [4, 7.5, .4]]) { const c = add(new THREE.CylinderGeometry(.18, .24, 1.2, 10), "#2a2a2a", x, .5, z, g); c.rotation.z = Math.PI / 2.4; c.rotation.y = r; add(new THREE.BoxGeometry(.6, .3, .6), "#5a3a1e", x, .35, z, g); }
+  for (let i = 0; i < 3; i++) add(new THREE.SphereGeometry(.15, 8, 6), "#1b1b1b", 3 + i * .3, .35, 6.4, g);
+  add(new THREE.CylinderGeometry(.06, .06, 5, 6), "#dddddd", -2, 2.7, 12, g); const bd = add(new THREE.PlaneGeometry(1.4, .9), new THREE.MeshBasicMaterial({ map: texTexto("☠️", "#ffffff", "#1b1b1b", 256, 160, 110), side: THREE.DoubleSide }), -1.3, 4.7, 12, g);
+  PRACA.bosque.bandeiraPirata = bd;
+  for (const [x, z] of [[11, 8], [-12, -1], [-3, -11], [11, -9]]) { add(new THREE.CylinderGeometry(.12, .18, 2.6, 6), "#8a6a3a", x, 1.5, z, g); for (let i = 0; i < 6; i++) { const f = add(new THREE.ConeGeometry(.25, 1.7, 4), "#3fa34d", x, 2.8, z, g); f.rotation.z = Math.PI / 2.3; f.rotation.y = i * 1.05; } }
+  for (const [x, z] of [[-6, 11], [-5.4, 11.6], [5.5, 10.2]]) add(new THREE.CylinderGeometry(.3, .3, .6, 10), "#8a5a2b", x, .5, z, g);
+  const m = ILHA_CFG.piratas.morro, cav = new THREE.Group(); cav.position.set(m.dx + 1.2, .2 + alturaIlha(P.x + m.dx + 1.2, P.z + m.dz - 2.4) - .2, m.dz - 2.4); cav.rotation.y = .4; g.add(cav);
+  add(new THREE.SphereGeometry(1.2, 14, 10), "#c8c8c0", 0, .9, 0, cav).scale.set(1, .9, .9);
+  add(new THREE.SphereGeometry(.28, 10, 8), "#1b1b1b", -.4, 1.05, -1, cav); add(new THREE.SphereGeometry(.28, 10, 8), "#1b1b1b", .4, 1.05, -1, cav); add(new THREE.BoxGeometry(.6, .2, .1), "#1b1b1b", 0, .5, -1.05, cav);
+  montarAquarioCasa();
+}
+function passoPesca6(dt, t) {
+  const eu = PRACA.eu; if (!eu) return; corrigirBoiaDir(t); passoAquarioCasa(dt, t);
+  if (PRACA.bosque && PRACA.bosque.bandeiraPirata) PRACA.bosque.bandeiraPirata.rotation.y = Math.sin(t * 3) * .3;
+  // altitude em todas as ilhas (na Pescaria)
+  const al = $("pr-altura"); if (al && PRACA.modo === "pesca" && !PRACA.nado && !PRACA.barco && !PRACA.sub && !PRACA.hist && naIlha(eu.x, eu.z)) { al.hidden = false; const k = Object.keys(ILHAS).find(q => Math.hypot(eu.x - ILHAS[q].x, eu.z - ILHAS[q].z) < ILHAS[q].r); al.innerHTML = `⛰️ Altitude: <b>${Math.round(Math.max(0, eu.y - .2) * 10) / 10} m</b>${k ? ` · ${ILHAS[k].ic} ${esc(ILHAS[k].nome)}` : ""}`; }
+}
+const _montarIlhas3DP6 = montarIlhas3D;
+montarIlhas3D = function (s) { _montarIlhas3DP6(s); try { montarPesca6(s); } catch (e) { console.error(e); } };
+const _passoPesca2P6 = passoPesca2;
+passoPesca2 = function (dt, t) { _passoPesca2P6(dt, t); try { passoPesca6(dt, t); } catch (e) { console.error(e); } };
+const _abrirPracaP6 = abrirPraca;
+abrirPraca = function () { _abrirPracaP6(); if (PRACA.casa) try { montarAquarioCasa(); } catch (e) { console.error(e); } };
 </script>
 
 <script>
