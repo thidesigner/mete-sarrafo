@@ -497,3 +497,14 @@ Skin que **não aparece na loja** e não pode ser comprada: só se ganha com um 
   - Deslizar no corrimão dá pontos, e manobras seguidas aumentam o combo.
   - 1000 pontos no dia dão 30 moedas.
 
+## Pescaria mais bonita (pedido do Andre, 30/11)
+
+- **Mar:** agora tem ondas e brilho, e espuma em volta das ilhas e na praia.
+- **Céu:** nuvens e sol na Pescaria.
+- **Pescando:**
+  - a vara entorta quando o peixe puxa;
+  - quando você pega, o bonequinho levanta o peixe acima da cabeça, com o nome e o tamanho.
+- **Barrinha da briga:** está mais bonita, com brilho quando o peixe está dentro.
+- **Avisos:** ficam num quadrinho pequeno; "📋 Ver mais" mostra todos.
+- **Câmera:** não fica mais presa atrás das coisas (vela, aquário, mural); ela chega perto do bonequinho.
+
