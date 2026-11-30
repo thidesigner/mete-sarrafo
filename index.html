@@ -2,7 +2,7 @@
 <html lang="pt-BR">
 <head>
 <meta charset="utf-8">
-<meta name="versao-site" content="e20dee1f22">
+<meta name="versao-site" content="82e307c25c">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#0f3057">
 <style>:root{padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}body{margin:0;-webkit-text-size-adjust:100%}img{max-width:100%}[hidden]{display:none!important}.faixa-teste{position:fixed;top:0;left:50%;transform:translateX(-50%);z-index:50;background:#ff4d6d;color:#fff;font:800 12px/1 system-ui,sans-serif;letter-spacing:.08em;padding:4px 10px;border-radius:0 0 8px 8px;pointer-events:none}</style>
@@ -491,6 +491,8 @@ button.evt-faixa { cursor: pointer; font-family: inherit; }
 .pr-eventos { position: absolute; left: 12px; top: 384px; pointer-events: none; max-height: 150px; overflow: hidden; z-index: 5; max-width: 62%; background: rgba(11,27,51,.82); color: #fff; border: 2px solid #ffd23f; border-radius: 14px; padding: 6px 10px; font: 700 12px/1.35 Nunito, sans-serif; }
 .pr-eventos[hidden] { display: none; } .pr-eventos hr { border: 0; border-top: 1px solid rgba(255,255,255,.2); margin: 4px 0; } .pr-eventos i { display: inline-block; font-style: normal; color: #ffd23f; } .pr-eventos .pm-vida { width: 160px; }
 .praca .pr-clima.pr-chefe, .praca .pr-clima.pr-monstro { display: none !important; } .praca.pr-cena .pr-eventos { display: none !important; }
+.pr-tinta-sangue { position: absolute; inset: 0; z-index: 1; pointer-events: none; opacity: 0; transition: opacity 1s; background: radial-gradient(ellipse at 50% 0, rgba(255,40,40,.28), rgba(80,0,0,.25)); }
+.praca.pr-sangue .pr-tinta-sangue { opacity: 1; } .praca.pr-cena .pr-sub { display: none !important; }
 .pp-esp-arco { animation: ppArco 2s linear infinite; } .pp-esp-gigante { transform: scale(1.12); filter: drop-shadow(0 0 5px #3d9bff); }
 @keyframes ppArco { to { filter: hue-rotate(360deg) drop-shadow(0 0 6px #ff7ad9); } }
 @media (prefers-reduced-motion: reduce) { .pp-pegou, .pp-esp-arco { animation: none; } }
@@ -4719,6 +4721,7 @@ TELAS.lobby = () => {
         <button class="lb-btn" data-a="mais">${ICONES.regras}<span>Regras</span>${sugestoes.length ? `<i class="lb-badge">${sugestoes.length}</i>` : ""}</button>
         <button class="lb-btn" data-a="missoes"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9" fill="#ff4d6d" stroke="#0b1b33" stroke-width="1.5"/><circle cx="12" cy="12" r="6" fill="#f4f7fb" stroke="#0b1b33" stroke-width="1.2"/><circle cx="12" cy="12" r="3" fill="#ff4d6d" stroke="#0b1b33" stroke-width="1.2"/><path d="M12 12l7-7M17 3.5l2 1.5 1.5 2" stroke="#0b1b33" stroke-width="1.8" stroke-linecap="round" fill="none"/></svg><span>Missões</span>${temAlgoPraPegar(nome) ? `<i class="lb-tag">🎁!</i>` : ""}</button>
         <button class="lb-btn" data-a="praca" aria-label="Praça Central"><svg viewBox="0 0 24 24" aria-hidden="true"><ellipse cx="12" cy="19" rx="9" ry="3" fill="#e9dcc4" stroke="#0b1b33" stroke-width="1.5"/><path d="M6 18.5v-3h12v3" fill="#d8d2c4" stroke="#0b1b33" stroke-width="1.5" stroke-linejoin="round"/><path d="M12 15.5V9" stroke="#0b1b33" stroke-width="2"/><path d="M12 9c-3 0-4.5 2-4.5 3.5M12 9c3 0 4.5 2 4.5 3.5M12 9V4" fill="none" stroke="#3dd9ff" stroke-width="2" stroke-linecap="round"/><circle cx="12" cy="4" r="1.6" fill="#3dd9ff" stroke="#0b1b33" stroke-width="1"/></svg><span>Praça</span>${typeof qtdEventos === "function" && qtdEventos() ? `<i class="lb-badge">${qtdEventos()}</i>` : ""}</button>
+        <button class="lb-btn" data-a="pescaria" aria-label="Pescaria: ir direto para o píer"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 21L18 3" stroke="#8a5a2b" stroke-width="2.6" stroke-linecap="round"/><path d="M3 21L18 3" stroke="#0b1b33" stroke-width=".6" stroke-linecap="round" opacity=".5"/><path d="M18 3v8" stroke="#f4f7fb" stroke-width="1.2"/><ellipse cx="15.5" cy="15.5" rx="5.5" ry="3.4" fill="#ff8a1f" stroke="#0b1b33" stroke-width="1.5"/><path d="M10.5 15.5l-3.5-2.6v5.2z" fill="#ff8a1f" stroke="#0b1b33" stroke-width="1.3" stroke-linejoin="round"/><circle cx="18" cy="14.8" r="1" fill="#0b1b33"/></svg><span>Pescaria</span>${typeof avisosPescaLobby === "function" && avisosPescaLobby() ? `<i class="lb-badge">${avisosPescaLobby()}</i>` : ""}</button>
         <button class="lb-btn" data-a="esportes" aria-label="Mini jogos: futebol e basquete"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9" fill="#f4f7fb" stroke="#0b1b33" stroke-width="1.5"/><path d="M12 8.2l3.2 2.3-1.2 3.8h-4l-1.2-3.8z" fill="#0b1b33"/><path d="M12 3v5.2M15.2 10.5l5-1.6M14 14.3l3 4.2M10 14.3l-3 4.2M8.8 10.5l-5-1.6" stroke="#0b1b33" stroke-width="1.2"/></svg><span>Esportes</span></button>
       </div>
       <button type="button" class="lb-boneco" data-a="minhasSkins" aria-label="Trocar a skin de ${esc(nome)}"><canvas id="lb-canvas" aria-hidden="true"></canvas><span class="lb-trocar" aria-hidden="true">👕</span></button>
@@ -8615,7 +8618,7 @@ const ILHAS = {
 const pontoIlha = k => ({ x: ILHAS[k].x, z: ILHAS[k].z - ILHAS[k].r + .6 });
 const chegadaIlha = k => ({ x: ILHAS[k].x, z: ILHAS[k].z + ILHAS[k].r - 1.6 });
 function pontoPesca(z) { return z === "mar" ? PESCA_MAR : ILHAS[z] ? pontoIlha(z) : PESCA_LUGAR; }
-const nomeLugarPesca = z => z === "lago" ? "🏞️ Lago" : z === "mar" ? "🌊 Mar" : ILHAS[z] ? `${ILHAS[z].ic} ${ILHAS[z].nome}` : "🏞️🌊 Todos os lugares";
+const nomeLugarPesca = z => z === "lago" ? "🏞️ Lago" : z === "mar" ? "🌊 Mar" : z === "abismo" ? "🌑 Abismo" : ILHAS[z] ? `${ILHAS[z].ic} ${ILHAS[z].nome}` : "🏞️🌊 Todos os lugares";
 lugarPesca = function (eu) { for (const k of Object.keys(ILHAS)) { const p = pontoIlha(k); if (Math.hypot(eu.x - p.x, eu.z - p.z) < 2.4) return k; } return Math.hypot(eu.x - PESCA_MAR.x, eu.z - PESCA_MAR.z) < 2.4 ? "mar" : "lago"; };
 const naIlha = (x, z) => Object.values(ILHAS).some(i => Math.hypot(x - i.x, z - i.z) < i.r - .3);
 const _pracaLivrePesca2 = pracaLivre;
@@ -10293,8 +10296,9 @@ function passoEventos(dt, t) {
     if (me && !pegou && E.meteoroLugar) l.push(`☄️ <b>Meteoro</b> caiu na ${esc(ILHAS[E.meteoroLugar.il].nome)} · ${me.resta} min`);
     if (ca) { const lc = lugarCacada(), d = Math.round(Math.hypot(lc.x - eu.x, lc.z - eu.z)); l.push(`🦈 <b>Caçada</b>: Tubarão-tigre Dourado a ${d} m · pesque do barco no círculo · ${ca.resta} min`); }
     if (mi) { const b = baleiasPos(mi.f || .5)[0], d = Math.round(Math.hypot(b.x - eu.x, b.z - eu.z)); l.push(`🐋 <b>Migração</b>: baleias a ${d} m · pesque do barco perto delas`); }
+    const extra = typeof linhasEventosExtra === "function" ? linhasEventosExtra() : []; l.push(...extra);
     if (temEquip(nome, "gps")) l.push(`📍 ${Math.round(eu.x)}, ${Math.round(eu.z)} · ⬆ ${Math.round(Math.max(0, eu.y))} m`);
-    el.hidden = !l.length || !!PRACA.hist || !!PRACA.painel || (eu.x > -19 && !temEquip(nome, "gps") && !to); const h = l.join("<hr>"); if (el.innerHTML !== h) el.innerHTML = h; }
+    el.hidden = !l.length || !!PRACA.hist || !!PRACA.painel || (eu.x > -19 && !temEquip(nome, "gps") && !to && !extra.length); const h = l.join("<hr>"); if (el.innerHTML !== h) el.innerHTML = h; }
 }
 const _montarIlhas3DEv = montarIlhas3D;
 montarIlhas3D = function (s) { _montarIlhas3DEv(s); try { montarEventos3D(s); } catch (e) { console.error(e); } };
@@ -10305,6 +10309,228 @@ lugaresPraca = function () { const l = _lugaresPracaP4(); if (PRACA.barco || PRA
   const mp = posIlha("porto", [MERCADOR.dx, MERCADOR.dz]); l.push({ x: mp.x, z: mp.z + 1, r: 1.8, txt: "🧳 Mercador viajante", abrir: () => abrirPainelPraca("🧳 Mercador viajante", mercadorHTML) }); return l; };
 const _abrirPracaP4 = abrirPraca;
 abrirPraca = function () { _abrirPracaP4(); const box = $("praca"); if (!box || !PRACA.on) return; box.insertAdjacentHTML("beforeend", `<div class="pr-eventos" id="pr-eventos" hidden></div>`); };
+/* ===================== Eventos 5 e o Abismo (pedido do Andre) =====================
+   🔴 Lua de sangue (luaDeSangue: noites de 3 em 3 dias): peixes sombrios, chefes com +1 coração e prêmio dobrado, céu vermelho.
+   🎄 Festa de Natal (natalAtivo: dezembro): neve, peixes de Natal, presentes boiando no mar (G.presNatal), Papai Noel na Ilha do Porto com missões (G.natalMissao) e árvore.
+   🐟 Chuva de peixes (chuvaPeixesAgora: min 40–43 de cada hora): peixes caem do céu perto de você; encostar pega (G.chuvaPeixes).
+   👑 Noite dos chefes (noiteDosChefes: 20:00–20:30 de Brasília): todos os chefes juntos e prêmio dobrado.
+   🌑 Abismo (ABISMO, nível 7): redemoinho no mar; do barco, desce de submarino (PRACA.sub) até 60 m; peixes do escuro e o chefe Rei do Abismo.
+   Para testar: window.EVENTO_TESTE = "sangue" | "natal" | "chuva" | "noitechefes". */
+const diaIdx = () => Math.floor((Date.now() - 3 * 3600000) / 86400000), horaBR = () => new Date(Date.now() - 3 * 3600000).getUTCHours();
+const luaDeSangue = () => window.EVENTO_TESTE === "sangue" || (!window.EVENTO_TESTE && ehNoite() && diaIdx() % 3 === 0);
+const natalAtivo = () => window.EVENTO_TESTE === "natal" || (!window.EVENTO_TESTE && new Date(Date.now() - 3 * 3600000).getUTCMonth() === 11);
+const chuvaPeixesAgora = () => window.EVENTO_TESTE === "chuva" || (!window.EVENTO_TESTE && minutoHora() >= 40 && minutoHora() < 43);
+const noiteDosChefes = () => window.EVENTO_TESTE === "noitechefes" || (!window.EVENTO_TESTE && horaBR() === 20 && minutoHora() < 30);
+/* ---------- peixes novos (sangue, Natal, abismo) e o chefe do abismo ---------- */
+PEIXES.push(
+  { k: "peixesombra", ic: "👤", nome: "Peixe-sombra", z: "todos", r: 3, p: 6, m: 90, tam: [20, 60], f: 2.4, evento: "sangue" },
+  { k: "enguiarubi", ic: "🔴", nome: "Enguia-rubi", z: "mar", r: 4, p: 1.5, m: 260, tam: [100, 250], f: 3.2, evento: "sangue" },
+  { k: "tubaraosombrio", ic: "🦈", nome: "Tubarão-sombrio", z: "todos", r: 5, p: .4, m: 600, tam: [300, 600], f: 3.8, evento: "sangue" },
+  { k: "peixebengala", ic: "🍬", nome: "Peixe-bengala", z: "todos", r: 2, p: 10, m: 30, tam: [15, 40], f: 1.5, evento: "natal" },
+  { k: "peixebiscoito", ic: "🍪", nome: "Peixe-biscoito", z: "todos", r: 3, p: 4, m: 70, tam: [10, 30], f: 2, evento: "natal" },
+  { k: "renadomar", ic: "🦌", nome: "Rena-do-mar", z: "mar", r: 4, p: .8, m: 250, tam: [100, 200], f: 3.2, evento: "natal" },
+  { k: "isopode", ic: "🪲", nome: "Isópode gigante", z: "abismo", r: 1, p: 24, m: 14, tam: [20, 50], f: 1.3 },
+  { k: "peixepescador", ic: "🏮", nome: "Peixe-pescador", z: "abismo", r: 2, p: 14, m: 30, tam: [20, 60], f: 1.8 },
+  { k: "peixevibora", ic: "🦷", nome: "Peixe-víbora", z: "abismo", r: 2, p: 12, m: 34, tam: [20, 40], f: 1.9 },
+  { k: "lulavampiro", ic: "🦑", nome: "Lula-vampiro", z: "abismo", r: 3, p: 5, m: 80, tam: [15, 30], f: 2.5 },
+  { k: "medusaabissal", ic: "🪼", nome: "Medusa abissal", z: "abismo", r: 3, p: 4, m: 85, tam: [20, 80], f: 2.4 },
+  { k: "dragaonegro", ic: "🐉", nome: "Dragão-negro", z: "abismo", r: 5, p: .25, m: 520, tam: [100, 250], f: 3.9 },
+  { k: "reiabismo", ic: "🏮", nome: "Rei do Abismo", z: "abismo", r: 4, p: 0, m: 600, tam: [500, 900], f: 3.8, chefe: true, evento: "chefe" });
+Object.assign(PEIXE_TAM, Object.fromEntries(PEIXES.map(p => [p.k, [p.tam[0], p.tam[1], p.f]])));
+Object.assign(ARTE_PEIXE, {
+  peixesombra: { L: 64, h: 22, cima: "#0a0a12", barriga: "#2a1a2a", nad: "#3a0a1a", rabo: "fita", transp: .85, olhoBrilho: "#ff2a3a" },
+  tubaraosombrio: { L: 86, h: 21, cima: "#120a10", barriga: "#3a1a22", nad: "#2a0a14", rabo: "tubarao", dorsalGrande: true, guelras: true, dentes: true, olhoBrilho: "#ff2a3a", rachas: "#ff2a3a" },
+  peixebengala: { L: 62, h: 18, cima: "#ffffff", barriga: "#ffffff", nad: "#e63946", rabo: "garfo", listras: ["#e63946"], borda: "#e63946" },
+  peixebiscoito: { L: 52, h: 28, cima: "#b8743a", barriga: "#d89a5a", nad: "#ffffff", rabo: "redondo", pintas: "#ffffff", borda: "#7a4a1e" },
+  renadomar: { L: 80, h: 22, cima: "#8a5a34", barriga: "#e8cfa8", nad: "#6a4424", rabo: "cauda", chifre: true, olhoPequeno: true, pintas: "#ffffff" },
+  isopode: { L: 56, h: 22, cima: "#9a9aa8", barriga: "#c8c8d0", nad: "#7a7a88", rabo: "redondo", sulcos: true, olhoPequeno: true },
+  peixepescador: { L: 52, h: 30, cima: "#2a2420", barriga: "#3a3430", nad: "#1a1410", rabo: "redondo", dentes: true, lampada: true, olhoPequeno: true },
+  peixevibora: { L: 70, h: 16, cima: "#1a2430", barriga: "#3a4a5a", nad: "#2a3a4a", rabo: "fita", dentes: true, pintas: "#7ff0ff", olhoBrilho: "#7ff0ff" },
+  dragaonegro: { L: 86, h: 20, cima: "#05050a", barriga: "#1a1a2a", nad: "#3a3aff", rabo: "fita", chifre: true, espinhos: true, pintas: "#7f7fff", olhoBrilho: "#7fd3ff", brilho: true },
+  reiabismo: { L: 70, h: 32, cima: "#1a1410", barriga: "#3a2a20", nad: "#2a1a10", rabo: "redondo", dentes: true, lampada: true, coroa: true, olhoBrilho: "#ffe14d" } });
+Object.assign(ARTE_OUTROS, {
+  enguiarubi(c, t) { serpenteArte(c, t, ["#5a0a10", "#c0182a", "#ff6a7a"], "#ffd0d0"); },
+  lulavampiro(c, t) { lulaArte(c, t, "#5a0a1a", "#2a0008"); },
+  medusaabissal(c, t) { c.save(); c.filter = "hue-rotate(160deg) brightness(.9) saturate(1.5)"; (ARTE_OUTROS.aguaviva || ARTE_OUTROS.lata)(c, t); c.restore(); } });
+CHEFES_PESCA.push({ k: "reiabismo", zona: "abismo", vara: "lanterna", onde: "no Abismo (de submarino)", vidas: 3 });
+VARAS.push({ k: "lanterna", ic: "🏮", nome: "Vara Lanterna", especial: "Pegue o 🏮 Rei do Abismo", sorte: .6, controle: .4, forca: 1.9, vel: 1.5, esp: 1.5, dica: "brilha no escuro · Poder: 15% de chance de 2 peixes" },
+  { k: "bengala", ic: "🍭", nome: "Vara Bengala", especial: "Termine as missões do 🎅 Papai Noel", sorte: .45, controle: .38, forca: 1.6, vel: 1.45, esp: 1.4, dica: "doce e com sorte" });
+VARA_PODER.lanterna = { duplo: .15, txt: "15% de chance de 2 peixes" };
+LUGARES_LIVRO.push("abismo");
+const eventoPeixeOk = (p, cl) => !p.evento || p.evento === cl.k || (p.evento === "natal" && natalAtivo()) || (p.evento === "sangue" && luaDeSangue());
+sortearPeixe = function (zona, sorte, grande) {   // + peixes da Lua de sangue e do Natal
+  const cl = climaPesca(), noite = ehNoite() || cl.k === "neblina", est = estacaoAtual(), eu = PRACA.eu, base = PRACA.pesca && (PRACA.pesca.base || pontoPesca(PRACA.pesca.zona));
+  const card = base ? cardumePerto(base.x, base.z - 4) : eu ? cardumePerto(eu.x, eu.z) : null;
+  const lista = PEIXES.filter(p => (p.z === zona || (p.z === "todos" && zona !== "abismo")) && (!p.noite || noite) && eventoPeixeOk(p, cl)); sorte += cl.sorte || 0;
+  const peso = p => p.p * (1 + sorte * Math.max(0, p.r - 1) * 1.6) * (grande && p.f >= 1.6 ? 2 : 1) * (p.r === 0 ? Math.max(.3, 1 - sorte) : 1) * (p.r >= 4 && cl.lend ? cl.lend : 1)
+    * (est.zonas.includes(p.z) && p.r >= 1 ? 1.5 : 1) * (card && card.px.k === p.k ? 4 : 1);
+  let x = Math.random() * lista.reduce((a, p) => a + peso(p), 0); for (const p of lista) { x -= peso(p); if (x <= 0) return p; } return lista[0];
+};
+/* ---------- Lua de sangue e Noite dos chefes ---------- */
+CLIMAS_PESCA.sangue = { k: "sangue", ic: "🔴", nome: "Lua de sangue", dica: "Peixes sombrios! Chefes mais fortes e com prêmio dobrado.", sorte: .3, esp: 1.5, vel: 1 };
+const _climaPescaSangue = climaPesca;
+climaPesca = function () { if (!window.PESCA_CLIMA_TESTE && !(G.totemPesca && G.totemPesca.ate > Date.now()) && luaDeSangue()) return CLIMAS_PESCA.sangue; return _climaPescaSangue(); };
+const _chefesAgoraNoite = chefesAgora;
+chefesAgora = function () { if (noiteDosChefes() && !(window.PESCA_CHEFE_TESTE)) { const resta = window.EVENTO_TESTE ? 9 : Math.ceil(30 - minutoHora()); return CHEFES_PESCA.map(c => ({ ...c, px: PEIXES.find(p => p.k === c.k), resta })); } return _chefesAgoraNoite(); };
+const _morderPeixeSangue = morderPeixe;
+morderPeixe = function (P) { _morderPeixeSangue(P); if (P.chefe && luaDeSangue()) { P.vidaChefe = (P.vidaChefe || 2) + 1; P.vidaMax = P.vidaChefe; toast("🔴 Lua de sangue: o chefe está mais forte!"); mostrarHudPesca(); } };
+const _premiarChefeDobro = premiarChefe;
+premiarChefe = function (nome, px) { _premiarChefeDobro(nome, px); if (luaDeSangue() || noiteDosChefes()) { G.banco[nome] = Math.round(((G.banco[nome] || 0) + 300) * 10) / 10; salvarPlacar(); setTimeout(() => toast(`${luaDeSangue() ? "🔴" : "👑"} Prêmio dobrado! +300 moedas`), 2600); } };
+/* ---------- Natal: presentes no mar e missões do Papai Noel ---------- */
+const NOEL = { dx: -3.2, dz: 2.6 };
+const MISSOES_NOEL = [
+  { t: "Peixes de Natal", fala: "Ho ho ho! Pegue 3 peixes de Natal (🍬 🍪 🦌) para mim!", tipo: "natal", n: 3, moedas: 150 },
+  { t: "Presentes perdidos", fala: "Meus presentes caíram no mar! Ache 5 presentes boiando (nadando ou de barco).", tipo: "presente", n: 5, moedas: 250 },
+  { t: "A Rena-do-mar", fala: "Uma das minhas renas virou peixe! Pesque a 🦌 Rena-do-mar no mar.", tipo: "rena", n: 1, moedas: 400, vara: "bengala" } ];
+function missaoNoel(nome) { G.natalMissao = G.natalMissao || {}; return G.natalMissao[nome] = G.natalMissao[nome] || { e: 0, n: 0 }; }
+function progressoNoel(nome, tipo) { const s = missaoNoel(nome), m = MISSOES_NOEL[s.e]; if (!m || m.tipo !== tipo || s.n >= m.n) return; s.n++; if (s.n >= m.n) setTimeout(() => toast(`🎅 Missão do Papai Noel completa: ${m.t}! Fale com ele na Ilha do Porto.`), 2000); salvar(); }
+function noelHTML() { const nome = perfil(), s = missaoNoel(nome), m = MISSOES_NOEL[s.e];
+  if (!m) return `<div class="mi-caixa"><p class="lb-sub">🎅 "Ho ho ho! Você salvou o Natal! Feliz Natal, ${esc(nome)}!"</p></div>`;
+  return `<div class="mi-caixa"><p class="pp-mini">🎄 Missão ${s.e + 1} de ${MISSOES_NOEL.length}</p><b>${esc(m.t)}</b><p class="lb-sub">🎅 "${esc(m.fala)}" (${Math.min(s.n, m.n)}/${m.n})</p>
+    <p class="pp-mini">Prêmio: 🪙 ${m.moedas}${m.vara ? " · 🍭 Vara Bengala" : ""}</p><button class="lb-comprar" data-a="noelPremio" ${s.n >= m.n ? "" : "disabled"}>${s.n >= m.n ? "🎁 Receber" : "⏳ Ainda falta"}</button></div>`; }
+acoes.noelPremio = () => { const nome = perfil(), s = missaoNoel(nome), m = MISSOES_NOEL[s.e]; if (!m || s.n < m.n) return; G.banco[nome] = Math.round(((G.banco[nome] || 0) + m.moedas) * 10) / 10;
+  if (m.vara) ganharVara(nome, m.vara); s.e++; s.n = 0; salvarPlacar(); if (typeof sfxVitoria === "function") sfxVitoria(); toast(m.vara ? "🎅 Ganhou a 🍭 Vara Bengala!" : `🎅 +${m.moedas} moedas!`); };
+function presentesNatal() { const r = semente(diaIdx() + 25), l = [], c = [{ x: PESCA_MAR.x, z: PESCA_MAR.z - 8 }, { x: ILHAS.porto.x, z: ILHAS.porto.z + ILHAS.porto.r + 8 }, { x: -45, z: -38 }];
+  while (l.length < 6) { const b = c[l.length % 3], x = b.x + (r() - .5) * 14, z = b.z + (r() - .5) * 10; if (naAgua(x, z)) l.push({ x, z }); } return l; }
+function presentesPegos(nome) { G.presNatal = G.presNatal && G.presNatal.dia === diaIdx() ? G.presNatal : { dia: diaIdx(), por: {} }; return G.presNatal.por[nome] = G.presNatal.por[nome] || []; }
+function abrirPresente(nome) { const inv = invPesca(nome), r = Math.random(); let txt;
+  if (r < .06) { inv.reliquias = (inv.reliquias || 0) + 1; txt = "💠 uma relíquia!"; } else if (r < .3) { inv.iscas.brilho = (inv.iscas.brilho || 0) + 3; txt = "✨ 3 iscas brilhantes"; }
+  else if (r < .4) { inv.totens = inv.totens || {}; inv.totens.chuva = (inv.totens.chuva || 0) + 1; txt = "🌧️ um Totem da Chuva"; } else { const v = 30 + Math.floor(Math.random() * 71); G.banco[nome] = Math.round(((G.banco[nome] || 0) + v) * 10) / 10; txt = `${v} moedas`; }
+  salvarPlacar(); progressoNoel(nome, "presente"); toast(`🎁 Presente de Natal: ${txt}`); if (typeof tocarNotas === "function") tocarNotas([[76, 76, 0, .12, "triangle"], [79, 79, .12, .12, "triangle"], [84, 84, .24, .3, "triangle"]]); }
+const _pegarPeixeNatal = pegarPeixe;
+pegarPeixe = function (P) { const px = P.px, nome = perfil(); _pegarPeixeNatal(P); if (!px || PRACA.pesca === P) return; if (px.evento === "natal") progressoNoel(nome, "natal"); if (px.k === "renadomar") progressoNoel(nome, "rena"); };
+/* ---------- Abismo e submarino ---------- */
+const ABISMO = { x: -100, z: -188, r: 18, fundo: -60, nivel: 7 };
+function modeloSub() { const g = new THREE.Group(), m = (c, ex) => new THREE.MeshLambertMaterial(Object.assign({ color: c }, ex || {}));
+  const c = new THREE.Mesh(new THREE.SphereGeometry(1, 20, 14), m("#ffd23f")); c.scale.set(1, .85, 1.8); c.position.y = .9; g.add(c);
+  const vi = new THREE.Mesh(new THREE.SphereGeometry(.55, 16, 12), m("#7fd3ff", { emissive: "#1a4a6a", transparent: true, opacity: .85 })); vi.position.set(0, 1.1, -1.2); g.add(vi);
+  const tor = new THREE.Mesh(new THREE.CylinderGeometry(.35, .45, .6, 12), m("#e8b830")); tor.position.set(0, 1.85, .1); g.add(tor);
+  const he = new THREE.Group(); he.position.set(0, .9, 1.9); g.add(he); for (let i = 0; i < 3; i++) { const p = new THREE.Mesh(new THREE.BoxGeometry(.08, .7, .2), m("#8a8f99")); p.rotation.z = i * 2.1; he.add(p); } g.userData.helice = he;
+  const luz = new THREE.SpotLight("#fff3c8", 2.2, 30, .6, .5); luz.position.set(0, 1, -1.5); luz.target.position.set(0, -2, -12); g.add(luz, luz.target); return g; }
+function entrarSub() { const nome = perfil(), eu = PRACA.eu; if (nivelPesca(nome) < ABISMO.nivel) { toast(`🔒 O Abismo precisa do nível ${ABISMO.nivel} de pescador`); return; }
+  PRACA.barco = null; tirarBarco(eu.m); PRACA.sub = { y: -1.2, vy: 0 }; eu.x = ABISMO.x; eu.z = ABISMO.z; eu.y = -1.2; eu.vy = 0; eu.m.corpo.visible = false; if (eu.m.petW) eu.m.petW = null;
+  if (!eu.m.subM) { eu.m.subM = modeloSub(); eu.m.g.add(eu.m.subM); } eu.m.subM.visible = true; const b = $("pr-bussola"); if (b) b.hidden = true;
+  toast("🌑 Descendo para o Abismo! Use ⤵ e ⤴ e o círculo para andar."); if (typeof tocarNotas === "function") tocarNotas([[60, 48, 0, .8, "sine"]]); }
+function sairSub() { const eu = PRACA.eu; if (PRACA.pesca) pararPesca(); PRACA.sub = null; eu.m.corpo.visible = true; if (eu.m.subM) eu.m.subM.visible = false; entrarBarco({ x: ABISMO.x, z: ABISMO.z + 8, r: 0 }); }
+function passoSubFisica(dt) {
+  const S = PRACA.sub, eu = PRACA.eu, k = PRACA.keys || {}; let mx = PRACA.mov.x, my = PRACA.mov.y;
+  const kx = (k.d || k.arrowright ? 1 : 0) - (k.a || k.arrowleft ? 1 : 0), ky = (k.s || k.arrowdown ? 1 : 0) - (k.w || k.arrowup ? 1 : 0); if (kx || ky) { mx = kx; my = ky; }
+  if (PRACA.painel || PRACA.pesca && PRACA.pesca.fase !== "fim") { mx = my = 0; }
+  const sy = Math.sin(PRACA.yaw), cy = Math.cos(PRACA.yaw), vx = (mx * cy + my * sy) * 5, vz = (-mx * sy + my * cy) * 5;
+  if (Math.hypot(vx, vz) > .1) { let nx = eu.x + vx * dt, nz = eu.z + vz * dt; const d = Math.hypot(nx - ABISMO.x, nz - ABISMO.z), lim = eu.y < -15 ? ABISMO.r - 2 : 6; if (d > lim) { nx = ABISMO.x + (nx - ABISMO.x) / d * lim; nz = ABISMO.z + (nz - ABISMO.z) / d * lim; } eu.x = nx; eu.z = nz; eu.r = Math.atan2(-vx, -vz); }
+  const sobe = PRACA.subSobe || k[" "], desce = PRACA.subDesce || k.shift || k.c; S.y = Math.max(ABISMO.fundo + 1.5, Math.min(-1.2, S.y + ((sobe ? 1 : 0) - (desce ? 1 : 0)) * 5 * dt)); eu.y = S.y; eu.vy = 0;
+}
+const _quadroPracaSub = quadroPraca;
+quadroPraca = function (ts) {
+  if (!PRACA.on || !PRACA.sub || !PRACA.eu) return _quadroPracaSub(ts);
+  const dt = Math.min(.05, (ts - (PRACA.ultSub || ts)) / 1000); PRACA.ultSub = ts; passoSubFisica(dt);
+  const gm = PRACA.mov, gk = PRACA.keys; PRACA.mov = { x: 0, y: 0 }; PRACA.keys = {}; try { _quadroPracaSub(ts); } finally { PRACA.mov = gm; PRACA.keys = gk; }
+};
+const _alturaChaoSub = alturaChaoPraca;
+alturaChaoPraca = function (x, z, y) { if (PRACA.sub) return PRACA.sub.y; return _alturaChaoSub(x, z, y); };
+const _pularPracaSub = pularPraca;
+pularPraca = function () { if (PRACA.sub) return; return _pularPracaSub(); };
+const _passoNadoSub = passoNado;
+passoNado = function (dt, t) { if (PRACA.sub) { PRACA.nado = null; const h = $("pr-nado"); if (h) h.hidden = true; return; } return _passoNadoSub(dt, t); };
+const _depoisDaCameraSub = depoisDaCamera;
+depoisDaCamera = function () {
+  const eu = PRACA.eu, cam = PRACA.cam, cena = PRACA.cena;
+  if (PRACA.sub && eu && !PRACA.hist) { const dx = cam.position.x - eu.x, dz = cam.position.z - eu.z, d = Math.hypot(dx, dz) || 1; cam.position.x = eu.x + dx / d * 6; cam.position.z = eu.z + dz / d * 6;
+    cam.position.y = Math.max(ABISMO.fundo + 1, Math.min(eu.y + 3, -.5)); cam.lookAt(eu.x, eu.y + 1, eu.z); }
+  const antes = _depoisDaCameraSub();
+  if (antes && PRACA.sub) { const f = Math.min(1, -eu.y / 50); cena.fog.color.setRGB(.1 * (1 - f), .4 * (1 - f) + .02, .55 * (1 - f) + .06); cena.fog.far = 26 - f * 8; cena.background = cena.fog.color.clone(); }
+  return antes;
+};
+function montarAbismo3D(s) {
+  const A = PRACA.bosque.abismo = { peixes: [], luzes: [] }, m = (c, ex) => new THREE.MeshLambertMaterial(Object.assign({ color: c }, ex || {}));
+  const red = new THREE.Mesh(new THREE.RingGeometry(1, 7, 40, 1), new THREE.MeshBasicMaterial({ color: "#0a2a4a", transparent: true, opacity: .75, side: THREE.DoubleSide, depthWrite: false })); red.rotation.x = -Math.PI / 2; red.position.set(ABISMO.x, .08, ABISMO.z); s.add(red); A.redemoinho = red;
+  const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: texTextoSemana("🌀"), transparent: true, depthWrite: false, fog: false })); sp.scale.setScalar(4); sp.position.set(ABISMO.x, 10, ABISMO.z); s.add(sp);
+  const parede = new THREE.Mesh(new THREE.CylinderGeometry(ABISMO.r, ABISMO.r - 3, -ABISMO.fundo - 14, 32, 6, true), m("#1a2230", { side: THREE.BackSide })); parede.position.set(ABISMO.x, (ABISMO.fundo - 14) / 2, ABISMO.z); s.add(parede);
+  const chao = new THREE.Mesh(new THREE.CircleGeometry(ABISMO.r - 2.5, 32), m("#141a24")); chao.rotation.x = -Math.PI / 2; chao.position.set(ABISMO.x, ABISMO.fundo, ABISMO.z); s.add(chao);
+  const r = semente(5);
+  for (let i = 0; i < 26; i++) { const a = r() * Math.PI * 2, d = r() * (ABISMO.r - 4), h = .6 + r() * 2.2, cor = ["#3dffd8", "#c26dff", "#7fd3ff", "#ff7ad9"][i % 4];
+    const pl = new THREE.Mesh(new THREE.ConeGeometry(.18, h, 6), m(cor, { emissive: cor, emissiveIntensity: .9 })); pl.position.set(ABISMO.x + Math.cos(a) * d, ABISMO.fundo + h / 2, ABISMO.z + Math.sin(a) * d); s.add(pl); A.luzes.push(pl); }
+  for (let i = 0; i < 40; i++) { const a = r() * Math.PI * 2, d = r() * (ABISMO.r - 3), y = -18 - r() * 40, b = new THREE.Mesh(new THREE.SphereGeometry(.06, 6, 4), new THREE.MeshBasicMaterial({ color: "#9ff0ff" })); b.position.set(ABISMO.x + Math.cos(a) * d, y, ABISMO.z + Math.sin(a) * d); s.add(b); A.luzes.push(b); }
+  ["peixepescador", "peixevibora", "lulavampiro", "medusaabissal", "dragaonegro", "isopode"].forEach((k, i) => { for (let j = 0; j < 2; j++) { const sp2 = spritePeixe(k, .5 + r() * .4, false); s.add(sp2); A.peixes.push({ sp: sp2, k, y: -20 - r() * 36, a: r() * 6, R: 4 + r() * 10, v: .3 + r() * .3, inv: false }); } });
+}
+function passoAbismo(dt, t) {
+  const B = PRACA.bosque, A = B && B.abismo, eu = PRACA.eu; if (!A) return;
+  A.redemoinho.rotation.z += dt * 1.5;
+  for (const p of A.peixes) { p.a += dt * p.v; const x = ABISMO.x + Math.cos(p.a) * p.R, z = ABISMO.z + Math.sin(p.a) * p.R; p.sp.position.set(x, p.y + Math.sin(t + p.a) * .5, z); const inv = -Math.sin(p.a) < 0; if (inv !== p.inv) { p.inv = inv; p.sp.material.map = texPeixe(p.k, inv); p.sp.material.needsUpdate = true; } p.sp.visible = eu.y < -10 || Math.hypot(eu.x - ABISMO.x, eu.z - ABISMO.z) > 30; }
+  A.luzes.forEach((l, i) => { if (l.material.emissiveIntensity != null) l.material.emissiveIntensity = .6 + .4 * Math.sin(t * 2 + i); });
+  if (PRACA.sub && eu.m.subM) { eu.m.subM.userData.helice.rotation.z += dt * 12; eu.m.subM.rotation.y = 0; if (PRACA.pesca && PRACA.bosque.boia) { PRACA.bosque.boia.visible = false; PRACA.bosque.linha.visible = false; } }
+  const h = $("pr-sub"); if (h) { h.hidden = !PRACA.sub || !!PRACA.hist; if (PRACA.sub) h.querySelector(".ps-txt").textContent = `🌑 Abismo · ${Math.round(-eu.y)} m de fundo`; }
+}
+/* ---------- Natal (3D), chuva de peixes, céu da Lua de sangue ---------- */
+function montarFestas3D(s) {
+  const F = PRACA.bosque.festa = { cai: [], presentes: [] }, m = (c, ex) => new THREE.MeshLambertMaterial(Object.assign({ color: c }, ex || {}));
+  const p = posIlha("porto", [3.5, 5]), arv = new THREE.Group(); arv.position.set(p.x, .2, p.z); s.add(arv); F.arvore = arv;
+  for (let i = 0; i < 4; i++) { const c = new THREE.Mesh(new THREE.ConeGeometry(1.8 - i * .4, 1.6, 10), m("#1f7a3a")); c.position.y = 1 + i * 1; arv.add(c); }
+  const est = new THREE.Mesh(new THREE.OctahedronGeometry(.35), m("#ffd23f", { emissive: "#ffd23f", emissiveIntensity: .8 })); est.position.y = 4.9; arv.add(est); F.luzinhas = [];
+  for (let i = 0; i < 18; i++) { const a = i * 1.3, h = .8 + i * .2, rr = 1.7 - h * .33, b = new THREE.Mesh(new THREE.SphereGeometry(.1, 8, 6), new THREE.MeshBasicMaterial({ color: ["#ff4d6d", "#ffd23f", "#3d9bff", "#37d99a"][i % 4] })); b.position.set(Math.cos(a) * rr, h, Math.sin(a) * rr); arv.add(b); F.luzinhas.push(b); }
+  const np = posIlha("porto", [NOEL.dx, NOEL.dz]), n = pracaModelo({ nome: "🎅 Papai Noel", skin: "papainoel", cor: "#d62828", pele: "#f1c27d" }); n.g.position.set(np.x, .2, np.z); s.add(n.g); F.noel = n;
+  presentesNatal().forEach((q, i) => { const g = new THREE.Group(); g.position.set(q.x, .1, q.z); s.add(g); const c = new THREE.Mesh(new THREE.BoxGeometry(.7, .6, .7), m(["#e63946", "#3d9bff", "#37d99a"][i % 3])); c.position.y = .2; g.add(c);
+    const f1 = new THREE.Mesh(new THREE.BoxGeometry(.72, .62, .14), m("#ffd23f")); f1.position.y = .2; g.add(f1); const f2 = f1.clone(); f2.rotation.y = Math.PI / 2; g.add(f2); F.presentes.push({ g, i, q }); });
+  const N = 400, pos = new Float32Array(N * 3); for (let i = 0; i < N; i++) { pos[i * 3] = (Math.random() - .5) * 40; pos[i * 3 + 1] = Math.random() * 20; pos[i * 3 + 2] = (Math.random() - .5) * 40; }
+  const geo = new THREE.BufferGeometry(); geo.setAttribute("position", new THREE.BufferAttribute(pos, 3)); F.neve = new THREE.Points(geo, new THREE.PointsMaterial({ color: "#ffffff", size: .18, transparent: true, opacity: .9, depthWrite: false })); s.add(F.neve);
+  F.lua = new THREE.Sprite(new THREE.SpriteMaterial({ map: brilhoTextura("rgba(255,40,40,1)"), transparent: true, depthWrite: false, fog: false })); F.lua.scale.setScalar(26); s.add(F.lua);
+  const lc = new THREE.Mesh(new THREE.CircleGeometry(4, 32), new THREE.MeshBasicMaterial({ color: "#c0182a", fog: false })); F.lua.add(lc);
+}
+function chuvaEstado() { const id = "c" + horaAbs(); G.chuvaPeixes = G.chuvaPeixes && G.chuvaPeixes.id === id ? G.chuvaPeixes : { id, n: 0 }; return G.chuvaPeixes; }
+function passoFestas(dt, t) {
+  const B = PRACA.bosque, F = B && B.festa, eu = PRACA.eu, nome = perfil(); if (!F) return;
+  const natal = natalAtivo(); F.arvore.visible = F.noel.g.visible = natal; F.luzinhas.forEach((b, i) => (b.visible = Math.sin(t * 3 + i) > -.3));
+  if (natal) { F.noel.corpo.rotation.y = Math.PI * .2 + Math.sin(t * .7) * .5; F.noel.bracoD.rotation.x = Math.sin(t * 3) * .6 - .6; }
+  const pegos = natal ? presentesPegos(nome) : [];
+  F.presentes.forEach(pr => { pr.g.visible = natal && !pegos.includes(pr.i); if (!pr.g.visible) return; pr.g.position.y = .05 + Math.sin(t * 1.5 + pr.i) * .08; pr.g.rotation.y += dt * .5;
+    if (Math.hypot(eu.x - pr.q.x, eu.z - pr.q.z) < 2.2 && (PRACA.barco || PRACA.nado)) { pegos.push(pr.i); abrirPresente(nome); } });
+  F.neve.visible = natal && eu.x < -10 && !PRACA.sub; if (F.neve.visible) { const a = F.neve.geometry.attributes.position; for (let i = 0; i < a.count; i++) { let y = a.getY(i) - 2 * dt; if (y < 0) y += 20; a.setY(i, y); a.setX(i, a.getX(i) + Math.sin(t + i) * .01); } a.needsUpdate = true; F.neve.position.set(eu.x, Math.max(0, eu.y), eu.z); }
+  // Lua de sangue: lua vermelha e a tela avermelhada
+  const sg = luaDeSangue(); F.lua.visible = sg; if (sg) F.lua.position.set(eu.x - Math.sin(PRACA.yaw) * 120, 50, eu.z - Math.cos(PRACA.yaw) * 120); const box = $("praca"); if (box) box.classList.toggle("pr-sangue", sg && !PRACA.sub);
+  // chuva de peixes
+  if (chuvaPeixesAgora() && !PRACA.sub && !PRACA.hist && eu.y > -1) { F.tCai = (F.tCai ?? 0) - dt; const st = chuvaEstado();
+    if (F.tCai <= 0 && F.cai.length < 14 && st.n < 60) { F.tCai = .45; const k = Math.random() < .12 ? "dourado" : ["peixinho", "tainha", "sardinha", "palhaco", "cirurgiao"].filter(q => PEIXES.some(p => p.k === q))[Math.floor(Math.random() * 4)];
+      const x = eu.x + (Math.random() - .5) * 14, z = eu.z + (Math.random() - .5) * 14, sp = spritePeixe(k, .35, Math.random() < .5); sp.position.set(x, eu.y + 14, z); PRACA.cena.add(sp); F.cai.push({ sp, k, x, z, vy: 0, chao: null, vida: 9 }); } }
+  F.cai = F.cai.filter(c => { if (c.chao == null) { c.vy -= 14 * dt; c.sp.position.y += c.vy * dt; const ch = Math.max(PRACA.nado || regiaoNado(c.x, c.z) ? 0 : 0, alturaChaoPraca(c.x, c.z, 99)); if (c.sp.position.y <= ch + .3) { c.chao = ch; c.sp.position.y = ch + .3; if (typeof respingo === "function" && regiaoNado(c.x, c.z)) respingo(c.x, c.z, 4); } }
+    else { c.vida -= dt; c.sp.position.y = c.chao + .3 + Math.abs(Math.sin(t * 9 + c.x)) * .35; c.sp.material.rotation = Math.sin(t * 12 + c.z) * .4; }
+    const perto = Math.hypot(eu.x - c.x, eu.z - c.z) < 1.4 && Math.abs(eu.y - (c.chao ?? c.sp.position.y)) < 2.5;
+    if (perto && c.chao != null) { const st = chuvaEstado(); st.n++; const v = c.k === "dourado" ? 20 : 3; G.banco[nome] = Math.round(((G.banco[nome] || 0) + v) * 10) / 10; salvar(); if (typeof bip === "function") bip(c.k === "dourado" ? 1200 : 900, .05); if (c.k === "dourado") toast("🌟 Peixe dourado! +20 moedas"); }
+    if (perto && c.chao != null || c.vida <= 0) { PRACA.cena.remove(c.sp); c.sp.material.dispose(); return false; } return true; });
+}
+function linhasEventosExtra() { const l = [], nome = perfil(), eu = PRACA.eu;
+  if (chuvaPeixesAgora()) l.push(`🐟 <b>Chuva de peixes!</b> Encoste nos peixes que caem · ${chuvaEstado().n}/60`);
+  if (luaDeSangue()) l.push("🔴 <b>Lua de sangue</b>: peixes sombrios e chefes mais fortes (prêmio dobrado)");
+  if (noiteDosChefes()) l.push("👑 <b>Noite dos chefes</b>: todos os chefes estão nadando! Prêmio dobrado");
+  if (natalAtivo() && eu && eu.x < -19) { const s = missaoNoel(nome), m = MISSOES_NOEL[s.e]; l.push(`🎄 <b>Festa de Natal</b> · 🎁 presentes hoje: ${presentesPegos(nome).length}/6${m ? ` · 🎅 ${esc(m.t)} ${Math.min(s.n, m.n)}/${m.n}` : ""}`); }
+  return l; }
+const _montarIlhas3DFestas = montarIlhas3D;
+montarIlhas3D = function (s) { _montarIlhas3DFestas(s); try { montarAbismo3D(s); montarFestas3D(s); } catch (e) { console.error(e); } };
+const _passoPesca2Festas = passoPesca2;
+passoPesca2 = function (dt, t) { _passoPesca2Festas(dt, t); try { passoAbismo(dt, t); passoFestas(dt, t); } catch (e) { console.error(e); } };
+const _lugaresPracaFestas = lugaresPraca;
+lugaresPraca = function () {
+  const eu = PRACA.eu;
+  if (PRACA.sub) { if (PRACA.pesca) return PRACA.pesca.fase === "fim" ? [{ x: eu.x, z: eu.z, r: 99, txt: "🎣 Pescar de novo", abrir: pescarDoSub }] : [];
+    return eu.y > -3 ? [{ x: eu.x, z: eu.z, r: 99, txt: "⬆ Voltar para o barco", abrir: sairSub }] : [{ x: eu.x, z: eu.z, r: 99, txt: "🎣 Pescar aqui", abrir: pescarDoSub }]; }
+  const l = _lugaresPracaFestas();
+  if (PRACA.barco && !PRACA.pesca && Math.hypot(eu.x - ABISMO.x, eu.z - ABISMO.z) < 9) return [{ x: eu.x, z: eu.z, r: 99, txt: "🌀 Descer de submarino", abrir: entrarSub }].concat(l);
+  if (!PRACA.barco && !PRACA.kart && !PRACA.pesca && !PRACA.nado && natalAtivo()) { const np = posIlha("porto", [NOEL.dx, NOEL.dz]); l.push({ x: np.x, z: np.z, r: 2.6, txt: "🎅 Papai Noel", abrir: () => abrirPainelPraca("🎅 Papai Noel", noelHTML) }); }
+  return l;
+};
+function pescarDoSub() { const eu = PRACA.eu; comecarPesca(); if (PRACA.pesca) { PRACA.pesca.zona = "abismo"; PRACA.pesca.base = { x: eu.x, z: eu.z }; mostrarHudPesca(); } }
+const _abrirPracaFestas = abrirPraca;
+abrirPraca = function () { _abrirPracaFestas(); const box = $("praca"); if (!box || !PRACA.on) return; PRACA.sub = null;
+  box.insertAdjacentHTML("beforeend", `<div class="pr-nado pr-sub" id="pr-sub" hidden><div class="ps-txt"></div><div class="pn-btns"><button type="button" id="ps-sobe">⤴ Subir</button><button type="button" id="ps-desce">⤵ Descer</button></div></div><div class="pr-tinta-sangue" aria-hidden="true"></div>`);
+  for (const [id, ch] of [["ps-sobe", "subSobe"], ["ps-desce", "subDesce"]]) { const b = $(id); const on = e => { PRACA[ch] = true; try { b.setPointerCapture(e.pointerId); } catch {} e.preventDefault(); }, off = () => { PRACA[ch] = false; };
+    b.addEventListener("pointerdown", on); ["pointerup", "pointercancel", "lostpointercapture"].forEach(k => b.addEventListener(k, off)); } };
+const _fecharPracaFestas = fecharPraca;
+fecharPraca = function (irLobby) { if (PRACA.sub && PRACA.eu) PRACA.eu.m.corpo.visible = true; PRACA.sub = null; PRACA.subSobe = PRACA.subDesce = false; return _fecharPracaFestas(irLobby); };
+/* ===================== Botão "Pescaria" na tela inicial (pedido do Andre) =====================
+   Abre a Praça já na ponta do píer do mar, pronto para pescar. O número no botão conta chefes e eventos da pescaria acontecendo agora. */
+function avisosPescaLobby() { try { let n = chefesAgora().length; if (monstroAgora()) n++; for (const k of ["torneio", "meteoro", "cacada", "migracao"]) if (eventoMar(k)) n++; if (chuvaPeixesAgora()) n++; return n; } catch (e) { return 0; } }
+acoes.pescaria = () => { abrirPraca(); const eu = PRACA.eu; if (!PRACA.on || !eu) return;
+  eu.x = PESCA_MAR.x; eu.z = PESCA_MAR.z + .3; eu.y = 0; eu.vy = 0; eu.r = 0; PRACA.yaw = 0; PRACA.alt = .35; if (eu.m && eu.m.petW) eu.m.petW = null;
+  setTimeout(() => toast("🎣 Você está no píer do mar! Toque em \"Pescar\". Para ir às ilhas, pegue o ⛵ barco no começo do píer."), 400); };
 </script>
 
 <script>
@@ -14080,6 +14306,71 @@ function checarVersaoSite() {
 setTimeout(checarVersaoSite, 4000); setInterval(checarVersaoSite, 60000);
 document.addEventListener("visibilitychange", () => { if (!document.hidden) checarVersaoSite(); });
 
+
+/* ================= Troca de peixes com amigos (pedido do Andre) =================
+   Só com amigos aceitos e com os dois online. A oferece um peixe da mochila (ele fica guardado), B escolhe um peixe para dar em troca
+   (ou recusa), A confirma. Mensagens: trocaPede {id, px}, trocaResp {id, px}, trocaOk {id}, trocaNao {id}. Estado em G.trocas[id].
+   O peixe que chega é conferido (limparPeixeTroca) e o valor é recalculado aqui. Troca parada há mais de 30 min é desfeita. */
+const trocas = () => (G.trocas = G.trocas || {});
+function limparPeixeTroca(x) {
+  if (!x || typeof x !== "object" || typeof PEIXES === "undefined") return null; const p = PEIXES.find(q => q.k === x.k); if (!p) return null;
+  const tam = Math.max(1, Math.min(p.tam[1] * 3, Math.round(+x.tam || p.tam[0]))), e = ESPECIAIS_PEIXE.find(q => q.k === x.esp) || null;
+  return { k: p.k, tam, esp: e ? e.k : null, v: valorPeixe(p, tam, e) };
+}
+const nomePeixeTroca = x => { const p = typeof PEIXES !== "undefined" && PEIXES.find(q => q.k === x.k), e = x.esp && ESPECIAIS_PEIXE.find(q => q.k === x.esp); return `${e ? e.ic + " " : ""}${p ? p.nome : x.k} (${fmtTam(x.tam)})`; };
+function guardarNaMochila(x) { mochilaDe(perfil()).push(x); const aq = (G.peixes = G.peixes || {})[perfil()] = G.peixes[perfil()] || {}; aq[x.k] = (aq[x.k] || 0) + 1; }
+function desfazerTroca(tr) { if (tr.meu && !tr.devolvido && tr.estado !== "feita") { mochilaDe(perfil()).push(tr.meu); tr.devolvido = true; } tr.estado = "cancelada"; }
+function limparTrocasVelhas() { for (const tr of Object.values(trocas())) { if (["esperando", "escolher", "confirmar"].includes(tr.estado) && Date.now() - tr.em > 30 * 60000) desfazerTroca(tr); if (Date.now() - tr.em > 3 * 86400000) delete trocas()[tr.id]; } }
+const trocaAberta = c => Object.values(trocas()).filter(tr => tr.com === c && ["esperando", "escolher", "confirmar"].includes(tr.estado));
+TELAS.troca = () => {
+  limparTrocasVelhas(); const a = amigos().find(x => x.codigo === AMG.trocaCom), tr = AMG.trocaId && trocas()[AMG.trocaId], mo = mochilaDe(perfil());
+  if (!a) { setTimeout(() => ir("amigos"), 0); return ""; }
+  const lista = acao => mo.length ? `<div class="aq-grid">${mo.map((x, i) => { const p = PEIXES.find(q => q.k === x.k) || PEIXES[0], e = x.esp && ESPECIAIS_PEIXE.find(q => q.k === x.esp);
+    return `<button type="button" class="aq-card" data-a="${acao}" data-i="${i}"><img class="aq-img${e ? " pp-esp-" + e.k : ""}" src="${urlPeixe(p.k)}" alt=""><b>${e ? e.ic + " " : ""}${esc(p.nome)}</b><small>${fmtTam(x.tam)} · 🪙 ${x.v}</small></button>`; }).join("")}</div>` : `<p class="dim">🎒 Sua mochila está vazia. Pesque na Praça primeiro!</p>`;
+  let corpo;
+  if (!tr) corpo = AMG.online[a.codigo] ? `<p>Escolha um peixe da sua mochila para oferecer a <b>${esc(a.nome)}</b>:</p>${lista("trocaOferecer")}` : `<p class="dim">${esc(a.nome)} está fora. A troca só funciona com os dois online.</p>`;
+  else if (tr.estado === "escolher") corpo = `<p><b>${esc(a.nome)}</b> oferece: <b>${esc(nomePeixeTroca(tr.dele))}</b></p><div style="text-align:center"><img class="aq-img" style="width:180px;height:90px" src="${urlPeixe(tr.dele.k)}" alt=""></div>
+    <p>Escolha um peixe seu para dar em troca:</p>${lista("trocaResponder")}<button class="lb-pill" data-a="trocaRecusar">Não quero</button>`;
+  else if (tr.estado === "confirmar") corpo = `<p>Você dá: <b>${esc(nomePeixeTroca(tr.meu))}</b></p><p>${esc(a.nome)} dá: <b>${esc(nomePeixeTroca(tr.dele))}</b></p><div style="text-align:center"><img class="aq-img" style="width:180px;height:90px" src="${urlPeixe(tr.dele.k)}" alt=""></div>
+    <div class="chips" style="justify-content:center"><button class="lb-cont" data-a="trocaAceitar">✅ Trocar!</button><button class="lb-pill" data-a="trocaRecusar">❌ Não</button></div>`;
+  else if (tr.estado === "esperando") corpo = `<p>⏳ Esperando ${esc(a.nome)}… (você ofereceu ${esc(nomePeixeTroca(tr.meu))})</p><button class="lb-pill" data-a="trocaRecusar">Cancelar</button>`;
+  else corpo = tr.estado === "feita" ? `<p>✅ Troca feita! Você ganhou ${esc(nomePeixeTroca(tr.dele))}.</p>` : `<p>A troca foi cancelada. Seu peixe voltou para a mochila.</p>`;
+  return `<section data-fundo="${fundoAtual()}" class="bgf lobby" aria-label="Troca de peixes"><div class="lb-top"><button class="lb-pill" data-a="abrirConversa" data-c="${esc(a.codigo)}">← Voltar</button></div>
+    <h1 class="lb-title" style="font-size:34px">🔁 Troca com ${esc(a.nome)}</h1><div class="card">${corpo}</div><p class="dim" style="text-align:center;font-size:13px">Os dois precisam estar online. Só peixes da mochila.</p></section>`;
+};
+async function mandarTroca(c, msg) { const ok = await falarComAmigo(c, msg); if (!ok) toast("Seu amigo não está online agora 😕"); return ok; }
+Object.assign(acoes, {
+  abrirTroca(el) { AMG.trocaCom = el.dataset.c; const ab = trocaAberta(AMG.trocaCom)[0]; AMG.trocaId = ab ? ab.id : null; ir("troca"); },
+  async trocaOferecer(el) { const mo = mochilaDe(perfil()), x = mo[+el.dataset.i], c = AMG.trocaCom; if (!x) return;
+    const id = "t" + Date.now().toString(36) + Math.random().toString(36).slice(2, 6); mo.splice(+el.dataset.i, 1);
+    trocas()[id] = { id, com: c, papel: "pede", meu: x, dele: null, estado: "esperando", em: Date.now() }; AMG.trocaId = id; salvar(); render();
+    if (!(await mandarTroca(c, { t: "trocaPede", id, px: x }))) { desfazerTroca(trocas()[id]); salvar(); render(); } },
+  async trocaResponder(el) { const tr = trocas()[AMG.trocaId], mo = mochilaDe(perfil()), x = mo[+el.dataset.i]; if (!tr || tr.estado !== "escolher" || !x) return;
+    mo.splice(+el.dataset.i, 1); tr.meu = x; tr.estado = "esperando"; tr.em = Date.now(); salvar(); render();
+    if (!(await mandarTroca(tr.com, { t: "trocaResp", id: tr.id, px: x }))) { desfazerTroca(tr); salvar(); render(); } },
+  async trocaAceitar() { const tr = trocas()[AMG.trocaId]; if (!tr || tr.estado !== "confirmar") return;
+    if (!(await mandarTroca(tr.com, { t: "trocaOk", id: tr.id }))) return;
+    guardarNaMochila(tr.dele); tr.estado = "feita"; salvarPlacar(); toast(`🔁 Troca feita! Você ganhou ${nomePeixeTroca(tr.dele)}`); if (typeof sfxVitoria === "function") sfxVitoria(); render(); },
+  trocaRecusar() { const tr = trocas()[AMG.trocaId]; if (!tr) return; desfazerTroca(tr); salvar(); falarComAmigo(tr.com, { t: "trocaNao", id: tr.id }); render(); },
+});
+const _amigoRecebeTroca = amigoRecebe;
+amigoRecebe = (conn, d) => {
+  _amigoRecebeTroca(conn, d); if (!d || !/^troca/.test(d.t || "")) return;
+  const de = limparCodigoAmigo(d.de), a = amigos().find(x => x.codigo === de), id = String(d.id || "").slice(0, 20); if (!a || !id) return;
+  const tr = trocas()[id], ver = () => { AMG.trocaCom = de; AMG.trocaId = id; ir("troca"); };
+  if (d.t === "trocaPede" && !tr) { const px = limparPeixeTroca(d.px); if (!px) return;
+    trocas()[id] = { id, com: de, papel: "responde", meu: null, dele: px, estado: "escolher", em: Date.now() }; salvar();
+    toast(`🔁 ${a.nome} quer trocar ${nomePeixeTroca(px)}!`, "Ver", ver); bip(880, .08); }
+  else if (d.t === "trocaResp" && tr && tr.papel === "pede" && tr.estado === "esperando") { const px = limparPeixeTroca(d.px); if (!px) return;
+    tr.dele = px; tr.estado = "confirmar"; tr.em = Date.now(); salvar(); toast(`🔁 ${a.nome} oferece ${nomePeixeTroca(px)} pelo seu peixe. Aceita?`, "Ver", ver); bip(880, .08); }
+  else if (d.t === "trocaOk" && tr && tr.papel === "responde" && tr.estado === "esperando") { guardarNaMochila(tr.dele); tr.estado = "feita"; salvarPlacar(); toast(`🔁 Troca feita com ${a.nome}! Você ganhou ${nomePeixeTroca(tr.dele)}`); }
+  else if (d.t === "trocaNao" && tr && tr.estado !== "feita") { desfazerTroca(tr); salvar(); toast(`🔁 ${a.nome} não quis trocar. Seu peixe voltou para a mochila.`); }
+  if (G.tela === "troca") render();
+};
+const _telaConversaTroca = TELAS.conversa;
+TELAS.conversa = () => { const h = _telaConversaTroca(), a = amigos().find(x => x.codigo === AMG.com); if (!a || typeof PEIXES === "undefined") return h;
+  const ab = trocaAberta(a.codigo).length;
+  return h.replace('<div class="cv-cab">', `<div class="chips" style="justify-content:center;margin:6px 0"><button class="lb-cont" data-a="abrirTroca" data-c="${esc(a.codigo)}">🔁 Trocar peixe${ab ? " (1 aberta)" : ""}</button></div><div class="cv-cab">`); };
 
 render();
 </script>
