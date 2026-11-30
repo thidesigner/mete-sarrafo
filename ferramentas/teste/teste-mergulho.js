@@ -10,7 +10,7 @@ const { chromium } = require('playwright'); const fs = require('fs'); const T = 
   const pg = await ctx.newPage(); const errs = []; pg.on('pageerror', e => errs.push(e.message));
   await pg.goto('http://localhost:8767/teste/'); { const ab = await pg.$('#abertura'); if (ab) await ab.click(); }
   await pg.evaluate(() => { window.PRACA_HORA_TESTE = 12; window.PESCA_CLIMA_TESTE = "sol"; window.PESCA_CHEFE_TESTE = "nenhum"; window.EVENTO_TESTE = "nenhum"; window.MONSTRO_TESTE = null; G.perfil = "Andre"; G.banco.Andre = 0; G.pescaXp = { Andre: xpPara(9) }; G.historias = { vistas: historiasAgora().map(h => h.id) }; salvar(); ir("lobby"); });
-  await pg.click('[data-a="praca"]'); await pg.waitForTimeout(1500); const r = {};
+  await pg.click('[data-a="pescaria"]'); await pg.waitForTimeout(1500); const r = {};
   // do píer do mar para a água (andando para o lado)
   await pg.evaluate(() => { const e = PRACA.eu; e.x = PIER_MAR.x; e.z = -22; e.y = .1; PRACA.yaw = -Math.PI / 2; PRACA.alt = .4; }); await pg.waitForTimeout(300);
   await pg.keyboard.down('w'); await pg.waitForTimeout(900); await pg.keyboard.up('w'); await pg.waitForTimeout(500);

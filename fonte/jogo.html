@@ -485,6 +485,10 @@ button.evt-faixa { cursor: pointer; font-family: inherit; }
 .praca .pr-clima.pr-chefe, .praca .pr-clima.pr-monstro { display: none !important; } .praca.pr-cena .pr-eventos { display: none !important; }
 .pr-tinta-sangue { position: absolute; inset: 0; z-index: 1; pointer-events: none; opacity: 0; transition: opacity 1s; background: radial-gradient(ellipse at 50% 0, rgba(255,40,40,.28), rgba(80,0,0,.25)); }
 .praca.pr-sangue .pr-tinta-sangue { opacity: 1; } .praca.pr-cena .pr-sub { display: none !important; }
+.pr-skate { position: absolute; left: 50%; top: 100px; transform: translateX(-50%); z-index: 5; background: rgba(11,27,51,.85); color: #fff; border: 2px solid #ff4d6d; border-radius: 14px; padding: 6px 12px; display: grid; justify-items: center; font: 800 13px Nunito, sans-serif; }
+.pr-skate[hidden], .pr-manobra[hidden] { display: none; } .pr-skate .sk-pts { font-size: 18px; color: #ffd23f; }
+.pr-manobra { position: absolute; right: 24px; bottom: 190px; z-index: 6; width: 84px; height: 84px; border-radius: 50%; border: 4px solid #0b1b33; background: linear-gradient(180deg, #ff7ad9, #c026d3); color: #fff; font: 900 14px Nunito, sans-serif; touch-action: none; }
+.praca.modo-praca .pr-eventos, .praca.modo-praca #pr-clima { display: none !important; } .praca.pr-cena .pr-skate, .praca.pr-cena .pr-manobra { display: none !important; }
 .pp-esp-arco { animation: ppArco 2s linear infinite; } .pp-esp-gigante { transform: scale(1.12); filter: drop-shadow(0 0 5px #3d9bff); }
 @keyframes ppArco { to { filter: hue-rotate(360deg) drop-shadow(0 0 6px #ff7ad9); } }
 @media (prefers-reduced-motion: reduce) { .pp-pegou, .pp-esp-arco { animation: none; } }
@@ -9445,7 +9449,7 @@ function passoIlhas(dt, t) {
   if (B.sinais) Object.values(ILHAS).forEach((i, n) => { const sn = B.sinais[n]; if (sn) sn.g.visible = Math.hypot(eu.x - i.x, eu.z - i.z) > i.r + 10; });   // o sinal alto some quando você está na ilha
   // peixe chefe: sombra rodando na água e o aviso no alto
   const ch = chefeAgora(), el = $("pr-chefe");
-  if (ch) { const base = ch.zona === "mar" ? { x: PESCA_MAR.x, z: PESCA_MAR.z - 6 } : ch.zona === "lago" ? { x: PESCA_LUGAR.x, z: PESCA_LUGAR.z - 2 } : (() => { const p = pontoIlha(ch.zona); return { x: p.x, z: p.z - 6 }; })();
+  if (ch) { const base = ch.zona === "abismo" ? { x: ABISMO.x, z: ABISMO.z } : ch.zona === "mar" ? { x: PESCA_MAR.x, z: PESCA_MAR.z - 6 } : ch.zona === "lago" ? { x: PESCA_LUGAR.x, z: PESCA_LUGAR.z - 2 } : (() => { const p = pontoIlha(ch.zona); return { x: p.x, z: p.z - 6 }; })();
     I.chefe.visible = true; const a = t * .5; I.chefe.position.set(base.x + Math.cos(a) * 4, Math.sin(t * 2) * .05, base.z + Math.sin(a) * 2.5); I.chefe.rotation.y = -a; }
   else I.chefe.visible = false;
   if (el) { const prox = !ch && proximoChefe(); el.hidden = eu.x > -19 || !!PRACA.hist || (!ch && !prox);
@@ -10060,7 +10064,7 @@ function passoMonstro(dt, t) {
 /* ---------- bolhas dos cardumes (só com radar), sombras dos 2 chefes e o aviso dos chefes ---------- */
 function passoChefes2(dt, t) {
   const B = PRACA.bosque, I = B && B.ilhas, eu = PRACA.eu, nome = perfil(); if (!I) return;
-  const l = chefesAgora(), pontoZona = z => z === "mar" ? { x: PESCA_MAR.x, z: PESCA_MAR.z - 6 } : z === "lago" ? { x: PESCA_LUGAR.x, z: PESCA_LUGAR.z - 2 } : (p => ({ x: p.x, z: p.z - 6 }))(pontoIlha(z));
+  const l = chefesAgora(), pontoZona = z => z === "abismo" ? { x: ABISMO.x, z: ABISMO.z } : z === "mar" ? { x: PESCA_MAR.x, z: PESCA_MAR.z - 6 } : z === "lago" ? { x: PESCA_LUGAR.x, z: PESCA_LUGAR.z - 2 } : (p => ({ x: p.x, z: p.z - 6 }))(pontoIlha(z));
   if (!I.chefe2) { I.chefe2 = I.chefe.clone(); PRACA.cena.add(I.chefe2); }
   [I.chefe, I.chefe2].forEach((s, i) => { const c = l[i]; s.visible = !!c; if (!c) return; const b = pontoZona(c.zona), a = t * .5 + i * 2, r = c.zona === "lago" ? 1.5 : 4; s.position.set(b.x + Math.cos(a) * r, Math.sin(t * 2) * .05, b.z + Math.sin(a) * r * .6); s.rotation.y = -a; s.scale.setScalar(c.zona === "lago" ? .55 : 1); });
   const el = $("pr-chefe"); if (el && !el.hidden) { const prox = !l.length && proximoChefe(); el.innerHTML = l.length ? l.map(c => `👑 ${c.px.ic} <b>${esc(c.px.nome)}</b> ${esc(c.onde)}`).join("<br>") + ` · ${l[0].resta} min` : prox ? `👑 Próximos chefes: ${prox.px.ic} ${prox.px2.ic} em ${prox.em} min` : ""; }
@@ -10478,7 +10482,7 @@ function passoFestas(dt, t) {
   // Lua de sangue: lua vermelha e a tela avermelhada
   const sg = luaDeSangue(); F.lua.visible = sg; if (sg) F.lua.position.set(eu.x - Math.sin(PRACA.yaw) * 120, 50, eu.z - Math.cos(PRACA.yaw) * 120); const box = $("praca"); if (box) box.classList.toggle("pr-sangue", sg && !PRACA.sub);
   // chuva de peixes
-  if (chuvaPeixesAgora() && !PRACA.sub && !PRACA.hist && eu.y > -1) { F.tCai = (F.tCai ?? 0) - dt; const st = chuvaEstado();
+  if (chuvaPeixesAgora() && PRACA.modo === "pesca" && !PRACA.sub && !PRACA.hist && eu.y > -1) { F.tCai = (F.tCai ?? 0) - dt; const st = chuvaEstado();
     if (F.tCai <= 0 && F.cai.length < 14 && st.n < 60) { F.tCai = .45; const k = Math.random() < .12 ? "dourado" : ["peixinho", "tainha", "sardinha", "palhaco", "cirurgiao"].filter(q => PEIXES.some(p => p.k === q))[Math.floor(Math.random() * 4)];
       const x = eu.x + (Math.random() - .5) * 14, z = eu.z + (Math.random() - .5) * 14, sp = spritePeixe(k, .35, Math.random() < .5); sp.position.set(x, eu.y + 14, z); PRACA.cena.add(sp); F.cai.push({ sp, k, x, z, vy: 0, chao: null, vida: 9 }); } }
   F.cai = F.cai.filter(c => { if (c.chao == null) { c.vy -= 14 * dt; c.sp.position.y += c.vy * dt; const ch = Math.max(PRACA.nado || regiaoNado(c.x, c.z) ? 0 : 0, alturaChaoPraca(c.x, c.z, 99)); if (c.sp.position.y <= ch + .3) { c.chao = ch; c.sp.position.y = ch + .3; if (typeof respingo === "function" && regiaoNado(c.x, c.z)) respingo(c.x, c.z, 4); } }
@@ -10521,6 +10525,169 @@ function avisosPescaLobby() { try { let n = chefesAgora().length; if (monstroAgo
 acoes.pescaria = () => { abrirPraca(); const eu = PRACA.eu; if (!PRACA.on || !eu) return;
   eu.x = PESCA_MAR.x; eu.z = PESCA_MAR.z + .3; eu.y = 0; eu.vy = 0; eu.r = 0; PRACA.yaw = 0; PRACA.alt = .35; if (eu.m && eu.m.petW) eu.m.petW = null;
   setTimeout(() => toast("🎣 Você está no píer do mar! Toque em \"Pescar\". Para ir às ilhas, pegue o ⛵ barco no começo do píer."), 400); };
+/* ===================== Pescaria separada e Pista de skate (pedido do Andre) =====================
+   PRACA.modo: "praca" (botão Praça) ou "pesca" (botão 🎣 Pescaria). O mundo 3D é o mesmo, mas:
+   - na Praça o mar, o píer, a praia e as ilhas ficam fechados (pracaLivre) e os avisos da pescaria somem;
+   - na Pescaria só dá para andar no píer, na praia do píer (Loja de pesca, Aquário/Livro, recado do Vovô), no mar e nas ilhas.
+   A lagoa do Bosque virou a Lagoa da Ilha do Porto (PESCA_LUGAR mudou para lá). No lugar dela, no Bosque: 🛹 Pista de skate (SKATE):
+   funbox, 2 rampas de pulo e corrimão (alturaSkate). "🛹 Pegar o skate" (PRACA.skate): mais rápido, ⤴ faz ollie, 🌀 Manobra no ar
+   (kickflip, 360, heelflip, shove-it), corrimão dá pontos deslizando, combo multiplica. Pontos do dia em G.skateDia (1000 = 30 moedas, 1 vez por dia), recorde em G.skateRec.
+   Rede: bit 64 de "e" (os amigos veem o skate). */
+const SKATE = { x0: -44.5, x1: -27.5, z0: -15.4, z1: -1, rack: { x: -29, z: -2.4 } };
+const SK_FUN = { z0: -9.5, z1: -6.5, a: -39.5, b: -37.5, c: -33.5, d: -31.5, h: 1 }, SK_RAIL = { z: -3.7, x0: -41, x1: -31.5, h: .72, w: .32 };
+const SK_KICK = [{ x0: -43, x1: -40.5, z0: -13.6, z1: -11.4, sobe: 1, h: 1.2 }, { x0: -30.5, x1: -28, z0: -13.6, z1: -11.4, sobe: -1, h: 1.2 }];
+const SK_TRUQUES = [["Kickflip", "z"], ["360", "y"], ["Heelflip", "z"], ["Shove-it", "y"], ["Impossible", "x"]];
+// a pescaria fica na praia do píer e a lagoa vai para a Ilha do Porto
+{ const P = ILHAS.porto, c = { x: P.x + 4.8, z: P.z + .2 }; Object.assign(PESCA_LUGAR, { x: c.x, z: c.z + 3.2 }); OBST_ILHA.push({ x: c.x, z: c.z, r: 3 }); var LAGOA_PORTO = c; }
+Object.assign(LOJA_PESCA, { x: -30.6, z: -18.9 }); Object.assign(AQUARIO, { x: -23.3, z: -17.7 }); Object.assign(TANQUE, { x: -23.3, z: -18.25 }); Object.assign(VOVO_ANTES, { x: -33.2, z: -17.6 });
+const naPraia = (x, z) => x >= -34.3 && x <= -21 && z <= -17.2 && z >= -18.55;
+const noPierMar = (x, z) => Math.abs(x - PIER_MAR.x) <= PIER_MAR.w / 2 && z >= PIER_MAR.z0 && z <= -16.6;
+const naPista = (x, z) => x >= SKATE.x0 && x <= SKATE.x1 && z >= SKATE.z0 && z <= SKATE.z1;
+function alturaSkate(x, z, y) {
+  if (!naPista(x, z)) return 0; let h = 0;
+  if (z >= SK_FUN.z0 && z <= SK_FUN.z1) { if (x >= SK_FUN.a && x < SK_FUN.b) h = SK_FUN.h * (x - SK_FUN.a) / (SK_FUN.b - SK_FUN.a); else if (x >= SK_FUN.b && x <= SK_FUN.c) h = SK_FUN.h; else if (x > SK_FUN.c && x <= SK_FUN.d) h = SK_FUN.h * (SK_FUN.d - x) / (SK_FUN.d - SK_FUN.c); }
+  for (const k of SK_KICK) if (x >= k.x0 && x <= k.x1 && z >= k.z0 && z <= k.z1) { const f = k.sobe > 0 ? (x - k.x0) / (k.x1 - k.x0) : (k.x1 - x) / (k.x1 - k.x0); h = Math.max(h, k.h * f); }
+  if (Math.abs(z - SK_RAIL.z) <= SK_RAIL.w / 2 && x >= SK_RAIL.x0 && x <= SK_RAIL.x1 && (y == null || y >= SK_RAIL.h - .3)) h = Math.max(h, SK_RAIL.h);
+  return h;
+}
+const noCorrimao = (x, z, y) => Math.abs(z - SK_RAIL.z) <= SK_RAIL.w / 2 + .05 && x >= SK_RAIL.x0 && x <= SK_RAIL.x1 && Math.abs(y - SK_RAIL.h) < .08;
+const _pracaLivreModo = pracaLivre;
+pracaLivre = function (x, z) {
+  const modo = PRACA.modo || "praca";
+  if (modo === "pesca") { if (noPierMar(x, z) || naPraia(x, z)) return true; if (x > -19 || z > -18.5) return false; return _pracaLivreModo(x, z); }
+  if (x < -19 && z < -16.7) return false;   // na Praça o mar, o píer e as ilhas ficam fechados
+  if (naPista(x, z)) { const y = PRACA.eu ? PRACA.eu.y : 0, alto = alturaSkate(x, z, 99); if (alto > y + .55 && !(Math.abs(z - SK_RAIL.z) <= SK_RAIL.w / 2 + .05)) return false; if (Math.abs(z - SK_RAIL.z) <= SK_RAIL.w / 2 && x >= SK_RAIL.x0 && x <= SK_RAIL.x1 && y < SK_RAIL.h - .3) return false; return true; }
+  return _pracaLivreModo(x, z);
+};
+const _alturaChaoSkate = alturaChaoPraca;
+alturaChaoPraca = function (x, z, y) { const h = _alturaChaoSkate(x, z, y); if ((PRACA.modo || "praca") !== "praca" || !naPista(x, z)) return h; return Math.max(h, alturaSkate(x, z, y)); };
+const _proximaHistoriaModo = proximaHistoria;
+proximaHistoria = function () { if (PRACA.modo === "pesca") return null; return _proximaHistoriaModo(); };
+/* ---------- 3D: esconde a lagoa velha, monta a pista e a Lagoa do Porto ---------- */
+function geoRampa(w, d, ha, hb) {   // caixa com o topo inclinado: altura ha em -x e hb em +x
+  const g = new THREE.BoxGeometry(w, 1, d, 1, 1, 1), p = g.attributes.position;
+  for (let i = 0; i < p.count; i++) { const top = p.getY(i) > 0, f = (p.getX(i) + w / 2) / w; p.setY(i, top ? Math.max(.02, ha + (hb - ha) * f) : 0); }
+  p.needsUpdate = true; g.computeVertexNormals(); return g;
+}
+function montarSkate3D(s) {
+  const K = PRACA.bosque.skate = {}, m = (c, ex) => new THREE.MeshLambertMaterial(Object.assign({ color: c }, ex || {}));
+  const add = (geo, cor, x, y, z) => { const o = new THREE.Mesh(geo, typeof cor === "string" ? m(cor) : cor); o.position.set(x, y, z); s.add(o); return o; };
+  // esconde a lagoa velha, o barquinho, o aquário velho e as placas que ficavam ali
+  s.children.forEach(o => { if (o === PRACA.bosque.boia || o === PRACA.bosque.linha || o.isLight) return; const p = o.position; if (naPista(p.x, p.z) && p.y < 6) o.visible = false; });
+  const piso = texturaCanvas(256, 256, (c, w) => { c.fillStyle = "#9aa0a8"; c.fillRect(0, 0, w, w); for (let i = 0; i < 700; i++) { c.fillStyle = Math.random() < .5 ? "#8e949c" : "#a8aeb6"; c.fillRect(Math.random() * w, Math.random() * w, 2, 2); } c.strokeStyle = "#7e848c"; c.lineWidth = 2; for (let k = 0; k <= w; k += 64) { c.beginPath(); c.moveTo(k, 0); c.lineTo(k, w); c.moveTo(0, k); c.lineTo(w, k); c.stroke(); } });
+  piso.wrapS = piso.wrapT = THREE.RepeatWrapping; piso.repeat.set(4, 3.5);
+  const ch = add(new THREE.PlaneGeometry(SKATE.x1 - SKATE.x0, SKATE.z1 - SKATE.z0), new THREE.MeshLambertMaterial({ map: piso }), (SKATE.x0 + SKATE.x1) / 2, .015, (SKATE.z0 + SKATE.z1) / 2); ch.rotation.x = -Math.PI / 2;
+  // funbox (rampa, mesa e rampa) com grafite
+  const zc = (SK_FUN.z0 + SK_FUN.z1) / 2, dz = SK_FUN.z1 - SK_FUN.z0;
+  add(geoRampa(SK_FUN.b - SK_FUN.a, dz, 0, SK_FUN.h), "#ff8a1f", (SK_FUN.a + SK_FUN.b) / 2, 0, zc);
+  add(geoRampa(SK_FUN.c - SK_FUN.b, dz, SK_FUN.h, SK_FUN.h), "#3d9bff", (SK_FUN.b + SK_FUN.c) / 2, 0, zc);
+  add(geoRampa(SK_FUN.d - SK_FUN.c, dz, SK_FUN.h, 0), "#ff8a1f", (SK_FUN.c + SK_FUN.d) / 2, 0, zc);
+  for (const lado of [-1, 1]) { const t = add(new THREE.PlaneGeometry(3.6, .8), new THREE.MeshBasicMaterial({ map: texTexto("SKATE 🛹", "#ffd23f", "#ff4d6d", 512, 110, 70) }), (SK_FUN.b + SK_FUN.c) / 2, .5, zc + lado * (dz / 2 + .01)); if (lado < 0) t.rotation.y = Math.PI; }
+  add(new THREE.BoxGeometry(SK_FUN.c - SK_FUN.b, .06, .08), "#dfe6ee", (SK_FUN.b + SK_FUN.c) / 2, SK_FUN.h + .03, SK_FUN.z0 + .04);
+  // rampas de pulo
+  for (const k of SK_KICK) add(geoRampa(k.x1 - k.x0, k.z1 - k.z0, k.sobe > 0 ? 0 : k.h, k.sobe > 0 ? k.h : 0), "#37d99a", (k.x0 + k.x1) / 2, 0, (k.z0 + k.z1) / 2);
+  // corrimão
+  const rl = add(new THREE.CylinderGeometry(.06, .06, SK_RAIL.x1 - SK_RAIL.x0, 10), m("#ffd23f", { emissive: "#403000" }), (SK_RAIL.x0 + SK_RAIL.x1) / 2, SK_RAIL.h, SK_RAIL.z); rl.rotation.z = Math.PI / 2;
+  for (let x = SK_RAIL.x0 + .3; x <= SK_RAIL.x1; x += 2.3) add(new THREE.CylinderGeometry(.05, .05, SK_RAIL.h, 6), "#5a6474", x, SK_RAIL.h / 2, SK_RAIL.z);
+  // suporte dos skates, placa e placa de recorde
+  const r = SKATE.rack; add(new THREE.BoxGeometry(1.6, .1, .5), "#5a6474", r.x, .9, r.z); [-0.7, .7].forEach(dx => add(new THREE.BoxGeometry(.08, .9, .08), "#5a6474", r.x + dx, .45, r.z));
+  ["#ff4d6d", "#3d9bff", "#ffd23f"].forEach((c, i) => { const sk = modeloSkate(c); sk.position.set(r.x - .5 + i * .5, 1.1, r.z); sk.rotation.set(Math.PI / 2.4, 0, 0); sk.scale.setScalar(.9); s.add(sk); });
+  const pl = new THREE.Group(); pl.position.set(SKATE.x1 - .6, 0, -1.6); s.add(pl); pl.add(Object.assign(new THREE.Mesh(new THREE.BoxGeometry(.12, 1.6, .12), m("#6b4423"))).translateY(.8));
+  const tp = new THREE.Mesh(new THREE.PlaneGeometry(2.4, .6), new THREE.MeshBasicMaterial({ map: texTexto("🛹 Pista de skate", "#ffffff", "#ff4d6d", 512, 128, 52), side: THREE.DoubleSide })); tp.position.y = 1.7; tp.rotation.y = Math.PI / 2; pl.add(tp);
+  K.cones = [[-36, -13], [-34, -13.5], [-32, -12.8]].map(([x, z]) => add(new THREE.ConeGeometry(.22, .5, 10), "#ff8a1f", x, .25, z));
+  // Lagoa da Ilha do Porto (a pescaria de lago mudou para lá)
+  const c = LAGOA_PORTO; const ar = add(new THREE.CircleGeometry(3.6, 32), "#e8d8a8", c.x, .21, c.z); ar.rotation.x = -Math.PI / 2;
+  const ag = add(new THREE.CircleGeometry(3, 32), m("#3aa0d8", { emissive: "#0d3a5a" }), c.x, .23, c.z); ag.rotation.x = -Math.PI / 2;
+  for (let i = 0; i < 4; i++) { const v = add(new THREE.CircleGeometry(.35, 12, .3, Math.PI * 1.8), "#3fa34d", c.x + Math.cos(i * 1.7) * 1.8, .25, c.z + Math.sin(i * 1.7) * 1.4); v.rotation.x = -Math.PI / 2; }
+  const pg = new THREE.Group(); pg.position.set(c.x + 2.2, .2, c.z + 3.6); s.add(pg); pg.add(Object.assign(new THREE.Mesh(new THREE.BoxGeometry(.1, 1.3, .1), m("#6b4423"))).translateY(.65));
+  const tl = new THREE.Mesh(new THREE.PlaneGeometry(1.8, .5), new THREE.MeshBasicMaterial({ map: texTexto("🏞️ Lagoa", "#ffffff", "#2f80ed", 512, 140, 60), side: THREE.DoubleSide })); tl.position.y = 1.4; pg.add(tl);
+}
+function modeloSkate(cor) {
+  const g = new THREE.Group(), m = c => new THREE.MeshLambertMaterial({ color: c });
+  const deck = new THREE.Mesh(new THREE.BoxGeometry(.3, .04, .92), m(cor)); deck.position.y = .1; g.add(deck);
+  const lixa = new THREE.Mesh(new THREE.BoxGeometry(.28, .01, .86), m("#1b1b24")); lixa.position.y = .125; g.add(lixa);
+  for (const z of [-.3, .3]) { const t = new THREE.Mesh(new THREE.BoxGeometry(.24, .03, .06), m("#c8d3e0")); t.position.set(0, .065, z); g.add(t);
+    for (const x of [-.13, .13]) { const w = new THREE.Mesh(new THREE.CylinderGeometry(.045, .045, .05, 10), m("#ffffff")); w.rotation.z = Math.PI / 2; w.position.set(x, .045, z); g.add(w); } }
+  return g;
+}
+const _montarBosque3DSkate = montarBosque3D;
+montarBosque3D = function (s) { _montarBosque3DSkate(s); try { montarSkate3D(s); } catch (e) { console.error(e); } };
+/* ---------- andar de skate ---------- */
+function skateDia(nome) { G.skateDia = G.skateDia && G.skateDia.dia === diaBR() ? G.skateDia : { dia: diaBR(), por: {} }; return G.skateDia.por[nome] = G.skateDia.por[nome] || { pts: 0, premio: false }; }
+function ganharPontosSkate(n, txt) {
+  const S = PRACA.skate, nome = perfil(); if (!S) return; const v = Math.round(n * S.combo); S.pts += v; const d = skateDia(nome); d.pts += v;
+  G.skateRec = G.skateRec || {}; if (S.pts > (G.skateRec[nome] || 0)) G.skateRec[nome] = S.pts;
+  if (!d.premio && d.pts >= 1000) { d.premio = true; G.banco[nome] = Math.round(((G.banco[nome] || 0) + 30) * 10) / 10; salvarPlacar(); setTimeout(() => toast("🛹 1000 pontos de skate hoje! +30 moedas"), 900); if (typeof sfxVitoria === "function") sfxVitoria(); }
+  if (txt) { S.ultimo = `${txt} +${v}`; S.tUlt = 1.6; } S.tCombo = 3;
+}
+function pegarSkate() { if (PRACA.kart || PRACA.voando) { toast("Saia do carrinho ou pare de voar antes 🙂"); return; } PRACA.skate = { pts: 0, combo: 1, tCombo: 0, ar: 0, truque: null, grind: 0 }; toast("🛹 Pegou o skate! ⤴ pula, 🌀 faz manobra no ar e o corrimão dá pontos."); if (typeof bip === "function") bip(660, .08); }
+function largarSkate() { const S = PRACA.skate; if (S && S.pts) toast(`🛹 Você fez ${S.pts} pontos!`); PRACA.skate = null; salvar(); }
+function manobraSkate() { const S = PRACA.skate, eu = PRACA.eu; if (!S || S.truque) return; const chao = alturaChaoPraca(eu.x, eu.z, eu.y); if (eu.y < chao + .25) { toast("Pule primeiro (⤴) e faça a manobra no ar!"); return; }
+  const [nome, eixo] = SK_TRUQUES[Math.floor(Math.random() * SK_TRUQUES.length)]; S.truque = { nome, eixo, t: 0 }; if (typeof bip === "function") bip(880, .05); }
+const _pularPracaSkate = pularPraca;
+pularPraca = function () { const eu = PRACA.eu; if (PRACA.skate && eu && eu.y <= alturaChaoPraca(eu.x, eu.z, eu.y) + .02) { eu.vy = 8.6; if (typeof bip === "function") bip(520, .05); return; } return _pularPracaSkate(); };
+const _efeitosPracaSkate = efeitosPraca;
+efeitosPraca = function () { return _efeitosPracaSkate() | (PRACA.skate ? 64 : 0); };
+function passoSkate(dt, t) {
+  const eu = PRACA.eu, S = PRACA.skate, k = PRACA.keys || {}, box = $("praca"); if (!eu) return;
+  if (PRACA.modo === "pesca" || PRACA.kart || PRACA.voando) { if (S) largarSkate(); }
+  eu.m.skateOn = !!PRACA.skate; for (const o of PRACA.outros.values()) o.m.skateOn = !!(o.alvo && o.alvo.e & 64);
+  const hud = $("pr-skate"), bm = $("pr-manobra"); if (hud) hud.hidden = !PRACA.skate || !!PRACA.hist; if (bm) bm.hidden = !PRACA.skate || !!PRACA.hist;
+  if (!PRACA.skate) return;
+  const anda = Math.abs(PRACA.mov.x) + Math.abs(PRACA.mov.y) > .2 || k.w || k.a || k.s || k.d || k.arrowup || k.arrowdown || k.arrowleft || k.arrowright;
+  if (anda && !PRACA.painel) { const nx = eu.x - Math.sin(eu.r) * 4.5 * dt, nz = eu.z - Math.cos(eu.r) * 4.5 * dt; if (pracaLivre(nx, nz)) { eu.x = nx; eu.z = nz; } }
+  const chao = alturaChaoPraca(eu.x, eu.z, eu.y), noAr = eu.y > chao + .06;
+  if (noAr) { S.ar += dt; if (S.truque) { S.truque.t += dt; if (S.truque.t >= .45 && !S.truque.ok) { S.truque.ok = true; } } }
+  else {
+    if (S.ar > 0) {   // aterrissou
+      if (S.truque && !S.truque.ok) { S.combo = 1; S.ultimo = "😵 Caiu!"; S.tUlt = 1.4; if (typeof bip === "function") bip(150, .15); }
+      else if (S.truque) { ganharPontosSkate(100, `${S.truque.nome}!`); S.combo = Math.min(8, S.combo + 1); if (typeof tocarNotas === "function") tocarNotas([[76, 84, 0, .15, "square"]]); }
+      if (S.ar > .7 && !(S.truque && !S.truque.ok)) ganharPontosSkate(40, S.truque ? null : "Voo!");
+      S.ar = 0; S.truque = null;
+    }
+    if (noCorrimao(eu.x, eu.z, eu.y) && anda) { S.grind += dt; ganharPontosSkate(60 * dt, null); S.ultimo = "⚡ Deslizando no corrimão!"; S.tUlt = .3; if (Math.random() < .6 && typeof faiscaPracaCor === "function") faiscaPracaCor(eu.x, eu.y + .1, eu.z, (Math.random() - .5) * 2, 1.5, (Math.random() - .5) * 2, .4, "#ffd23f"); }
+    else if (S.grind > 0) { if (S.grind > .4) { ganharPontosSkate(50, "Grind!"); S.combo = Math.min(8, S.combo + 1); } S.grind = 0; }
+  }
+  S.tCombo -= dt; if (S.tCombo <= 0 && S.combo > 1) S.combo = 1; S.tUlt = (S.tUlt || 0) - dt;
+  if (hud) { const d = skateDia(perfil()); hud.querySelector(".sk-pts").textContent = `🛹 ${S.pts} pts${S.combo > 1 ? ` · combo x${S.combo}` : ""}`; hud.querySelector(".sk-info").textContent = S.tUlt > 0 ? S.ultimo : `Hoje: ${d.pts}${d.premio ? " ✔" : "/1000"} · recorde ${(G.skateRec || {})[perfil()] || 0}`; }
+}
+const _animarBonecoSkate = animarBonecoPraca;
+animarBonecoPraca = function (m, x, y, z, r, anda, dt) {
+  _animarBonecoSkate(m, x, y, z, r, anda, dt);
+  if (m.skateOn) { if (!m.skateM) { m.skateM = modeloSkate("#ff4d6d"); m.g.add(m.skateM); } m.skateM.visible = true; m.corpo.position.y = .14;
+    m.pernaE.rotation.x = .25; m.pernaD.rotation.x = -.15; m.bracoE.rotation.x = 0; m.bracoD.rotation.x = 0; m.bracoE.rotation.z = .6; m.bracoD.rotation.z = -.6;
+    m.skateM.rotation.set(0, r, 0); m.corpo.rotation.y = r + .9;
+    const S = m === (PRACA.eu && PRACA.eu.m) ? PRACA.skate : null;
+    if (S && S.truque) { const q = Math.min(1, S.truque.t / .45), a = q * Math.PI * 2; if (S.truque.eixo === "z") m.skateM.rotation.z = a; else if (S.truque.eixo === "x") m.skateM.rotation.x = a; else { m.skateM.rotation.y += a; m.corpo.rotation.y += a; } }
+    if (m.pet) m.pet.visible = false; m.skateAntes = true; }
+  else if (m.skateAntes) { m.skateAntes = false; if (m.skateM) m.skateM.visible = false; m.corpo.position.y = 0; m.bracoE.rotation.z = m.bracoD.rotation.z = 0; if (m.pet) m.pet.visible = true; }
+};
+const _lugaresPracaSkate = lugaresPraca;
+lugaresPraca = function () {
+  const eu = PRACA.eu;
+  if (PRACA.skate) return [{ x: eu.x, z: eu.z, r: 99, txt: "🚶 Descer do skate", abrir: largarSkate }];
+  const l = _lugaresPracaSkate(); if (PRACA.modo === "pesca" || PRACA.kart || PRACA.naRoda) return l;
+  l.push({ x: SKATE.rack.x, z: SKATE.rack.z + .8, r: 1.8, txt: "🛹 Pegar o skate", abrir: pegarSkate }); return l;
+};
+const _passoBosqueSkate = passoBosque;
+passoBosque = function (dt, t) { _passoBosqueSkate(dt, t); try { passoSkate(dt, t); } catch (e) { console.error(e); } };
+/* ---------- abrir no modo certo ---------- */
+const _abrirPracaModo = abrirPraca;
+abrirPraca = function () {
+  PRACA.modo = PRACA.proxModo || "praca"; PRACA.proxModo = null; PRACA.skate = null;
+  _abrirPracaModo(); const box = $("praca"); if (!box || !PRACA.on) return;
+  box.classList.toggle("modo-pesca", PRACA.modo === "pesca"); box.classList.toggle("modo-praca", PRACA.modo !== "pesca");
+  const ti = box.querySelector(".pr-titulo"); if (ti) ti.textContent = PRACA.modo === "pesca" ? "🎣 Pescaria" : "Praça Central";
+  box.insertAdjacentHTML("beforeend", `<div class="pr-skate" id="pr-skate" hidden><b class="sk-pts"></b><span class="sk-info"></span></div><button type="button" class="pr-manobra" id="pr-manobra" hidden>🌀 Manobra</button>`);
+  $("pr-manobra").addEventListener("pointerdown", e => { e.preventDefault(); manobraSkate(); });
+  const kd = e => { if (PRACA.on && PRACA.skate && (e.key === "f" || e.key === "F")) manobraSkate(); }; document.addEventListener("keydown", kd); PRACA.tiraKd = () => document.removeEventListener("keydown", kd);
+};
+const _fecharPracaModo = fecharPraca;
+fecharPraca = function (irLobby) { PRACA.skate = null; if (PRACA.tiraKd) { PRACA.tiraKd(); PRACA.tiraKd = null; } return _fecharPracaModo(irLobby); };
+acoes.praca = () => { PRACA.proxModo = "praca"; abrirPraca(); };
+acoes.pescaria = () => { PRACA.proxModo = "pesca"; abrirPraca(); const eu = PRACA.eu; if (!PRACA.on || !eu) return;
+  eu.x = PESCA_MAR.x; eu.z = PESCA_MAR.z + .3; eu.y = 0; eu.vy = 0; eu.r = 0; PRACA.yaw = 0; PRACA.alt = .35; if (eu.m && eu.m.petW) eu.m.petW = null;
+  setTimeout(() => toast("🎣 Bem-vindo à Pescaria! Pesque no píer, ou pegue o ⛵ barco no começo do píer para ir às ilhas. A Loja e o Livro ficam na praia."), 400); };
 </script>
 
 <script>

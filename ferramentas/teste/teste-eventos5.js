@@ -9,7 +9,7 @@ const { chromium } = require('playwright'); const fs = require('fs'); const T = 
   const pg = await ctx.newPage(); const errs = []; pg.on('pageerror', e => errs.push(e.message)); pg.on('console', m => { if (m.type() === 'error' && !/Failed to load resource/.test(m.text())) errs.push('console: ' + m.text()); });
   await pg.goto('http://localhost:8767/teste/'); { const ab = await pg.$('#abertura'); if (ab) await ab.click(); }
   await pg.evaluate(() => { window.PRACA_HORA_TESTE = 12; window.PESCA_CHEFE_TESTE = null; G.perfil = "Andre"; G.banco.Andre = 1000; G.pescaXp = { Andre: xpPara(9) }; G.historias = { vistas: historiasAgora().map(h => h.id) }; salvar(); ir("lobby"); });
-  await pg.click('[data-a="praca"]'); await pg.waitForTimeout(1500); const r = {};
+  await pg.click('[data-a="pescaria"]'); await pg.waitForTimeout(1500); const r = {};
   // Lua de sangue
   await pg.evaluate(() => { window.EVENTO_TESTE = "sangue"; window.PRACA_HORA_TESTE = 23; const p = pontoIlha("porto"), e = PRACA.eu; e.x = p.x; e.z = p.z + 2; e.y = .2; PRACA.yaw = .3; }); await pg.waitForTimeout(1500);
   r.sangue = await pg.evaluate(() => { let n = 0; for (let i = 0; i < 2000; i++) if (sortearPeixe("mar", .5).evento === "sangue") n++; return { clima: climaPesca().k, sombrios: n, tela: $("praca").classList.contains("pr-sangue") }; });

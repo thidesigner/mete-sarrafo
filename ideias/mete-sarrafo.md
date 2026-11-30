@@ -484,3 +484,16 @@ Skin que **não aparece na loja** e não pode ser comprada: só se ganha com um 
 - Botão "🎣 Pescaria" na tela inicial: leva direto para a ponta do píer do mar, pronto para pescar.
 - O número vermelho no botão mostra quantos chefes e eventos da pescaria estão acontecendo agora.
 
+## Pescaria separada e Pista de skate (pedido do Andre, 30/11)
+
+- **A pescaria saiu da Praça.** Agora ela só abre pelo botão 🎣 Pescaria da tela inicial.
+  - Lá dá para andar no píer, na praia do píer (Loja de pesca, Aquário e Livro dos peixes), no mar e nas ilhas.
+  - Tudo o que você já pescou continua guardado.
+- **A lagoa de pesca do Bosque mudou para a Ilha do Porto.**
+- **No lugar da lagoa, no Bosque, tem a 🛹 Pista de skate:** funbox, duas rampas de pulo e um corrimão.
+  - "Pegar o skate" deixa você mais rápido.
+  - ⤴ faz o ollie, e 🌀 Manobra no ar faz kickflip, 360, heelflip, shove-it ou impossible.
+  - Se aterrissar no meio da manobra, você cai e o combo zera.
+  - Deslizar no corrimão dá pontos, e manobras seguidas aumentam o combo.
+  - 1000 pontos no dia dão 30 moedas.
+
