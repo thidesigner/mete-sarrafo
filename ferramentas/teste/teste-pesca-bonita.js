@@ -9,7 +9,7 @@ const { chromium } = require('playwright'); const fs = require('fs'); const T = 
   const pg = await ctx.newPage(); const errs = []; pg.on('pageerror', e => errs.push(e.message)); pg.on('console', m => { if (m.type() === 'error' && !/Failed to load resource/.test(m.text())) errs.push('console: ' + m.text()); });
   await pg.goto('http://localhost:8767/teste/'); { const ab = await pg.$('#abertura'); if (ab) await ab.click(); }
   await pg.evaluate(() => { window.PRACA_HORA_TESTE = 15; window.PESCA_CLIMA_TESTE = "sol"; window.PESCA_CHEFE_TESTE = "jacarerei"; window.EVENTO_TESTE = "cacada"; G.perfil = "Andre"; G.historias = { vistas: historiasAgora().map(h => h.id) }; salvar(); ir("lobby"); });
-  await pg.click('[data-a="pescaria"]'); await pg.waitForTimeout(2200); const r = {};
+  await pg.evaluate(() => { window.PESCA_INICIO_TESTE = "pier"; }); await pg.click('[data-a="pescaria"]'); await pg.waitForTimeout(2200); const r = {};
   r.mar = await pg.evaluate(() => ({ segs: PRACA.bosque.mar.geometry.attributes.position.count, ondaY: +PRACA.bosque.mar.geometry.attributes.position.array[5].toFixed(3), nuvens: PRACA.bosque.visual.nuvens.filter(n => n.visible).length, sol: PRACA.bosque.visual.sol.visible }));
   r.aviso = await pg.evaluate(() => ({ html: $("pr-eventos").innerHTML.slice(0, 80), mais: !!document.querySelector('[data-pe]') }));
   await pg.evaluate(() => { PRACA.yaw = .5; PRACA.alt = .25; }); await pg.waitForTimeout(500); await pg.screenshot({ path: S + '/pb-pier.png' });

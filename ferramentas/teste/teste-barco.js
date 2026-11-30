@@ -9,7 +9,7 @@ const { chromium } = require('playwright'); const fs = require('fs'); const T = 
   const pg = await ctx.newPage(); const errs = []; pg.on('pageerror', e => errs.push(e.message));
   await pg.goto('http://localhost:8767/teste/'); { const ab = await pg.$('#abertura'); if (ab) await ab.click(); }
   await pg.evaluate(() => { window.PRACA_HORA_TESTE = 12; window.PESCA_CLIMA_TESTE = "sol"; window.PESCA_CHEFE_TESTE = "nenhum"; window.EVENTO_TESTE = "nenhum"; window.MONSTRO_TESTE = null; G.perfil = "Andre"; G.banco.Andre = 500; G.pescaXp = {}; G.historias = { vistas: historiasAgora().map(h => h.id) }; salvar(); ir("lobby"); });
-  await pg.click('[data-a="pescaria"]'); await pg.waitForTimeout(1500); const r = {};
+  await pg.evaluate(() => { window.PESCA_INICIO_TESTE = "pier"; }); await pg.click('[data-a="pescaria"]'); await pg.waitForTimeout(1500); const r = {};
   const botao = () => pg.evaluate(() => $("pr-acao").hidden ? null : $("pr-acao").textContent);
   const clicar = async () => { await pg.waitForSelector('#pr-acao:not([hidden])', { timeout: 5000 }); await pg.click('#pr-acao', { force: true }); await pg.waitForTimeout(400); };
   await pg.evaluate(() => { PRACA.eu.x = CAIS_PIER.x; PRACA.eu.z = CAIS_PIER.z; PRACA.yaw = .6; PRACA.alt = .45; }); await pg.waitForTimeout(500);

@@ -10,7 +10,7 @@ const { chromium } = require('playwright'); const fs = require('fs'); const T = 
   const pg = await ctx.newPage(); const errs = []; pg.on('pageerror', e => errs.push(e.message));
   await pg.goto('http://localhost:8767/teste/'); { const ab = await pg.$('#abertura'); if (ab) await ab.click(); }
   await pg.evaluate(() => { window.PRACA_HORA_TESTE = 12; window.PESCA_CLIMA_TESTE = "sol"; window.PESCA_CHEFE_TESTE = "nenhum"; window.EVENTO_TESTE = "nenhum"; window.MONSTRO_TESTE = null; G.perfil = "Andre"; G.banco.Andre = 3000; G.peixes = {}; G.mochila = {}; G.historias = { vistas: historiasAgora().map(h => h.id) }; salvar(); ir("lobby"); });
-  await pg.click('[data-a="pescaria"]'); await pg.waitForTimeout(1500); const r = {};
+  await pg.evaluate(() => { window.PESCA_INICIO_TESTE = "pier"; }); await pg.click('[data-a="pescaria"]'); await pg.waitForTimeout(1500); const r = {};
   let shot2 = false; const espera = f => pg.waitForFunction(f, null, { timeout: 15000 });
   const lancar = async perfeito => { await pg.click('#pr-acao', { force: true }); await espera(() => PRACA.pesca && PRACA.pesca.fase === 'carrega');
     await pg.evaluate(p => { PRACA.pescaSegura = true; if (p) PRACA.pesca.tc = .81; }, perfeito); await pg.waitForTimeout(perfeito ? 30 : 300); await pg.evaluate(() => { PRACA.pescaSegura = false; }); await espera(() => PRACA.pesca && PRACA.pesca.fase === 'espera'); };

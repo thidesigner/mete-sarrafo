@@ -10,7 +10,7 @@ const { chromium } = require('playwright'); const fs = require('fs'); const T = 
   const pg = await ctx.newPage(); const errs = []; pg.on('pageerror', e => errs.push(e.message)); pg.on('console', m => { if (m.type() === 'error' && !/Failed to load resource/.test(m.text())) errs.push('console: ' + m.text()); });
   await pg.goto('http://localhost:8767/teste/'); { const ab = await pg.$('#abertura'); if (ab) await ab.click(); }
   await pg.evaluate(() => { window.PRACA_HORA_TESTE = 12; window.PESCA_CLIMA_TESTE = "sol"; G.perfil = "Andre"; G.banco.Andre = 20000; G.pescaXp = { Andre: xpPara(10) }; G.peixes = {}; G.mochila = {}; G.historias = { vistas: historiasAgora().map(h => h.id) }; salvar(); ir("lobby"); });
-  await pg.click('[data-a="pescaria"]'); await pg.waitForTimeout(1500); const r = {};
+  await pg.evaluate(() => { window.PESCA_INICIO_TESTE = "pier"; }); await pg.click('[data-a="pescaria"]'); await pg.waitForTimeout(1500); const r = {};
   // equipamentos
   await pg.evaluate(() => { PRACA.pescaAba = "equip"; abrirPainelPraca("🏪", lojaPescaHTML); }); await pg.waitForTimeout(200);
   for (const k of ["tanque1", "tanque2", "nadadeiras", "planador", "lanterna", "gps", "mochila1"]) { await pg.click(`[data-a="comprarEquip"][data-k="${k}"]`); await pg.waitForTimeout(80); }

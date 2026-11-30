@@ -10,7 +10,7 @@ const { chromium } = require('playwright'); const fs = require('fs'); const T = 
   const pg = await ctx.newPage(); const errs = []; pg.on('pageerror', e => errs.push(e.message)); pg.on('console', m => { if (m.type() === 'error') errs.push('console: ' + m.text()); });
   await pg.goto('http://localhost:8767/teste/'); { const ab = await pg.$('#abertura'); if (ab) await ab.click(); }
   await pg.evaluate(() => { window.PRACA_HORA_TESTE = 12; G.perfil = "Andre"; G.banco.Andre = 10000; G.pescaXp = { Andre: xpPara(10) }; G.historias = { vistas: historiasAgora().map(h => h.id) }; salvar(); ir("lobby"); });
-  await pg.click('[data-a="pescaria"]'); await pg.waitForTimeout(1500); const r = {};
+  await pg.evaluate(() => { window.PESCA_INICIO_TESTE = "pier"; }); await pg.click('[data-a="pescaria"]'); await pg.waitForTimeout(1500); const r = {};
   r.chefes = await pg.evaluate(() => ({ total: CHEFES_PESCA.length, agora: chefesAgora().length, prox: !!proximoChefe() }));
   // chefe com 3 corações (Dragão de Magma) e a Isca do Chefe
   await pg.evaluate(() => { window.PESCA_CHEFE_TESTE = "dragaomagma"; const inv = invPesca("Andre"); inv.iscas.chefe = 5; inv.isca = "chefe"; const p = pontoIlha("vulcao"), e = PRACA.eu; e.x = p.x; e.z = p.z; e.y = .2; PRACA.yaw = .4; PRACA.alt = .4; });

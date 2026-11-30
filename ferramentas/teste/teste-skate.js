@@ -36,7 +36,7 @@ const { chromium } = require('playwright'); const fs = require('fs'); const T = 
   r.premio = await pg.evaluate(() => { const m0 = G.banco.Andre; ganharPontosSkate(1200, "teste"); return { ganhou: G.banco.Andre - m0, rec: G.skateRec.Andre }; });
   await pg.evaluate(() => largarSkate()); r.largou = await pg.evaluate(() => !PRACA.skate);
   // pescaria separada
-  await pg.evaluate(() => fecharPraca(true)); await pg.waitForTimeout(500); await pg.click('[data-a="pescaria"]'); await pg.waitForTimeout(1500);
+  await pg.evaluate(() => fecharPraca(true)); await pg.waitForTimeout(500); await pg.evaluate(() => { window.PESCA_INICIO_TESTE = "pier"; }); await pg.click('[data-a="pescaria"]'); await pg.waitForTimeout(1500);
   r.pesca = await pg.evaluate(() => ({ modo: PRACA.modo, titulo: document.querySelector(".pr-titulo").textContent, praia: pracaLivre(-30, -17.8), bosque: pracaLivre(-35, -5), praca: pracaLivre(0, 5), pista: pracaLivre(-36, -12) }));
   await pg.evaluate(() => { const e = PRACA.eu; e.x = -27; e.z = -17.8; PRACA.yaw = 2.8; PRACA.alt = .4; }); await pg.waitForTimeout(600); await pg.screenshot({ path: S + '/sk-praia.png' });
   r.praiaBotoes = await pg.evaluate(() => { const out = []; for (const [x, z] of [[LOJA_PESCA.x, LOJA_PESCA.z + 1.4], [AQUARIO.x, AQUARIO.z]]) { PRACA.eu.x = x; PRACA.eu.z = z; out.push(lugaresPraca().find(l => Math.hypot(x - l.x, z - l.z) < l.r).txt); } return out; });

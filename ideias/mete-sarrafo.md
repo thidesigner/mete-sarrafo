@@ -517,3 +517,9 @@ Skin que **não aparece na loja** e não pode ser comprada: só se ganha com um 
 - **Altitude em todas as ilhas:** cada ilha ganhou morro para subir, e o medidor de altitude aparece em qualquer ilha.
 - **Pescar em qualquer lugar:** na Pescaria, olhando para a água, aparece "🎣 Pescar aqui". Perto de uma ilha vêm os peixes dela; longe, os do mar.
 - **Aquário em casa:** na casinha da Praça você escolhe até 6 peixes do seu livro, e eles nadam num aquário do lado da porta.
+
+## Pescaria 7 (pedido do Andre)
+
+- **A Pescaria começa na Ilha do Porto**, que ficou maior: farol, Estaleiro (onde se compram barcos), Peixaria (onde se vende), casas novas, arco de "Bem-vindo", deque de madeira e mais palmeiras.
+- **Ilha no Céu** (nível 3 de pescador): sobe de balão pela estação do balão no Porto. Lá em cima tem a Guardiã Brisa, um templo e um arco-íris. Na beirada dá para **pescar nas nuvens**, com 7 peixes do céu (o mais raro é a Baleia-das-nuvens). Não dá para cair lá de cima.
+- **Competição de pesca todo dia:** vale o maior peixe do dia (lixo não conta), contra 4 moradores das ilhas. Acaba à meia-noite. Prêmios: 1º lugar 300, 2º 150, 3º 75, e quem participou ganha 20 moedas. O prêmio cai quando o dia vira.

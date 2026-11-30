@@ -9,7 +9,7 @@ const { chromium } = require('playwright'); const fs = require('fs'); const T = 
   const pg = await ctx.newPage(); const errs = []; pg.on('pageerror', e => errs.push(e.message)); pg.on('console', m => { if (m.type() === 'error' && !/Failed to load resource/.test(m.text())) errs.push('console: ' + m.text()); });
   await pg.goto('http://localhost:8767/teste/'); { const ab = await pg.$('#abertura'); if (ab) await ab.click(); }
   await pg.evaluate(() => { window.PRACA_HORA_TESTE = 12; window.PESCA_CLIMA_TESTE = "sol"; window.PESCA_CHEFE_TESTE = "nenhum"; window.EVENTO_TESTE = "nenhum"; window.MONSTRO_TESTE = null; G.perfil = "Andre"; G.banco.Andre = 20000; G.pescaXp = { Andre: xpPara(9) }; G.historias = { vistas: historiasAgora().map(h => h.id) }; salvar(); ir("lobby"); });
-  await pg.click('[data-a="pescaria"]'); await pg.waitForTimeout(1800); const r = {};
+  await pg.evaluate(() => { window.PESCA_INICIO_TESTE = "pier"; }); await pg.click('[data-a="pescaria"]'); await pg.waitForTimeout(1800); const r = {};
   r.peixes = await pg.evaluate(() => ({ total: PEIXES.length, piratas: PEIXES.filter(p => p.z === "piratas").length, semArte: PEIXES.filter(p => !ARTE_PEIXE[p.k] && !ARTE_OUTROS[p.k] && p.k !== "enguia").map(p => p.k) }));
   r.morros = await pg.evaluate(() => Object.fromEntries(Object.entries(ILHA_MORROS).filter(([, l]) => l.length).map(([k, l]) => [k, +alturaChaoPraca(ILHAS[k].x + l[0].dx, ILHAS[k].z + l[0].dz, 5).toFixed(2)])));
   // barcos

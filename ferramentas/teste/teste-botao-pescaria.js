@@ -11,6 +11,6 @@ const { chromium } = require('playwright'); const fs = require('fs'); const T = 
   await pg.evaluate(() => { window.PRACA_HORA_TESTE = 12; G.perfil = "Andre"; G.historias = { vistas: historiasAgora().map(h => h.id) }; salvar(); ir("lobby"); }); await pg.waitForTimeout(600);
   await pg.screenshot({ path: S + '/bp-lobby.png' }); const r = {};
   r.botao = await pg.evaluate(() => { const e = document.querySelector('[data-a="pescaria"]'); if (!e) return null; const q = e.getBoundingClientRect(); return { txt: e.textContent.trim(), dentro: q.right <= innerWidth && q.bottom <= innerHeight }; });
-  await pg.click('[data-a="pescaria"]'); await pg.waitForTimeout(1800);
+  await pg.evaluate(() => { window.PESCA_INICIO_TESTE = "pier"; }); await pg.click('[data-a="pescaria"]'); await pg.waitForTimeout(1800);
   r.lugar = await pg.evaluate(() => ({ x: PRACA.eu.x, z: +PRACA.eu.z.toFixed(1), acao: $("pr-acao").hidden ? null : $("pr-acao").textContent }));
   await pg.screenshot({ path: S + '/bp-pier.png' }); r.errs = errs; console.log(JSON.stringify(r, null, 1)); await b.close(); })();
