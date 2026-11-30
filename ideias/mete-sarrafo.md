@@ -460,3 +460,22 @@ Skin que **não aparece na loja** e não pode ser comprada: só se ganha com um 
   - títulos (Caçador de Chefes, Campeão do Torneio, Pescador Cósmico...).
 - Fica para depois, se o Andre quiser: troca de peixes entre amigos.
 
+## Eventos 5, Abismo e troca de peixes (pedido do Andre, 30/11)
+
+- **🔴 Lua de sangue:** acontece de 3 em 3 noites.
+  - Aparecem peixes sombrios: Peixe-sombra, Enguia-rubi e Tubarão-sombrio.
+  - Os chefes ganham um coração a mais e o prêmio deles é dobrado.
+- **👑 Noite dos chefes:** todo dia das 20:00 às 20:30, todos os chefes aparecem juntos e o prêmio é dobrado.
+- **🎄 Festa de Natal** (em dezembro):
+  - neve, peixes de Natal (Peixe-bengala, Peixe-biscoito e Rena-do-mar);
+  - 6 presentes boiando no mar por dia;
+  - 🎅 Papai Noel na Ilha do Porto com 3 missões; a última dá a 🍭 Vara Bengala.
+- **🐟 Chuva de peixes:** do minuto 40 ao 43 de cada hora, caem peixes do céu perto de você. Encostar pega 3 moedas, e o dourado vale 20.
+- **🌑 Abismo** (nível 7): um redemoinho no mar.
+  - Do barco, você desce de submarino até 60 metros.
+  - Lá embaixo tem peixes que brilham no escuro e o chefe 🏮 Rei do Abismo, que dá a Vara Lanterna.
+- **🔁 Troca de peixes com amigos:**
+  - só com os dois online;
+  - um oferece, o outro escolhe o que dar e o primeiro confirma;
+  - se alguém recusar, o peixe volta para a mochila.
+

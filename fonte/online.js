@@ -1563,3 +1563,68 @@ function checarVersaoSite() {
 setTimeout(checarVersaoSite, 4000); setInterval(checarVersaoSite, 60000);
 document.addEventListener("visibilitychange", () => { if (!document.hidden) checarVersaoSite(); });
 
+
+/* ================= Troca de peixes com amigos (pedido do Andre) =================
+   Só com amigos aceitos e com os dois online. A oferece um peixe da mochila (ele fica guardado), B escolhe um peixe para dar em troca
+   (ou recusa), A confirma. Mensagens: trocaPede {id, px}, trocaResp {id, px}, trocaOk {id}, trocaNao {id}. Estado em G.trocas[id].
+   O peixe que chega é conferido (limparPeixeTroca) e o valor é recalculado aqui. Troca parada há mais de 30 min é desfeita. */
+const trocas = () => (G.trocas = G.trocas || {});
+function limparPeixeTroca(x) {
+  if (!x || typeof x !== "object" || typeof PEIXES === "undefined") return null; const p = PEIXES.find(q => q.k === x.k); if (!p) return null;
+  const tam = Math.max(1, Math.min(p.tam[1] * 3, Math.round(+x.tam || p.tam[0]))), e = ESPECIAIS_PEIXE.find(q => q.k === x.esp) || null;
+  return { k: p.k, tam, esp: e ? e.k : null, v: valorPeixe(p, tam, e) };
+}
+const nomePeixeTroca = x => { const p = typeof PEIXES !== "undefined" && PEIXES.find(q => q.k === x.k), e = x.esp && ESPECIAIS_PEIXE.find(q => q.k === x.esp); return `${e ? e.ic + " " : ""}${p ? p.nome : x.k} (${fmtTam(x.tam)})`; };
+function guardarNaMochila(x) { mochilaDe(perfil()).push(x); const aq = (G.peixes = G.peixes || {})[perfil()] = G.peixes[perfil()] || {}; aq[x.k] = (aq[x.k] || 0) + 1; }
+function desfazerTroca(tr) { if (tr.meu && !tr.devolvido && tr.estado !== "feita") { mochilaDe(perfil()).push(tr.meu); tr.devolvido = true; } tr.estado = "cancelada"; }
+function limparTrocasVelhas() { for (const tr of Object.values(trocas())) { if (["esperando", "escolher", "confirmar"].includes(tr.estado) && Date.now() - tr.em > 30 * 60000) desfazerTroca(tr); if (Date.now() - tr.em > 3 * 86400000) delete trocas()[tr.id]; } }
+const trocaAberta = c => Object.values(trocas()).filter(tr => tr.com === c && ["esperando", "escolher", "confirmar"].includes(tr.estado));
+TELAS.troca = () => {
+  limparTrocasVelhas(); const a = amigos().find(x => x.codigo === AMG.trocaCom), tr = AMG.trocaId && trocas()[AMG.trocaId], mo = mochilaDe(perfil());
+  if (!a) { setTimeout(() => ir("amigos"), 0); return ""; }
+  const lista = acao => mo.length ? `<div class="aq-grid">${mo.map((x, i) => { const p = PEIXES.find(q => q.k === x.k) || PEIXES[0], e = x.esp && ESPECIAIS_PEIXE.find(q => q.k === x.esp);
+    return `<button type="button" class="aq-card" data-a="${acao}" data-i="${i}"><img class="aq-img${e ? " pp-esp-" + e.k : ""}" src="${urlPeixe(p.k)}" alt=""><b>${e ? e.ic + " " : ""}${esc(p.nome)}</b><small>${fmtTam(x.tam)} · 🪙 ${x.v}</small></button>`; }).join("")}</div>` : `<p class="dim">🎒 Sua mochila está vazia. Pesque na Praça primeiro!</p>`;
+  let corpo;
+  if (!tr) corpo = AMG.online[a.codigo] ? `<p>Escolha um peixe da sua mochila para oferecer a <b>${esc(a.nome)}</b>:</p>${lista("trocaOferecer")}` : `<p class="dim">${esc(a.nome)} está fora. A troca só funciona com os dois online.</p>`;
+  else if (tr.estado === "escolher") corpo = `<p><b>${esc(a.nome)}</b> oferece: <b>${esc(nomePeixeTroca(tr.dele))}</b></p><div style="text-align:center"><img class="aq-img" style="width:180px;height:90px" src="${urlPeixe(tr.dele.k)}" alt=""></div>
+    <p>Escolha um peixe seu para dar em troca:</p>${lista("trocaResponder")}<button class="lb-pill" data-a="trocaRecusar">Não quero</button>`;
+  else if (tr.estado === "confirmar") corpo = `<p>Você dá: <b>${esc(nomePeixeTroca(tr.meu))}</b></p><p>${esc(a.nome)} dá: <b>${esc(nomePeixeTroca(tr.dele))}</b></p><div style="text-align:center"><img class="aq-img" style="width:180px;height:90px" src="${urlPeixe(tr.dele.k)}" alt=""></div>
+    <div class="chips" style="justify-content:center"><button class="lb-cont" data-a="trocaAceitar">✅ Trocar!</button><button class="lb-pill" data-a="trocaRecusar">❌ Não</button></div>`;
+  else if (tr.estado === "esperando") corpo = `<p>⏳ Esperando ${esc(a.nome)}… (você ofereceu ${esc(nomePeixeTroca(tr.meu))})</p><button class="lb-pill" data-a="trocaRecusar">Cancelar</button>`;
+  else corpo = tr.estado === "feita" ? `<p>✅ Troca feita! Você ganhou ${esc(nomePeixeTroca(tr.dele))}.</p>` : `<p>A troca foi cancelada. Seu peixe voltou para a mochila.</p>`;
+  return `<section data-fundo="${fundoAtual()}" class="bgf lobby" aria-label="Troca de peixes"><div class="lb-top"><button class="lb-pill" data-a="abrirConversa" data-c="${esc(a.codigo)}">← Voltar</button></div>
+    <h1 class="lb-title" style="font-size:34px">🔁 Troca com ${esc(a.nome)}</h1><div class="card">${corpo}</div><p class="dim" style="text-align:center;font-size:13px">Os dois precisam estar online. Só peixes da mochila.</p></section>`;
+};
+async function mandarTroca(c, msg) { const ok = await falarComAmigo(c, msg); if (!ok) toast("Seu amigo não está online agora 😕"); return ok; }
+Object.assign(acoes, {
+  abrirTroca(el) { AMG.trocaCom = el.dataset.c; const ab = trocaAberta(AMG.trocaCom)[0]; AMG.trocaId = ab ? ab.id : null; ir("troca"); },
+  async trocaOferecer(el) { const mo = mochilaDe(perfil()), x = mo[+el.dataset.i], c = AMG.trocaCom; if (!x) return;
+    const id = "t" + Date.now().toString(36) + Math.random().toString(36).slice(2, 6); mo.splice(+el.dataset.i, 1);
+    trocas()[id] = { id, com: c, papel: "pede", meu: x, dele: null, estado: "esperando", em: Date.now() }; AMG.trocaId = id; salvar(); render();
+    if (!(await mandarTroca(c, { t: "trocaPede", id, px: x }))) { desfazerTroca(trocas()[id]); salvar(); render(); } },
+  async trocaResponder(el) { const tr = trocas()[AMG.trocaId], mo = mochilaDe(perfil()), x = mo[+el.dataset.i]; if (!tr || tr.estado !== "escolher" || !x) return;
+    mo.splice(+el.dataset.i, 1); tr.meu = x; tr.estado = "esperando"; tr.em = Date.now(); salvar(); render();
+    if (!(await mandarTroca(tr.com, { t: "trocaResp", id: tr.id, px: x }))) { desfazerTroca(tr); salvar(); render(); } },
+  async trocaAceitar() { const tr = trocas()[AMG.trocaId]; if (!tr || tr.estado !== "confirmar") return;
+    if (!(await mandarTroca(tr.com, { t: "trocaOk", id: tr.id }))) return;
+    guardarNaMochila(tr.dele); tr.estado = "feita"; salvarPlacar(); toast(`🔁 Troca feita! Você ganhou ${nomePeixeTroca(tr.dele)}`); if (typeof sfxVitoria === "function") sfxVitoria(); render(); },
+  trocaRecusar() { const tr = trocas()[AMG.trocaId]; if (!tr) return; desfazerTroca(tr); salvar(); falarComAmigo(tr.com, { t: "trocaNao", id: tr.id }); render(); },
+});
+const _amigoRecebeTroca = amigoRecebe;
+amigoRecebe = (conn, d) => {
+  _amigoRecebeTroca(conn, d); if (!d || !/^troca/.test(d.t || "")) return;
+  const de = limparCodigoAmigo(d.de), a = amigos().find(x => x.codigo === de), id = String(d.id || "").slice(0, 20); if (!a || !id) return;
+  const tr = trocas()[id], ver = () => { AMG.trocaCom = de; AMG.trocaId = id; ir("troca"); };
+  if (d.t === "trocaPede" && !tr) { const px = limparPeixeTroca(d.px); if (!px) return;
+    trocas()[id] = { id, com: de, papel: "responde", meu: null, dele: px, estado: "escolher", em: Date.now() }; salvar();
+    toast(`🔁 ${a.nome} quer trocar ${nomePeixeTroca(px)}!`, "Ver", ver); bip(880, .08); }
+  else if (d.t === "trocaResp" && tr && tr.papel === "pede" && tr.estado === "esperando") { const px = limparPeixeTroca(d.px); if (!px) return;
+    tr.dele = px; tr.estado = "confirmar"; tr.em = Date.now(); salvar(); toast(`🔁 ${a.nome} oferece ${nomePeixeTroca(px)} pelo seu peixe. Aceita?`, "Ver", ver); bip(880, .08); }
+  else if (d.t === "trocaOk" && tr && tr.papel === "responde" && tr.estado === "esperando") { guardarNaMochila(tr.dele); tr.estado = "feita"; salvarPlacar(); toast(`🔁 Troca feita com ${a.nome}! Você ganhou ${nomePeixeTroca(tr.dele)}`); }
+  else if (d.t === "trocaNao" && tr && tr.estado !== "feita") { desfazerTroca(tr); salvar(); toast(`🔁 ${a.nome} não quis trocar. Seu peixe voltou para a mochila.`); }
+  if (G.tela === "troca") render();
+};
+const _telaConversaTroca = TELAS.conversa;
+TELAS.conversa = () => { const h = _telaConversaTroca(), a = amigos().find(x => x.codigo === AMG.com); if (!a || typeof PEIXES === "undefined") return h;
+  const ab = trocaAberta(a.codigo).length;
+  return h.replace('<div class="cv-cab">', `<div class="chips" style="justify-content:center;margin:6px 0"><button class="lb-cont" data-a="abrirTroca" data-c="${esc(a.codigo)}">🔁 Trocar peixe${ab ? " (1 aberta)" : ""}</button></div><div class="cv-cab">`); };
