@@ -151,6 +151,7 @@ Botão "Praça" na tela inicial: lugar 3D para andar com o bonequinho (`abrirPra
   - **Carrinho** (`KART_LUGAR`, `modeloKart`, `passoKartFisica`): dirige por toda a Praça, Parque e Bosque (círculo: frente/ré e virar; no PC WASD). Corrida de 6 arcos em volta da Praça (`KART_ARCOS`, o próximo pisca): volta completa guarda o recorde em `G.kartRec` e dá `KART_PREMIO` (20) na 1ª do dia. Os amigos veem o carrinho (bit 8 de `e` na rede; as máscaras em `fonte/online.js` viraram `& 15`).
   - **Pet andando junto**: em `pracaModelo` o pet fica solto (`m.pet`) e `animarBonecoPraca` faz ele seguir atrás pulando (o seu e o dos amigos).
   - Teste: `ferramentas/teste/teste-bosque.js`.
+- **Botão "🎣 Pescaria" na tela inicial** (pedido do Andre): `acoes.pescaria` abre a Praça já na ponta do píer do mar (`PESCA_MAR`); o número no botão (`avisosPescaLobby`) conta chefes e eventos da pescaria acontecendo agora. Teste: `ferramentas/teste/teste-botao-pescaria.js`.
 - Teste: `ferramentas/teste/teste-praca.js`, `ferramentas/teste/teste-historia.js`, `ferramentas/teste/teste-missao.js`, `ferramentas/teste/teste-saga.js`, `ferramentas/teste/teste-parque.js` e `ferramentas/teste/teste-praca-mais.js`.
 
 ## Mini jogos: Futebol e Basquete (ideia do Andre)

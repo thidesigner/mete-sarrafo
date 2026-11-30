@@ -479,3 +479,8 @@ Skin que **não aparece na loja** e não pode ser comprada: só se ganha com um 
   - um oferece, o outro escolhe o que dar e o primeiro confirma;
   - se alguém recusar, o peixe volta para a mochila.
 
+## Botão Pescaria (pedido do Andre, 30/11)
+
+- Botão "🎣 Pescaria" na tela inicial: leva direto para a ponta do píer do mar, pronto para pescar.
+- O número vermelho no botão mostra quantos chefes e eventos da pescaria estão acontecendo agora.
+
