@@ -1,0 +1,20 @@
+// Testa o worker.js com um banco D1 de mentira (node:sqlite). Uso: node ferramentas/ranking-online/teste-worker.mjs
+import { DatabaseSync } from "node:sqlite"; import { tratar } from "./worker.js";
+const db = new DatabaseSync(":memory:");
+db.exec("CREATE TABLE rank (k TEXT PRIMARY KEY, n TEXT NOT NULL, g INTEGER NOT NULL DEFAULT 0, t INTEGER NOT NULL DEFAULT 0, v INTEGER NOT NULL DEFAULT 0, b INTEGER NOT NULL DEFAULT 0, m INTEGER NOT NULL DEFAULT 0, em INTEGER NOT NULL DEFAULT 0)");
+const DB = { prepare(sql) { const st = db.prepare(sql); let a = []; const o = { bind(...x) { a = x; return o; }, first: async () => st.get(...a), all: async () => ({ results: st.all(...a) }), run: async () => st.run(...a) }; return o; } };
+const env = { DB }, B = "https://ranking.exemplo.workers.dev";
+const put = (k, c) => tratar(new Request(`${B}/rank/${k}.json`, { method: "PUT", body: JSON.stringify(c) }), env).then(async r => [r.status, await r.json()]);
+const get = () => tratar(new Request(`${B}/rank.json`), env).then(r => r.json());
+const r = {};
+r.novo = await put("andre", { n: "Andre", g: 100, t: 600, v: 5, b: 1, m: 300, em: 1 });
+r.desce = await put("andre", { n: "Andre", g: 50, t: 10, v: 2, b: 0, m: 10, em: 2 });
+r.pulo = await put("andre", { n: "Andre", g: 100, t: 600, v: 99999, b: 1, m: 10, em: 3 });
+r.semNome = await put("x", { g: 1, t: 1, v: 1, b: 1, m: 1 });
+r.chaveRuim = (await tratar(new Request(`${B}/rank/../a.json`, { method: "PUT", body: "{}" }), env)).status;
+r.textoNoNumero = await put("bia", { n: "Bia", g: "1", t: 1, v: 1, b: 1, m: 1 });
+r.preflight = (await tratar(new Request(`${B}/rank/a.json`, { method: "OPTIONS" }), env)).status;
+r.lista = await get();
+console.log(JSON.stringify(r, null, 1));
+const ok = r.novo[0] === 200 && r.desce[1].v === 5 && r.desce[1].g === 100 && r.pulo[1].v === 505 && r.semNome[0] === 400 && r.chaveRuim === 404 && r.textoNoNumero[0] === 400 && r.preflight === 204 && r.lista.andre.v === 505;
+console.log(ok ? "TUDO CERTO" : "FALHOU"); process.exit(ok ? 0 : 1);

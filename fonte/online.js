@@ -1498,7 +1498,7 @@ if (G.tela === "espSala" && !espOnline.peer) { G.tela = "esportes"; salvar(); }
 const RANK_ONLINE = "";
 const RK = { ultimo: {}, rodando: false };
 const rankChave = n => nomeLimpo(n).toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9_-]/g, "_").slice(0, 24);
-function rankOnlineLigado() { return /^https:\/\/[a-z0-9-]+(-default-rtdb)?\.([a-z0-9-]+\.)?firebase(io\.com|database\.app)\/?$/.test(RANK_ONLINE); }
+function rankOnlineLigado() { return /^https:\/\/[a-z0-9-]+(-default-rtdb)?\.([a-z0-9-]+\.)?firebase(io\.com|database\.app)\/?$/.test(RANK_ONLINE) || /^https:\/\/[a-z0-9-]+\.[a-z0-9-]+\.workers\.dev\/?$/.test(RANK_ONLINE); }   // Firebase ou o Worker do Cloudflare (ferramentas/ranking-online/worker.js)
 async function rankOnlineSincronizar() {
   if (!rankOnlineLigado() || RK.rodando || (typeof navigator !== "undefined" && navigator.onLine === false)) return;
   RK.rodando = true; const base = RANK_ONLINE.replace(/\/$/, "");
