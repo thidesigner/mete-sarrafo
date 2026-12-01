@@ -2,7 +2,7 @@
 <html lang="pt-BR">
 <head>
 <meta charset="utf-8">
-<meta name="versao-site" content="134e511b90">
+<meta name="versao-site" content="1ad7445749">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#0f3057">
 <style>:root{padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}body{margin:0;-webkit-text-size-adjust:100%}img{max-width:100%}[hidden]{display:none!important}.faixa-teste{position:fixed;top:0;left:50%;transform:translateX(-50%);z-index:50;background:#ff4d6d;color:#fff;font:800 12px/1 system-ui,sans-serif;letter-spacing:.08em;padding:4px 10px;border-radius:0 0 8px 8px;pointer-events:none}</style>
@@ -11600,6 +11600,99 @@ function passoPesca8(dt, t) {
     .pr-rumo{position:absolute;left:50%;top:118px;transform:translateX(-50%);padding:3px 12px;border-radius:999px;background:rgba(11,27,51,.55);color:#dfe9ff;font-size:13px;pointer-events:none;z-index:5;white-space:nowrap}
     .pr-rumo b{color:#ffd23f}body.modo-praca .pr-rumo,body.modo-praca .pr-anuncio{display:none}</style>`); }; }
 { const _fp = fecharPraca; fecharPraca = function (irLobby) { PRACA.elev = null; return _fp(irLobby); }; }
+/* ===================== Varas caprichadas, barra de itens e missões com Guie-me (pedido do Andre) =====================
+   VARA_VISUAL: cada vara ganha cor e enfeites no 3D (espinhos, cristais, raios, chamas, folhas, anéis, estrelas, lanterna, tentáculos, tridente) por cima de modeloVara;
+   na Pescaria a vara fica sempre na mão (passoVaraMao). 3 varas novas (sombria, cometa, tempestade). Barra de itens no lado direito (#pr-itens: Varas, Mochila,
+   Livro, Missões). Missões (missoesPescaHTML) com "🧭 Guie-me": PRACA.guia = {x, z, txt}; seta em cima da cabeça e distância em #pr-guia; chegando perto, acaba. */
+VARAS.push(
+  { k: "sombria", ic: "🖤", nome: "Vara Espinho-Sombrio", preco: 12000, nivel: 9, sorte: .8, controle: .44, forca: 2.1, vel: 1.55, esp: 1.6, dica: "espinhos escuros com cristais que brilham · Poder: 20% de chance de 2 peixes" },
+  { k: "cometa", ic: "☄️", nome: "Vara Cometa", preco: 9000, nivel: 7, sorte: .7, controle: .42, forca: 1.9, vel: 1.7, esp: 1.5, dica: "deixa um rastro de estrelas · Poder: peixes 20% maiores" },
+  { k: "tempestade", ic: "🌩️", nome: "Vara Tempestade Eterna", preco: 15000, nivel: 11, sorte: .9, controle: .46, forca: 2.2, vel: 1.6, esp: 1.8, dica: "raios em volta da vara · Poder: +50% de XP e às vezes congela o peixe" });
+Object.assign(VARA_PODER, { sombria: { duplo: .2, txt: "20% de chance de 2 peixes" }, cometa: { tamMult: 1.2, txt: "peixes 20% maiores" }, tempestade: { xp: 1.5, congela: true, txt: "+50% de XP" } });
+const VARA_VISUAL = {
+  bambu: { cor: "#8ac05a", enf: "anel", c2: "#5a8a3a" }, fibra: { cor: "#3d6fb8" }, ouro: { cor: "#ffd23f", brilho: "#a87a10", enf: "estrelas", c2: "#fff3b0" },
+  abismo: { cor: "#1a2a5a", brilho: "#0a3a8a", enf: "anel", c2: "#3dd9ff" }, abissal: { cor: "#120a2a", brilho: "#3a1a6a", enf: "espinhos", c2: "#c26dff" },
+  anciao: { cor: "#6a4a2a", enf: "folhas", c2: "#5a8a3a" }, arcoiris: { cor: "#ff6ad5", brilho: "#8a3cff", enf: "estrelas", c2: "#ffffff" }, arraia: { cor: "#5a7aa8", enf: "anel", c2: "#c8d8ff" },
+  bengala: { cor: "#ffffff", enf: "anel", c2: "#e63946" }, coral: { cor: "#ff8a9a", enf: "cristais", c2: "#ffb3c0" }, cristal: { cor: "#bfe8ff", brilho: "#3a7aa0", enf: "cristais", c2: "#9fe0ff" },
+  dentejacare: { cor: "#4a5a2a", enf: "espinhos", c2: "#f4f0e0" }, glacial: { cor: "#d8f0ff", brilho: "#3a7aa0", enf: "cristais", c2: "#ffffff" }, lanterna: { cor: "#3a2a1a", enf: "lanterna", c2: "#ffd23f" },
+  lunar: { cor: "#c8d0e0", brilho: "#3a4a8a", enf: "estrelas", c2: "#fff3b0" }, magma: { cor: "#3a1a0a", brilho: "#8a2a0a", enf: "chamas", c2: "#ff6a1a" }, martelo: { cor: "#6a6a74", enf: "anel", c2: "#3a3a44" },
+  selva: { cor: "#3f7a2a", enf: "folhas", c2: "#7dd36a" }, tentaculo: { cor: "#8a3a8a", enf: "tentaculos", c2: "#c26dff" }, tita: { cor: "#7a7a6a", enf: "espinhos", c2: "#c8c8b8" },
+  trovao: { cor: "#2a2a5a", brilho: "#3a3a9a", enf: "raios", c2: "#ffd23f" }, vovo: { cor: "#8a5a2b", enf: "anel", c2: "#ffd23f" }, tridente: { cor: "#ffd23f", brilho: "#a87a10", enf: "tridente", c2: "#ffd23f" },
+  reiondas: { cor: "#ffd23f", brilho: "#a87a10", enf: "tridente", c2: "#ffd23f" }, sombria: { cor: "#141018", brilho: "#1a1030", enf: "espinhos", c2: "#e8f4ff", luz: "#bfe0ff" },
+  cometa: { cor: "#2a2a6a", brilho: "#3a3aa0", enf: "estrelas", c2: "#ffd23f", luz: "#ffd23f" }, tempestade: { cor: "#1a1a3a", brilho: "#2a2a7a", enf: "raios", c2: "#9fe8ff", luz: "#9fe8ff" } };
+function enfeitarVara(g, k) {
+  const v = VARA_VISUAL[k]; g.userData.k = k; if (!v) return g; const haste = g.children[1];
+  if (haste && haste.material) haste.material = new THREE.MeshLambertMaterial({ color: v.cor, emissive: v.brilho || "#000000", emissiveIntensity: v.brilho ? .6 : 0 });
+  const mat = (c, em) => new THREE.MeshLambertMaterial({ color: c, emissive: em ? c : "#000000", emissiveIntensity: em ? .8 : 0 }), add = (geo, m, x, y, z) => { const o = new THREE.Mesh(geo, m); o.position.set(x, y, z); g.add(o); return o; };
+  const ao = []; g.userData.anim = ao;
+  if (v.enf === "espinhos") for (let i = 0; i < 9; i++) { const y = .45 + i * .16, a = i * 2.1, e = add(new THREE.ConeGeometry(.025, .2, 5), mat(i % 2 ? v.c2 : v.cor, i % 2), Math.cos(a) * .05, y, Math.sin(a) * .05); e.rotation.z = -Math.cos(a) * 1.1; e.rotation.x = Math.sin(a) * 1.1; }
+  if (v.enf === "cristais") for (let i = 0; i < 5; i++) { const c = add(new THREE.OctahedronGeometry(.045), mat(v.c2, true), Math.cos(i * 2) * .04, .5 + i * .3, Math.sin(i * 2) * .04); c.scale.y = 1.8; ao.push({ o: c, t: "gira" }); }
+  if (v.enf === "anel") for (let i = 0; i < 5; i++) { const r = add(new THREE.TorusGeometry(.03 - i * .003, .008, 5, 10), mat(v.c2, false), 0, .45 + i * .32, 0); r.rotation.x = Math.PI / 2; }
+  if (v.enf === "folhas") for (let i = 0; i < 6; i++) { const f = add(new THREE.PlaneGeometry(.09, .05), new THREE.MeshLambertMaterial({ color: v.c2, side: THREE.DoubleSide }), Math.cos(i * 2.4) * .05, .5 + i * .22, Math.sin(i * 2.4) * .05); f.rotation.set(i, i * 2, .5); }
+  if (v.enf === "estrelas") for (let i = 0; i < 5; i++) { const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: brilhoTextura(v.c2), transparent: true, depthWrite: false, blending: THREE.AdditiveBlending })); s.scale.setScalar(.12); s.position.set(0, .6 + i * .3, 0); g.add(s); ao.push({ o: s, t: "pisca", f: i }); }
+  if (v.enf === "chamas") for (let i = 0; i < 4; i++) { const c = add(new THREE.ConeGeometry(.03, .1, 6), mat(i % 2 ? "#ffd23f" : v.c2, true), Math.cos(i * 1.6) * .04, 1.7 + i * .05, Math.sin(i * 1.6) * .04); ao.push({ o: c, t: "chama", f: i }); }
+  if (v.enf === "raios") for (let i = 0; i < 4; i++) { const r = add(new THREE.BoxGeometry(.012, .22, .012), mat(v.c2, true), Math.cos(i * 1.6) * .07, .6 + i * .35, Math.sin(i * 1.6) * .07); r.rotation.z = (i % 2 ? .6 : -.6); ao.push({ o: r, t: "raio", f: i }); }
+  if (v.enf === "lanterna") { const l = add(new THREE.BoxGeometry(.08, .1, .08), mat(v.c2, true), 0, 1.9, .05); const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: brilhoTextura("rgba(255,210,63,1)"), transparent: true, depthWrite: false, blending: THREE.AdditiveBlending })); s.scale.setScalar(.5); s.position.set(0, 1.9, .05); g.add(s); ao.push({ o: s, t: "pisca", f: 0 }); }
+  if (v.enf === "tentaculos") for (let i = 0; i < 3; i++) { const c = new THREE.CatmullRomCurve3([0, 1, 2, 3].map(j => new THREE.Vector3(Math.cos(i * 2.1) * .03 * j, .5 + i * .35 + j * .05, Math.sin(i * 2.1) * .03 * j))); add(new THREE.TubeGeometry(c, 8, .012, 5), mat(v.c2, false), 0, 0, 0); }
+  if (v.enf === "tridente") { for (const dx of [-.06, 0, .06]) add(new THREE.ConeGeometry(.015, .14, 5), mat(v.c2, true), dx, 2.02 + (dx ? 0 : .03), 0); add(new THREE.BoxGeometry(.14, .02, .02), mat(v.c2, true), 0, 1.94, 0); }
+  if (v.luz) { const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: brilhoTextura(v.luz), transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, opacity: .8 })); s.scale.set(.5, 2.2, 1); s.position.y = 1.1; g.add(s); ao.push({ o: s, t: "pisca", f: 2 }); }
+  return g;
+}
+{ const _mv = modeloVara; modeloVara = function () { const g = _mv.apply(this, arguments); try { enfeitarVara(g, invPesca(perfil()).vara); } catch (e) { console.error(e); } return g; }; }
+function passoVaraMao(t) {
+  const eu = PRACA.eu; if (!eu || !eu.m || !eu.m.corpo) return; const k = invPesca(perfil()).vara;
+  if (eu.m.vara && eu.m.vara.userData.k !== k && eu.m.vara.parent) { eu.m.vara.parent.remove(eu.m.vara); eu.m.vara = null; }
+  const naMao = PRACA.modo === "pesca" && !PRACA.barco && !PRACA.nado && !PRACA.skate && !PRACA.sub && !PRACA.balao && !PRACA.trofeu;
+  if ((naMao || PRACA.pesca) && (!eu.m.vara || eu.m.vara.parent !== eu.m.corpo)) { eu.m.vara = modeloVara(); eu.m.corpo.add(eu.m.vara); }
+  if (eu.m.vara) { if (naMao && !PRACA.pesca) eu.m.vara.visible = true;
+    for (const a of eu.m.vara.userData.anim || []) { if (a.t === "gira") a.o.rotation.y = t * 2; if (a.t === "pisca") a.o.material.opacity = .5 + .5 * Math.sin(t * 4 + a.f); if (a.t === "chama") a.o.scale.y = 1 + .4 * Math.sin(t * 12 + a.f); if (a.t === "raio") a.o.visible = Math.sin(t * 9 + a.f * 2) > -.2; } }
+}
+/* ---------- missões com Guie-me ---------- */
+function missoesPesca() {
+  const nome = perfil(), nv = nivelPesca(nome), l = [];
+  l.push({ ic: "🧓", t: "Pedidos do Vovô Pescador", d: pedidosDoDia().map(p => p.p.nome).join(", "), x: VOVO.x, z: VOVO.z });
+  for (const [k, il] of Object.entries(ILHAS)) { if (nv < (il.nivel || 1) || !ILHA_CFG[k] || !NPC_ILHA[k]) continue; const pd = pedidoIlha(k), p = posIlha(k, ILHA_CFG[k].npc), feito = ilhaDia("npcIlha", nome).includes(k);
+    l.push({ ic: il.ic, t: `${NPC_ILHA[k].nome}: pegue um ${pd.p.nome}`, d: feito ? "✅ Feito hoje" : `🪙 ${pd.moedas} · ⭐ ${pd.xp} XP`, x: p.x, z: p.z, feito }); }
+  mapasDe(nome).forEach((m, i) => { const p = posMapa(m); l.push({ ic: "🗺️", t: "Mapa do tesouro", d: MAPA_LUGARES[m].dica, x: p.x, z: p.z }); });
+  const an = anunciadoAgora(); if (an && !anunPego(an.id)) l.unshift({ ic: an.px.ic, t: `Pegue o ${an.px.nome}!`, d: `Perto da ${an.perto.nome} · ${an.resta} min`, x: an.x, z: an.z, especial: true });
+  const pc = posPorto(PORTO_NOVO.placa); l.push({ ic: "🏆", t: "Competição do dia", d: "Pesque o maior peixe do dia", x: pc.x, z: pc.z + 1.2 });
+  if (nv >= CEU.nivel) { const b = posPorto(PORTO_NOVO.balao); l.push({ ic: "🎈", t: "Ilha no Céu", d: "Suba de balão e pesque nas nuvens", x: b.x, z: b.z + 2 }); }
+  if (nv >= ILHAS.selva.nivel) l.push({ ic: "💠", t: "Santuário das Relíquias", d: "Desça no elevador do templo da Selva", x: ELEV.x, z: ELEV.z });
+  return l;
+}
+function missoesPescaHTML() {
+  const l = missoesPesca(); PRACA.missLista = l;
+  return `<div class="mi-caixa"><p class="lb-sub">📜 Escolha uma missão e toque em <b>🧭 Guie-me</b>: uma seta em cima de você mostra o caminho.</p>${PRACA.guia ? `<p class="pp-mini">🧭 Indo para: <b>${esc(PRACA.guia.txt)}</b> <button class="lb-pill" data-a="pararGuia">Parar</button></p>` : ""}
+    ${l.map((m, i) => `<div class="pp-item" style="${m.especial ? "outline:2px solid #ffd23f;border-radius:10px" : ""}"><span class="aq-ic">${m.ic}</span><div><b>${esc(m.t)}</b><small>${esc(m.d || "")}</small></div><button class="lb-comprar" data-a="guiar" data-i="${i}" ${m.feito ? "disabled" : ""}>🧭 Guie-me</button></div>`).join("")}</div>`;
+}
+Object.assign(acoes, {
+  guiar(el) { const m = (PRACA.missLista || [])[+el.dataset.i]; if (!m) return; PRACA.guia = { x: m.x, z: m.z, txt: m.t }; fecharPainelPraca(); toast(`🧭 Siga a seta até: ${m.t}`); },
+  pararGuia() { PRACA.guia = null; },
+  hotItem(el) { const k = el.dataset.k; if (k === "varas" || k === "vender") { PRACA.pescaAba = k; abrirPainelPraca(k === "varas" ? "🎣 Varas" : "🎒 Mochila", lojaPescaHTML); } else if (k === "livro") abrirPainelPraca("📖 Livro dos peixes", aquarioHTML); else if (k === "missoes") abrirPainelPraca("📜 Missões", missoesPescaHTML); },
+});
+function passoGuia(t) {
+  const G2 = PRACA.guia, eu = PRACA.eu, el = $("pr-guia"), B = PRACA.bosque; if (!B) return;
+  if (!B.seta) { const g = new THREE.Group(), m = new THREE.MeshBasicMaterial({ color: "#ffd23f", depthTest: false, transparent: true }); const sh = new THREE.Shape(); sh.moveTo(0, .9); sh.lineTo(.55, .2); sh.lineTo(.2, .2); sh.lineTo(.2, -.7); sh.lineTo(-.2, -.7); sh.lineTo(-.2, .2); sh.lineTo(-.55, .2); sh.closePath();
+    m.side = THREE.DoubleSide; const c = new THREE.Mesh(new THREE.ShapeGeometry(sh), m); c.rotation.x = -Math.PI / 2 + .8; c.scale.setScalar(1.3); g.add(c); const borda = new THREE.Mesh(new THREE.ShapeGeometry(sh), new THREE.MeshBasicMaterial({ color: "#0b1b33", depthTest: false, transparent: true, side: THREE.DoubleSide })); borda.rotation.x = -Math.PI / 2 + .8; borda.scale.setScalar(1.3 * 1.18); borda.position.y = -.01; g.add(borda); g.renderOrder = 30; borda.renderOrder = 30; c.renderOrder = 31; PRACA.cena.add(g); B.seta = g; }
+  if (!G2 || PRACA.hist || noSant() && G2.y == null) { B.seta.visible = false; if (el) el.hidden = true; return; }
+  const dx = G2.x - eu.x, dz = G2.z - eu.z, d = Math.hypot(dx, dz);
+  if (d < 3) { PRACA.guia = null; toast(`🧭 Você chegou: ${G2.txt}!`); if (typeof bip === "function") bip(880, .12); B.seta.visible = false; if (el) el.hidden = true; return; }
+  B.seta.visible = true; B.seta.position.set(eu.x, eu.y + 3 + Math.sin(t * 3) * .12, eu.z); B.seta.rotation.y = Math.atan2(-dx, -dz);
+  if (el) { el.hidden = !!PRACA.painel; const h = `🧭 ${esc(G2.txt)} · <b>${Math.round(d)} m</b> <button type="button" data-a="pararGuia" aria-label="Parar de guiar">✕</button>`; if (el.innerHTML !== h) el.innerHTML = h; }
+}
+function passoItens() { const el = $("pr-itens"); if (el) el.hidden = PRACA.modo !== "pesca" || !!PRACA.hist || !!PRACA.pesca || !!PRACA.balao || !!PRACA.elev || !!PRACA.painel; }
+{ const _pp2 = passoPesca2; passoPesca2 = function (dt, t) { _pp2(dt, t); try { passoVaraMao(t); passoGuia(t); passoItens(); } catch (e) { console.error(e); } }; }
+{ const _ap = abrirPraca; abrirPraca = function () { _ap.apply(this, arguments); const box = $("praca"); if (!box || $("pr-itens")) return; PRACA.guia = null;
+  box.insertAdjacentHTML("beforeend", `<div class="pr-itens" id="pr-itens" hidden>${[["varas", "🎣", "Varas"], ["vender", "🎒", "Mochila"], ["livro", "📖", "Livro"], ["missoes", "📜", "Missões"]].map(([k, ic, t]) => `<button type="button" data-a="hotItem" data-k="${k}" aria-label="${t}"><span>${ic}</span><small>${t}</small></button>`).join("")}</div>
+    <div class="pr-guia" id="pr-guia" hidden></div><style>
+    .pr-itens{position:absolute;right:8px;top:250px;display:flex;flex-direction:column;gap:8px;z-index:6}
+    .pr-itens button{width:54px;height:54px;border-radius:14px;border:2px solid rgba(255,255,255,.35);background:rgba(11,27,51,.72);color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:0;cursor:pointer}
+    .pr-itens span{font-size:22px;line-height:1}.pr-itens small{font-size:10px;margin-top:2px}
+    .pr-guia{position:absolute;left:50%;top:172px;transform:translateX(-50%);padding:4px 6px 4px 12px;border-radius:999px;background:rgba(255,210,63,.95);color:#0b1b33;font-size:14px;z-index:6;white-space:nowrap}
+    .pr-guia button{margin-left:6px;border:0;border-radius:50%;width:24px;height:24px;background:#0b1b33;color:#fff;cursor:pointer}</style>`);
+  $("pr-itens").addEventListener("click", e => { const b = e.target.closest("[data-k]"); if (b) acoes.hotItem(b); });
+  $("pr-guia").addEventListener("click", e => { if (e.target.closest("[data-a=pararGuia]")) { PRACA.guia = null; } }); }; }
+{ const _fp = fecharPraca; fecharPraca = function (irLobby) { PRACA.guia = null; return _fp(irLobby); }; }
 </script>
 
 <script>

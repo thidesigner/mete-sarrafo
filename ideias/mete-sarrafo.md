@@ -583,3 +583,13 @@ Skin que **não aparece na loja** e não pode ser comprada: só se ganha com um 
   - lista de quem está aqui, com nível, moedas e quanto do livro já pegou;
   - bússola no alto, com a velocidade do barco;
   - luz em volta de quem tem vara especial.
+
+## Varas caprichadas, barra de itens e missões (pedido do Andre)
+
+- **Cada vara tem o seu visual:** a de magma tem chamas, a de cristal tem cristais girando, a do trovão tem raios, a do tentáculo tem tentáculos, e assim por diante. Na Pescaria, a vara fica sempre na mão.
+- **3 varas novas e poderosas:**
+  - 🖤 **Espinho-Sombrio** (12000 moedas, nível 9): 20% de chance de vir 2 peixes.
+  - ☄️ **Cometa** (9000 moedas, nível 7): peixes 20% maiores.
+  - 🌩️ **Tempestade Eterna** (15000 moedas, nível 11): +50% de XP.
+- **Barra de itens** no lado direito da tela: 🎣 Varas, 🎒 Mochila, 📖 Livro e 📜 Missões.
+- **Missões com "🧭 Guie-me":** a lista mostra os pedidos do Vovô e dos moradores, os mapas do tesouro, o peixe anunciado e outros. Tocando em Guie-me aparece uma seta amarela em cima do bonequinho, mostrando o caminho e quantos metros faltam.
