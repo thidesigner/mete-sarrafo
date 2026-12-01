@@ -11294,6 +11294,61 @@ depoisDaCamera = function () {
   }
   return _depoisDaCameraTrofeu.apply(this, arguments);
 };
+/* ===================== Mais peixes nos eventos (pedido do Andre: "tem muito pouco") =====================
+   +2 em cada evento com hora marcada e no clima (torneio, meteoro, chuva de peixes, noite dos chefes, mutações, tempestade, Rei das Ondas, aurora, neblina, estrelas)
+   e +3 em cada tema do evento de pesca do ADM. Mesma regra: só vêm enquanto o evento acontece. */
+{ const P = (k, ic, nome, r, evento, tam, z) => ({ k, ic, nome, z: z || "todos", r, p: [0, 12, 8, 5, 2.5, 1, .4][r], m: [0, 10, 40, 100, 240, 500, 900][r], tam, f: [1, 1.2, 1.8, 2.3, 2.9, 3.3, 3.6][r], evento });
+  PEIXES.push(
+    P("peixemedalha", "🥇", "Peixe-medalha", 3, "torneio", [20, 50]), P("atumcampeao", "🏆", "Atum-campeão", 5, "torneio", [150, 320]),
+    P("peixecratera", "☄️", "Peixe-cratera", 3, "meteoro", [25, 60]), P("lulaestelar", "🦑", "Lula-estelar", 5, "meteoro", [100, 260]),
+    P("peixegota", "💧", "Peixe-gota", 2, "chuvapeixes", [10, 30]), P("peixearcochuva", "🌈", "Peixe-arco-da-chuva", 4, "chuvapeixes", [30, 80]),
+    P("peixecapa", "🦸", "Peixe-de-capa", 3, "noitechefes", [30, 70]), P("imperadordomar", "👑", "Imperador-do-mar", 5, "noitechefes", [200, 450]),
+    P("peixetresolhos", "👀", "Peixe-de-três-olhos", 3, "mutacao", [20, 55]), P("peixegosma", "🟢", "Peixe-gosma", 4, "mutacao", [30, 90]),
+    P("peixetrovoada", "⛈️", "Peixe-trovoada", 3, "tempestade", [30, 70]), P("tubaraofuracao", "🌪️", "Tubarão-furacão", 5, "tempestade", [250, 500]),
+    P("peixeespuma", "🫧", "Peixe-espuma", 3, "monstro", [20, 60], "mar"), P("serpenteondas", "🐍", "Serpente-das-ondas", 5, "monstro", [300, 700], "mar"),
+    P("peixeboreal", "🌌", "Peixe-boreal", 3, "aurora", [25, 65]), P("baleiaaurora", "🐋", "Baleia-aurora", 5, "aurora", [900, 1600]),
+    P("peixesussurro", "🌫️", "Peixe-sussurro", 2, "neblina", [15, 45]), P("lanternanevoa", "🏮", "Lanterna-da-névoa", 4, "neblina", [30, 80]),
+    P("peixeconstelacao", "✨", "Peixe-constelação", 3, "estrelas", [25, 70]), P("peixesupernova", "💥", "Peixe-supernova", 5, "estrelas", [60, 150]),
+    P("peixeplaneta", "🪐", "Peixe-planeta", 3, "adm:galaxia", [30, 70]), P("peixeovni", "🛸", "Peixe-OVNI", 4, "adm:galaxia", [40, 100]), P("peixeburaconegro", "🕳️", "Peixe-buraco-negro", 6, "adm:galaxia", [100, 250]),
+    P("peixepirulito", "🍭", "Peixe-pirulito", 3, "adm:doce", [20, 50]), P("peixesorvete", "🍦", "Peixe-sorvete", 4, "adm:doce", [30, 70]), P("reidosdoces", "🎂", "Rei-dos-doces", 6, "adm:doce", [150, 350]),
+    P("peixerubi", "💎", "Peixe-rubi", 3, "adm:tesouro", [20, 55]), P("peixecetro", "🔱", "Peixe-cetro", 4, "adm:tesouro", [50, 120]), P("dragaodourado", "🐉", "Dragão-dourado", 6, "adm:tesouro", [400, 900]),
+    P("peixeparafuso", "🔩", "Peixe-parafuso", 3, "adm:robos", [15, 45]), P("peixelaser", "🔦", "Peixe-laser", 4, "adm:robos", [40, 100]), P("megarobo", "🤖", "Mega-Robô-do-Mar", 6, "adm:robos", [500, 1000]));
+}
+Object.assign(PEIXE_TAM, Object.fromEntries(PEIXES.map(p => [p.k, [p.tam[0], p.tam[1], p.f]])));
+Object.assign(ARTE_PEIXE, {
+  peixemedalha: { L: 52, h: 30, cima: "#ffd23f", barriga: "#fff3b0", nad: "#e63946", rabo: "redondo", brilho: true, borda: "#a87a10", listras: ["#e63946"] },
+  atumcampeao: { L: 84, h: 28, cima: "#1a2a5a", barriga: "#ffd23f", nad: "#ffd23f", rabo: "garfo", coroa: true, brilho: true, linha: true },
+  peixecratera: { L: 58, h: 28, cima: "#5a5a64", barriga: "#a8a8b0", nad: "#ff8a3a", rabo: "redondo", rachas: true, pintas: "#3a3a44" },
+  lulaestelar: { L: 80, h: 22, cima: "#3a2a6a", barriga: "#c8b8ff", nad: "#ffd23f", rabo: "fita", galaxia: true, olhoBrilho: "#ffd23f", pintas: "#ffffff" },
+  peixegota: { L: 44, h: 28, cima: "#3d9bff", barriga: "#c8ecff", nad: "#9fd3ff", rabo: "redondo", transp: .8, brilho: true },
+  peixearcochuva: { L: 66, h: 26, cima: "#ff4d6d", barriga: "#3dd9ff", nad: "#ffd23f", rabo: "garfo", prisma: true, listras: ["#ff8a1f", "#37d99a", "#8a3cff"] },
+  peixecapa: { L: 62, h: 26, cima: "#2f80ed", barriga: "#ffffff", nad: "#e63946", rabo: "fita", listras: ["#e63946"], olhoBrilho: "#ffffff" },
+  imperadordomar: { L: 88, h: 32, cima: "#4a1a6a", barriga: "#ffd23f", nad: "#ffd23f", rabo: "cauda", coroa: true, dorsalGrande: true, brilho: true },
+  peixetresolhos: { L: 58, h: 28, cima: "#8a3cff", barriga: "#c8ff3a", nad: "#37d99a", rabo: "garfo", pintas: "#c8ff3a", olhoBrilho: "#ff4d6d", espinhos: true },
+  peixegosma: { L: 60, h: 30, cima: "#37d99a", barriga: "#c8ffb0", nad: "#1a8a4a", rabo: "redondo", transp: .75, pintas: "#1a8a4a" },
+  peixetrovoada: { L: 64, h: 24, cima: "#2a2a4a", barriga: "#8a8ab0", nad: "#ffd23f", rabo: "garfo", listras: ["#ffd23f"], dentes: true },
+  tubaraofuracao: { L: 88, h: 22, cima: "#5a6a8a", barriga: "#d8e0ea", nad: "#9fd3ff", rabo: "tubarao", dorsalGrande: true, guelras: true, dentes: true, linha: true },
+  peixeespuma: { L: 54, h: 28, cima: "#e8f8ff", barriga: "#ffffff", nad: "#9fe0ff", rabo: "fita", pintas: "#ffffff", transp: .85 },
+  peixeboreal: { L: 60, h: 24, cima: "#3dffd8", barriga: "#c8fff4", nad: "#9b5de5", rabo: "fita", brilho: true, listras: ["#9b5de5"] },
+  baleiaaurora: { L: 92, h: 34, cima: "#2a3a8a", barriga: "#3dffd8", nad: "#ff6ad5", rabo: "cauda", sulcos: true, galaxia: true, brilho: true },
+  peixesussurro: { L: 56, h: 20, cima: "#b8c0c8", barriga: "#e8ecf0", nad: "#d8dce0", rabo: "fita", transp: .5, olhoPequeno: true },
+  lanternanevoa: { L: 60, h: 28, cima: "#3a4a5a", barriga: "#8a9aaa", nad: "#5a6a7a", rabo: "redondo", lampada: true, olhoBrilho: "#fff3b0", dentes: true },
+  peixeconstelacao: { L: 62, h: 26, cima: "#0b1b4a", barriga: "#2a3a8a", nad: "#9fd3ff", rabo: "fita", pintas: "#ffffff", galaxia: true },
+  peixesupernova: { L: 70, h: 30, cima: "#ff8a1f", barriga: "#fff3b0", nad: "#ff4d6d", rabo: "garfo", brilho: true, espinhos: true, olhoBrilho: "#ffffff" },
+  peixeplaneta: { L: 50, h: 36, cima: "#c8963a", barriga: "#ffe0a0", nad: "#8a5a1a", rabo: "redondo", listras: ["#a87a3a", "#e8c080"] },
+  peixeovni: { L: 64, h: 22, cima: "#8a96a8", barriga: "#c8ff3a", nad: "#3dffd8", rabo: "garfo", olhoBrilho: "#c8ff3a", linha: true, brilho: true },
+  peixeburaconegro: { L: 76, h: 32, cima: "#0b0b14", barriga: "#3a1a5a", nad: "#9b5de5", rabo: "cauda", galaxia: true, olhoBrilho: "#ff6ad5", brilho: true },
+  peixepirulito: { L: 48, h: 32, cima: "#ff4d6d", barriga: "#ffffff", nad: "#ffd23f", rabo: "redondo", listras: ["#ffffff", "#ff4d6d", "#ffffff"] },
+  peixesorvete: { L: 56, h: 28, cima: "#ffb3d9", barriga: "#fff3e0", nad: "#c8966a", rabo: "redondo", pintas: "#ff4d6d", brilho: true },
+  reidosdoces: { L: 84, h: 32, cima: "#ff6ad5", barriga: "#fff3b0", nad: "#3dffd8", rabo: "cauda", coroa: true, pintas: "#ffffff", brilho: true },
+  peixerubi: { L: 54, h: 28, cima: "#c0001a", barriga: "#ff8aa0", nad: "#ff4d6d", rabo: "garfo", prisma: true, brilho: true },
+  peixecetro: { L: 72, h: 20, cima: "#ffd23f", barriga: "#fff3b0", nad: "#8a3cff", rabo: "garfo", chifre: true, brilho: true, borda: "#a87a10" },
+  peixeparafuso: { L: 56, h: 22, cima: "#a8b4c4", barriga: "#d8e0ea", nad: "#5a6474", rabo: "garfo", listras: ["#5a6474"], sulcos: true },
+  peixelaser: { L: 66, h: 22, cima: "#3a3a4a", barriga: "#8a8a9a", nad: "#ff4d6d", rabo: "garfo", olhoBrilho: "#ff4d6d", linha: true, lampada: true } });
+Object.assign(ARTE_OUTROS, {
+  serpenteondas: (c, t) => serpenteArte(c, t, ["#0b4a8a", "#3d9bff", "#c8ecff"], "#ffffff"),
+  dragaodourado: (c, t) => serpenteArte(c, t, ["#a87a10", "#ffd23f", "#fff3b0"], "#ff4d6d"),
+  megarobo: (c, t) => serpenteArte(c, t, ["#3a4454", "#8a96a8", "#c8d0dc"], "#ff4d6d") });
 </script>
 
 <script>

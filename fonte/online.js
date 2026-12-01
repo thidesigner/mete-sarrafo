@@ -1708,3 +1708,124 @@ if (typeof abrirPraca === "function") {
 // a voz também lê as frases que chegam dos amigos
 const _recebeMsgsVoz = recebeMsgs;
 recebeMsgs = function (de, d) { _recebeMsgsVoz(de, d); try { if (!ehAmigo(de) || !Array.isArray(d.itens)) return; const ult = d.itens.slice(0, 10).filter(m => m && Number.isInteger(m.f) && FRASES[m.f]).pop(); if (ult) falarAlto(FRASES[ult.f]); } catch {} };
+
+/* ===================== Praça de Trocas (pedido do Andre): vender e doar para quem está na Praça =====================
+   Barraca na Praça (FEIRA) e outra na Ilha do Porto (FEIRA_PORTO). Só com quem está ali agora (rede da Praça; o dono repassa as mensagens t: "feira").
+   Vender: o peixe da mochila ganha um fid e fica à venda (G.feira[nome] = [{fid, preco}], até 6); as ofertas vão junto da info (info.of, limpa em prInfoLimpa).
+   Comprar: quem compra já paga e espera (G.feiraPend; volta o dinheiro se o vendedor disser não ou em 25 s); quem vende confere se ainda tem o peixe, recebe e manda o peixe.
+   Doar: peixe da mochila ou moedas (10 a 500, até 1000 por dia, G.feiraDoou). Tudo só com moedas do jogo; o peixe que chega passa por limparPeixeTroca. */
+const FEIRA = { x: 12.2, z: -12.4 }, FEIRA_MAX = 6, DOAR_DIA = 1000;
+const FEIRA_PORTO = typeof ILHAS !== "undefined" && ILHAS.porto ? { x: ILHAS.porto.x - 9.5, z: ILHAS.porto.z + 15.5 } : null;
+const FE = { aba: "vender", para: null, pend: {} };
+function feiraDe(nome) { G.feira = G.feira || {}; return G.feira[nome] = Array.isArray(G.feira[nome]) ? G.feira[nome] : []; }
+function minhasOfertas() {
+  if (typeof mochilaDe !== "function") return []; const nome = perfil(), mo = mochilaDe(nome), l = feiraDe(nome);
+  const vivas = l.filter(o => mo.some(x => x.fid === o.fid)); if (vivas.length !== l.length) G.feira[nome] = vivas;
+  return vivas.slice(0, FEIRA_MAX).map(o => { const x = mo.find(q => q.fid === o.fid); return { fid: o.fid, k: x.k, tam: x.tam, esp: x.esp || null, preco: o.preco }; });
+}
+const _prInfoLimpaFeira = prInfoLimpa;
+prInfoLimpa = function (d) {
+  const r = _prInfoLimpaFeira(d); if (!r || !d || !Array.isArray(d.of)) return r;
+  r.of = d.of.slice(0, FEIRA_MAX).map(o => { const p = o && limparPeixeTroca(o); const preco = Math.round(+(o && o.preco)); return p && typeof o.fid === "string" && o.fid.length <= 16 && preco >= 1 && preco <= 100000 ? { fid: o.fid, k: p.k, tam: p.tam, esp: p.esp, preco } : null; }).filter(Boolean);
+  return r;
+};
+if (PRACA.rede) { const _info = PRACA.rede.info; PRACA.rede.info = i => _info({ ...(i || PR.info || {}), of: minhasOfertas() }); }
+{ const _con = PRACA.conectar; PRACA.conectar = info => _con({ ...(info || {}), of: minhasOfertas() }); }
+const avisarOfertas = () => { if (PRACA.on && PRACA.rede && PR.info) PRACA.rede.info(PR.info); };
+function feiraEnviar(para, msg) {
+  if (PR.dono) { const c = PR.conns.get(para); if (!c) return false; enviar(c.conn, { t: "feira", ...msg, de: "h" }); return true; }
+  if (!PR.hostConn) return false; enviar(PR.hostConn, { t: "feira", ...msg, para }); return true;
+}
+const nomeNaPraca = id => { const o = PRACA.outros.get(String(id)); return o && o.info ? o.info.nome : "Alguém"; };
+function feiraRecebe(d) {
+  const de = String(d.de || ""), nome = perfil(), quem = nomeNaPraca(de);
+  if (d.acao === "compra") {
+    const mo = mochilaDe(nome), of = feiraDe(nome).find(o => o.fid === d.fid), i = mo.findIndex(x => x.fid === d.fid);
+    if (!of || i < 0 || Math.round(+d.preco) !== of.preco) { feiraEnviar(de, { acao: "nao", cid: d.cid }); return; }
+    const x = mo.splice(i, 1)[0]; G.feira[nome] = feiraDe(nome).filter(o => o.fid !== d.fid); G.banco[nome] = Math.round(((G.banco[nome] || 0) + of.preco) * 10) / 10; salvarPlacar(); avisarOfertas();
+    feiraEnviar(de, { acao: "ok", cid: d.cid, peixe: { k: x.k, tam: x.tam, esp: x.esp || null } });
+    toast(`🔁 ${quem} comprou ${nomePeixeTroca(x)} por 🪙 ${of.preco}!`); if (typeof sfxVitoria === "function") sfxVitoria(); atualizarFeira();
+  } else if (d.acao === "ok" || d.acao === "nao") {
+    const p = FE.pend[d.cid]; delete FE.pend[d.cid];
+    if (d.acao === "nao") { if (p && !p.devolvido) { G.banco[p.nome] = Math.round(((G.banco[p.nome] || 0) + p.preco) * 10) / 10; salvarPlacar(); } toast("🔁 Esse peixe não está mais à venda. Suas moedas voltaram."); }
+    else { const x = limparPeixeTroca(d.peixe); if (!x) return; if (p && p.devolvido) G.banco[p.nome] = Math.max(0, Math.round(((G.banco[p.nome] || 0) - p.preco) * 10) / 10); guardarNaMochila(x); salvarPlacar(); toast(`🔁 Você comprou ${nomePeixeTroca(x)} de ${quem}!`); if (typeof sfxVitoria === "function") sfxVitoria(); }
+    atualizarFeira();
+  } else if (d.acao === "doaPeixe") {
+    const x = limparPeixeTroca(d.peixe); if (!x) return; guardarNaMochila(x); salvarPlacar(); toast(`🎁 ${quem} te deu ${nomePeixeTroca(x)}!`); if (typeof sfxVitoria === "function") sfxVitoria(); atualizarFeira();
+  } else if (d.acao === "doaMoedas") {
+    const v = Math.max(0, Math.min(500, Math.round(+d.v || 0))); if (!v) return; G.banco[nome] = Math.round(((G.banco[nome] || 0) + v) * 10) / 10; salvarPlacar(); toast(`🎁 ${quem} te deu 🪙 ${v} moedas!`); if (typeof sfxVitoria === "function") sfxVitoria(); atualizarFeira();
+  }
+}
+const atualizarFeira = () => { if (PRACA.painel && typeof atualizarPainelPraca === "function" && $("feira")) try { atualizarPainelPraca(); } catch {} };
+const _prDonoRecebeFeira = prDonoRecebe;
+prDonoRecebe = function (conn, d) {
+  if (d && d.t === "feira") { let id = null; for (const [k, x] of PR.conns) if (x.conn === conn) id = k; if (!id) return; const para = String(d.para || "");
+    const msg = { ...d, de: id }; if (para === "h") feiraRecebe(msg); else { const c = PR.conns.get(para); if (c) enviar(c.conn, msg); } return; }
+  return _prDonoRecebeFeira(conn, d);
+};
+const _prMembroRecebeFeira = prMembroRecebe;
+prMembroRecebe = function (d) { if (d && d.t === "feira") { feiraRecebe(d); return; } return _prMembroRecebeFeira(d); };
+function pessoasNaPraca() { return [...PRACA.outros.entries()].filter(([, o]) => o && o.info).map(([id, o]) => ({ id, nome: o.info.nome, of: o.info.of || [] })); }
+function feiraHTML() {
+  const nome = perfil(), mo = typeof mochilaDe === "function" ? mochilaDe(nome) : [], gente = pessoasNaPraca(), minhas = minhasOfertas(), moedas = Math.floor(G.banco[nome] || 0);
+  const abas = [["vender", "💰 Vender"], ["comprar", "🛒 Comprar"], ["doar", "🎁 Doar"]].map(([k, t]) => `<button type="button" class="chip pick" data-a="feiraAba" data-k="${k}" aria-pressed="${FE.aba === k}">${t}</button>`).join("");
+  const card = (x, extra) => `<div class="pp-item"><img src="${urlPeixe(x.k)}" alt="" style="width:64px;height:32px"><div><b>${esc(nomePeixeTroca(x))}</b><small>vale 🪙 ${x.v || valorPeixe(PEIXES.find(p => p.k === x.k) || PEIXES[0], x.tam, ESPECIAIS_PEIXE.find(e => e.k === x.esp))}</small></div><div class="pp-col">${extra}</div></div>`;
+  const sozinho = `<p class="lb-sub">👤 Ninguém mais está aqui agora. Quando alguém entrar na Praça ou na Pescaria, vocês podem comprar, vender e doar.</p>`;
+  let corpo = "";
+  if (FE.aba === "vender") {
+    corpo = `<p class="lb-sub">Ponha peixes da sua mochila à venda (até ${FEIRA_MAX}). Quem está aqui vê e pode comprar: as moedas caem na hora.</p>
+      ${minhas.length ? `<h3 style="color:#fff">À venda agora</h3>${minhas.map(o => card(o, `<b>🪙 ${o.preco}</b><button class="lb-pill" data-a="feiraTirar" data-fid="${esc(o.fid)}">Tirar</button>`)).join("")}` : ""}
+      <h3 style="color:#fff">🎒 Sua mochila</h3>${mo.length ? mo.map((x, i) => x.fid && minhas.some(o => o.fid === x.fid) ? "" : card(x, minhas.length >= FEIRA_MAX ? "" : [1, 2, 3].map(m => `<button class="lb-comprar" data-a="feiraVender" data-i="${i}" data-m="${m}">🪙 ${Math.max(1, Math.round(x.v * m))}</button>`).join(""))).join("") : `<p class="lb-sub">A mochila está vazia. Vá pescar! 🎣</p>`}`;
+  } else if (FE.aba === "comprar") {
+    const com = gente.filter(g => g.of.length);
+    corpo = !gente.length ? sozinho : !com.length ? `<p class="lb-sub">Ninguém está vendendo agora. 🪙 Você tem ${moedas} moedas.</p>` :
+      `<p class="lb-sub">🪙 Você tem ${moedas} moedas.</p>${com.map(g => `<h3 style="color:#fff">🧍 ${esc(g.nome)}</h3>${g.of.map(o => card(o, `<button class="lb-comprar" data-a="feiraComprar" data-id="${esc(g.id)}" data-fid="${esc(o.fid)}" data-p="${o.preco}" ${moedas < o.preco ? "disabled" : ""}>🪙 ${o.preco}</button>`)).join("")}`).join("")}`;
+  } else {
+    if (FE.para && !gente.some(g => g.id === FE.para)) FE.para = null; const hoje = (G.feiraDoou && G.feiraDoou.dia === diaBR()) ? G.feiraDoou.v : 0;
+    corpo = !gente.length ? sozinho : `<p class="lb-sub">Escolha para quem doar:</p><div class="chips">${gente.map(g => `<button type="button" class="chip pick" data-a="feiraPara" data-id="${esc(g.id)}" aria-pressed="${FE.para === g.id}">🧍 ${esc(g.nome)}</button>`).join("")}</div>
+      ${FE.para ? `<h3 style="color:#fff">🪙 Moedas (hoje você já doou ${hoje} de ${DOAR_DIA})</h3><div class="chips">${[10, 50, 100, 500].map(v => `<button type="button" class="chip" data-a="feiraDoarMoedas" data-v="${v}" ${moedas < v || hoje + v > DOAR_DIA ? "disabled" : ""}>🪙 ${v}</button>`).join("")}</div>
+        <h3 style="color:#fff">🐟 Peixes</h3>${mo.length ? mo.map((x, i) => card(x, `<button class="lb-comprar" data-a="feiraDoarPeixe" data-i="${i}">🎁 Doar</button>`)).join("") : `<p class="lb-sub">A mochila está vazia.</p>`}` : ""}`;
+  }
+  return `<div id="feira"><div class="chips">${abas}</div>${corpo}</div>`;
+}
+Object.assign(acoes, {
+  feiraAba(el) { FE.aba = el.dataset.k; },
+  feiraVender(el) { const nome = perfil(), mo = mochilaDe(nome), x = mo[+el.dataset.i], m = +el.dataset.m; if (!x || ![1, 2, 3].includes(m) || feiraDe(nome).length >= FEIRA_MAX) return;
+    x.fid = x.fid || Math.random().toString(36).slice(2, 10); G.feira[nome] = feiraDe(nome).filter(o => o.fid !== x.fid).concat({ fid: x.fid, preco: Math.max(1, Math.round(x.v * m)) }); salvar(); avisarOfertas(); toast("🔁 Peixe à venda! Quem está aqui pode comprar."); },
+  feiraTirar(el) { const nome = perfil(); G.feira[nome] = feiraDe(nome).filter(o => o.fid !== el.dataset.fid); salvar(); avisarOfertas(); },
+  feiraComprar(el) { const nome = perfil(), preco = Math.round(+el.dataset.p), id = el.dataset.id; if (!(preco > 0) || (G.banco[nome] || 0) < preco) { toast("Faltam moedas 🪙"); return; }
+    const cid = Math.random().toString(36).slice(2, 10); if (!feiraEnviar(id, { acao: "compra", fid: el.dataset.fid, preco, cid })) { toast("Essa pessoa saiu da Praça."); return; }
+    G.banco[nome] = Math.round(((G.banco[nome] || 0) - preco) * 10) / 10; salvarPlacar(); FE.pend[cid] = { nome, preco }; toast("🔁 Comprando… esperando a outra pessoa.");
+    setTimeout(() => { const p = FE.pend[cid]; if (p && !p.devolvido) { p.devolvido = true; G.banco[p.nome] = Math.round(((G.banco[p.nome] || 0) + p.preco) * 10) / 10; salvarPlacar(); toast("🔁 A compra não deu certo. Suas moedas voltaram."); atualizarFeira(); } }, 25000); },
+  feiraPara(el) { FE.para = el.dataset.id; },
+  feiraDoarPeixe(el) { const nome = perfil(), mo = mochilaDe(nome), i = +el.dataset.i, x = mo[i]; if (!x || !FE.para) return;
+    if (!feiraEnviar(FE.para, { acao: "doaPeixe", peixe: { k: x.k, tam: x.tam, esp: x.esp || null } })) { toast("Essa pessoa saiu da Praça."); return; }
+    mo.splice(i, 1); salvar(); avisarOfertas(); toast(`🎁 Você deu ${nomePeixeTroca(x)} para ${nomeNaPraca(FE.para)}!`); },
+  feiraDoarMoedas(el) { const nome = perfil(), v = Math.round(+el.dataset.v), hoje = (G.feiraDoou && G.feiraDoou.dia === diaBR()) ? G.feiraDoou.v : 0;
+    if (![10, 50, 100, 500].includes(v) || !FE.para || (G.banco[nome] || 0) < v || hoje + v > DOAR_DIA) return;
+    if (!feiraEnviar(FE.para, { acao: "doaMoedas", v })) { toast("Essa pessoa saiu da Praça."); return; }
+    G.banco[nome] = Math.round(((G.banco[nome] || 0) - v) * 10) / 10; G.feiraDoou = { dia: diaBR(), v: hoje + v }; salvarPlacar(); toast(`🎁 Você deu 🪙 ${v} para ${nomeNaPraca(FE.para)}!`); },
+});
+function barracaFeira(s, x, z, rot) {
+  const g = new THREE.Group(); g.position.set(x, 0, z); g.rotation.y = rot; s.add(g); const m = c => new THREE.MeshLambertMaterial({ color: c });
+  const add = (geo, mat, px, py, pz) => { const o = new THREE.Mesh(geo, mat); o.position.set(px, py, pz); g.add(o); return o; };
+  add(new THREE.BoxGeometry(3, 1, 1), m("#a0703f"), 0, .5, 0); [-1.4, 1.4].forEach(dx => add(new THREE.BoxGeometry(.12, 2.6, .12), m("#6b4423"), dx, 1.3, -.45));
+  const lis = texturaCanvas(128, 32, (c, w, h) => { for (let i = 0; i < 8; i++) { c.fillStyle = i % 2 ? "#ffffff" : "#37d99a"; c.fillRect(i * 16, 0, 16, h); } });
+  add(new THREE.BoxGeometry(3.4, .12, 1.6), new THREE.MeshLambertMaterial({ map: lis }), 0, 2.6, .15).rotation.x = .2;
+  add(new THREE.PlaneGeometry(3, .62), new THREE.MeshBasicMaterial({ map: texTexto("🔁 Praça de Trocas", "#ffffff", "#1a8a4a", 512, 110, 46), side: THREE.DoubleSide }), 0, 2.05, .52);
+  ["palhaco", "atum", "baiacu"].forEach((k, i) => { try { const sp = spritePeixe(k, .3, i % 2 === 1); sp.position.set(-.9 + i * .9, 1.35, .3); g.add(sp); } catch {} });
+  [[-1, 1.05, .1, "#ffd23f"], [1, 1.05, .1, "#ffd23f"]].forEach(([px, py, pz, c]) => add(new THREE.CylinderGeometry(.18, .18, .1, 12), m(c), px, py, pz));
+}
+if (typeof montarPraca2 === "function") { const _mp2 = montarPraca2; montarPraca2 = function (s) { _mp2(s); try { barracaFeira(s, FEIRA.x, FEIRA.z, Math.atan2(-FEIRA.x, -FEIRA.z)); } catch (e) { console.error(e); } }; }
+if (typeof montarIlhas3D === "function" && FEIRA_PORTO) { const _mi = montarIlhas3D; montarIlhas3D = function (s) { _mi(s); try { barracaFeira(s, FEIRA_PORTO.x, FEIRA_PORTO.z, Math.PI); } catch (e) { console.error(e); } }; }
+if (typeof OBST_ILHA !== "undefined" && FEIRA_PORTO) OBST_ILHA.push({ x: FEIRA_PORTO.x, z: FEIRA_PORTO.z, r: 1.3 });
+if (typeof lugaresPraca === "function") {
+  const _lpFeira = lugaresPraca;
+  lugaresPraca = function () {
+    const l = _lpFeira(); if (!PRACA.eu || PRACA.pesca || PRACA.barco || PRACA.kart || PRACA.balao) return l;
+    const abrir = () => abrirPainelPraca("🔁 Praça de Trocas", feiraHTML), novos = [];
+    if (PRACA.modo !== "pesca") { const a = Math.atan2(-FEIRA.x, -FEIRA.z); novos.push({ x: FEIRA.x + Math.sin(a) * 1.6, z: FEIRA.z + Math.cos(a) * 1.6, r: 1.8, txt: "🔁 Praça de Trocas", abrir }); }
+    else if (FEIRA_PORTO) novos.push({ x: FEIRA_PORTO.x, z: FEIRA_PORTO.z - 1.6, r: 1.8, txt: "🔁 Praça de Trocas", abrir });
+    const i = l.findIndex(x => x.txt === "🎣 Pescar aqui"); if (i >= 0) l.splice(i, 0, ...novos); else l.push(...novos); return l;
+  };
+}

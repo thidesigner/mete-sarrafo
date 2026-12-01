@@ -551,3 +551,11 @@ Skin que **não aparece na loja** e não pode ser comprada: só se ganha com um 
 - Quando você pega um peixe, o bonequinho levanta o peixe **do tamanho que ele é**: o peixe-palhaço fica pequenininho e a baleia fica enorme.
 - Aparece um brilho da cor da raridade, o nome, o tamanho e 🏅 quando é recorde.
 - Peixe grande faz a câmera se afastar para caber, e peixe de 5 m ou mais ganha o selo "🐳 GIGANTE!" com fogos.
+
+## Mais peixes nos eventos e Praça de Trocas (pedido do Andre)
+
+- **Mais peixes nos eventos:** cada evento com hora marcada e cada clima especial agora tem 3 peixes só dele, e cada tema do evento de pesca do ADM tem 5 (com um Cósmico em cada tema).
+- **Praça de Trocas:** tem uma barraca na Praça Central e outra na Ilha do Porto. Funciona só com quem está ali agora.
+  - **Vender:** você põe até 6 peixes da mochila à venda, por 1x, 2x ou 3x o valor. Quem compra paga na hora e as moedas caem para você.
+  - **Comprar:** você vê os peixes que os outros estão vendendo. Se não der certo, as moedas voltam.
+  - **Doar:** você dá um peixe ou moedas para alguém (até 1000 moedas por dia).
