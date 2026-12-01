@@ -603,3 +603,4 @@ Skin que **não aparece na loja** e não pode ser comprada: só se ganha com um 
   - 🎁 **Presente** chega em 20/12 e fica até 26/12.
   - 🎆 **Fogos de Ano-Novo** chega em 27/12 e fica até 05/01.
 - Cada vara tem o seu visual na mão (chamas, cristais, tentáculos, estrelas, raios...) e um poder.
+- O Andre pediu para tirar da loja a **Carbono, a Vulcânica, a Aurora e a Galáctica** (não combinavam com o jogo do Roblox). Quem já comprou continua usando.

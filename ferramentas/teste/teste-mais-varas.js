@@ -12,10 +12,11 @@ const { chromium } = require('playwright'); const fs = require('fs'); const T = 
   await pg.evaluate(() => { window.PRACA_HORA_TESTE = 12; window.PESCA_CLIMA_TESTE = "sol"; window.PESCA_CHEFE_TESTE = "nenhum"; window.EVENTO_TESTE = "nenhum"; window.ANUNCIADO_TESTE = "nenhum"; G.perfil = "Andre"; G.banco.Andre = 90000; G.pescaXp = { Andre: xpPara(15) }; G.historias = { vistas: historiasAgora().map(h => h.id) }; salvar(); ir("lobby"); });
   await pg.click('[data-a="pescaria"]'); await pg.waitForTimeout(2000); const r = {};
   r.loja = await pg.evaluate(() => { PRACA.pescaAba = "varas"; abrirPainelPraca("🎣 Varas", lojaPescaHTML); const btn = k => { const b = document.querySelector(`#pr-painel [data-a="pescaVara"][data-k="${k}"]`); return b ? (b.disabled ? "desligado:" : "") + b.textContent : null; };
-    return { abobora: btn("abobora"), colheita: btn("colheita"), flocoNeve: btn("flocoNeve"), presente: btn("presente"), galactica: btn("galactica"), relicario: btn("relicario") }; });
+    return { abobora: btn("abobora"), colheita: btn("colheita"), flocoNeve: btn("flocoNeve"), presente: btn("presente"), galactica: btn("galactica"), carbono: btn("carbono"), kraken: btn("kraken"), relicario: btn("relicario") }; });
   await pg.evaluate(() => { const b = document.querySelector('#pr-painel [data-k="abobora"]'); if (b) b.scrollIntoView(); }); await pg.waitForTimeout(300); await pg.screenshot({ path: S + '/mv-saiu.png' });
   r.compraSaiu = await pg.evaluate(() => { acoes.pescaVara({ dataset: { k: "colheita" } }); return invPesca("Andre").varas.includes("colheita"); });
   r.compraFloco = await pg.evaluate(() => { acoes.pescaVara({ dataset: { k: "flocoNeve" } }); return invPesca("Andre").vara; });
+  r.compraFora = await pg.evaluate(() => { acoes.pescaVara({ dataset: { k: "galactica" } }); return invPesca("Andre").varas.includes("galactica"); });
   r.relicario = await pg.evaluate(() => { const inv = invPesca("Andre"); inv.reliquias = 3; acoes.forjarRelicario(); return { tem: inv.varas.includes("relicario"), sobrou: inv.reliquias }; });
   await pg.evaluate(() => fecharPainelPraca());
   for (const k of ["galactica", "kraken", "vulcanica", "flocoNeve", "solar"]) { await pg.evaluate(k => { const inv = invPesca("Andre"); if (!inv.varas.includes(k)) inv.varas.push(k); inv.vara = k; PRACA.yaw = Math.PI * .85; PRACA.alt = .1; }, k); await pg.waitForTimeout(700); await pg.screenshot({ path: `${S}/mv-${k}.png` }); }
