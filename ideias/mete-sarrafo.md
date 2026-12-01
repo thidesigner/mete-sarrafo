@@ -559,3 +559,10 @@ Skin que **não aparece na loja** e não pode ser comprada: só se ganha com um 
   - **Vender:** você põe até 6 peixes da mochila à venda, por 1x, 2x ou 3x o valor. Quem compra paga na hora e as moedas caem para você.
   - **Comprar:** você vê os peixes que os outros estão vendendo. Se não der certo, as moedas voltam.
   - **Doar:** você dá um peixe ou moedas para alguém (até 1000 moedas por dia).
+
+## Mercado de Trocas: uma barraca para cada um (pedido do Andre)
+
+- Na Pescaria, do lado da Ilha do Porto, tem um deque grande de madeira, o **Mercado de Trocas**, com **8 barracas**.
+- Você chega numa barraca livre e toca em "🏪 Pegar esta barraca". Ela fica com o **seu nome**, e os peixes que você puser à venda aparecem no balcão.
+- Na barraca de outra pessoa, aparece "🔁 Barraca de Fulano": dá para comprar os peixes dela ou doar peixes e moedas para ela.
+- Cada barraca só pode ter um dono. A barraca sozinha da Praça Central continua lá.

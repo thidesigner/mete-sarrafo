@@ -23,7 +23,7 @@ const { chromium } = require('playwright'); const fs = require('fs'); const T = 
   // balão para a Ilha no Céu
   await pg.evaluate(() => { const p = posPorto(PORTO_NOVO.balao), e = PRACA.eu; e.x = p.x; e.z = p.z + 1.6; e.y = .2; PRACA.yaw = 0; }); await pg.waitForTimeout(400); r.balaoBotao = await botao();
   await pg.evaluate(() => viagemBalao(true)); await pg.waitForTimeout(3500); r.subindo = await pg.evaluate(() => ({ y: Math.round(PRACA.eu.y), balao: !!PRACA.balao })); await pg.screenshot({ path: S + '/p7-balao.png' });
-  await pg.waitForTimeout(4500); r.ceu = await pg.evaluate(() => ({ y: +PRACA.eu.y.toFixed(1), noCeu: noCeu(), nado: !!PRACA.nado, balao: !!PRACA.balao }));
+  await pg.waitForFunction(() => !PRACA.balao, null, { timeout: 40000 }); await pg.waitForTimeout(300); r.ceu = await pg.evaluate(() => ({ y: +PRACA.eu.y.toFixed(1), noCeu: noCeu(), nado: !!PRACA.nado, balao: !!PRACA.balao }));
   await pg.evaluate(() => { PRACA.yaw = 2.8; PRACA.alt = .3; }); await pg.waitForTimeout(400); await pg.screenshot({ path: S + '/p7-ceu.png' });
   // andar até a beirada não deixa cair; pescar nas nuvens
   r.beirada = await pg.evaluate(() => ({ dentro: pracaLivre(CEU.x, CEU.z), fora: pracaLivre(CEU.x + CEU.r + 1, CEU.z) }));
@@ -35,7 +35,7 @@ const { chromium } = require('playwright'); const fs = require('fs'); const T = 
   await pg.evaluate(() => { const p = $("pp-pegou"); if (p) p.hidden = true; });
   // voltar de balão
   await pg.evaluate(() => { const e = PRACA.eu; e.x = CEU.x + CEU_BALAO.dx; e.z = CEU.z + CEU_BALAO.dz - 2.4; e.y = CEU.y; }); await pg.waitForTimeout(400); r.descerBotao = await botao();
-  await pg.evaluate(() => viagemBalao(false)); await pg.waitForTimeout(8000); r.voltou = await pg.evaluate(() => ({ y: +PRACA.eu.y.toFixed(1), naPorto: Math.hypot(PRACA.eu.x - ILHAS.porto.x, PRACA.eu.z - ILHAS.porto.z) < ILHAS.porto.r, nado: !!PRACA.nado }));
+  await pg.evaluate(() => viagemBalao(false)); await pg.waitForTimeout(500); await pg.waitForFunction(() => !PRACA.balao, null, { timeout: 40000 }); await pg.waitForTimeout(300); r.voltou = await pg.evaluate(() => ({ y: +PRACA.eu.y.toFixed(1), naPorto: Math.hypot(PRACA.eu.x - ILHAS.porto.x, PRACA.eu.z - ILHAS.porto.z) < ILHAS.porto.r, nado: !!PRACA.nado }));
   // peixes do céu desenhados
   await pg.evaluate(() => { const d = document.createElement('div'); d.style.cssText = 'position:fixed;inset:0;z-index:99999;background:#5aa0d8;display:flex;flex-wrap:wrap;gap:6px;padding:6px'; d.innerHTML = PEIXES.filter(p => p.z === "ceu").map(p => `<div style="color:#fff;font:11px sans-serif;text-align:center"><img src="${urlPeixe(p.k)}" style="width:170px;height:85px;display:block">${p.nome}</div>`).join(""); document.body.appendChild(d); }); await pg.waitForTimeout(300);
   await pg.screenshot({ path: S + '/p7-peixes-ceu.png' });
