@@ -535,3 +535,13 @@ Skin que **não aparece na loja** e não pode ser comprada: só se ganha com um 
 - O celular de quem recebe **lê a frase em voz alta** (voz de robô, fininha, grossa ou sem voz). Vale também para as mensagens dos amigos.
 - Continua sem texto livre e sem microfone (regra do pai, porque na Praça tem gente que não é amigo).
 - 12 frases novas, como "Bora pescar? 🎣", "Peguei um chefe! 👑" e "Vem na Ilha no Céu! ☁️".
+
+## Evento de pesca do ADM (pedido do Andre)
+
+- O ADM liga um **evento de pesca** pela aba Eventos do painel, pela Central de Eventos ou pedindo no chat do Claude.
+- Tem 4 temas, cada um com 2 peixes que só aparecem nele:
+  - 🌌 Noite Galáctica: Peixe-estrelado e Peixe-astronauta.
+  - 🍭 Festa Doce: Peixe-bala e Tubarão-chiclete.
+  - 👑 Tesouro do Rei: Peixe-de-ouro-maciço e Rei dos Mares (Cósmico!).
+  - 🤖 Invasão dos Robôs: Peixe-robô e Tubarão-robô.
+- Enquanto o evento vale, **pescar fica mais fácil**: mais sorte, a mordida vem mais rápido, aparecem mais peixes especiais e os peixes normais ficam mais fracos na briga.

@@ -1698,7 +1698,7 @@ const missaoPronta = (m, pr) => (pr[m.tipo] || 0) >= m.alvo && !pr.pegou.include
 function temAlgoPraPegar(nome) { if (!nome) return false; const pr = progressoMissoes(nome); return presenteDe(nome).pode || missoesDoDia().some(m => missaoPronta(m, pr)); }
 function fimDePartidaMissao(nome, moedas, venceu) { contarMissao(nome, "jogar"); contarMissao(nome, "moedas", Math.max(0, moedas || 0)); if (venceu) contarMissao(nome, "vencer"); }
 /* Eventos do ADM: chegam pelo avisos.json junto com os avisos (só no site): moedas em dobro, promoção na loja e códigos de presente */
-const EVT = { eventos: [], promos: [], presentes: [], brindes: [], voltas: [], vidas: [], historias: [] };
+const EVT = { eventos: [], promos: [], presentes: [], brindes: [], voltas: [], vidas: [], historias: [], pescas: [] };
 /* coleções limitadas que o ADM pode trazer de volta para a loja (chaves "tipo-k" de chaveLim e o pacote) */
 const COLECOES = {
   galactico: { nome: "Galáctica", chaves: ["skin-galactica", "fundo-galactico", "emoji-galactico", "gesto-galactico", "avatar-galactico", "pet-coelhogalactico"], pacote: "galactico" },
@@ -11220,6 +11220,50 @@ const EVENTO_PEIXE_NOME = { estrelas: "🌠 Chuva de estrelas", sangue: "🔴 Lu
   tempestade: "⛈️ Tempestade", monstro: "🐉 Rei das Ondas", aurora: "🌌 Aurora", neblina: "🌫️ Neblina" };
 CHEFES_PESCA.forEach(c => (c.vidas = 1));   // nenhum chefe tem corações a mais (nem o Rei do Abismo)
 function nomeEventoPeixe(ev) { return (typeof EVENTO_PEIXE_NOME !== "undefined" && EVENTO_PEIXE_NOME[ev]) || ev; }
+/* ===================== Evento de pesca do ADM (pedido do Andre) =====================
+   O ADM liga na aba Eventos ("🎣 Evento de pesca", lista "pescas" do avisos.json: {id, tema, de, ate}). Enquanto vale (pescaAdmAtiva):
+   peixes só desse evento (evento "adm:<tema>", entram por eventoPeixeExtra) e pescar fica mais fácil (climaPesca com +sorte, mordida 1,5x mais rápida,
+   especiais 2x; peixes normais 20% mais fracos na briga). Para testar: window.PESCA_ADM_TESTE = "galaxia" | "doce" | "tesouro" | "robos". */
+const PESCA_ADM_TEMAS = {
+  galaxia: { ic: "🌌", nome: "Noite Galáctica", dica: "Peixes das estrelas caindo no mar!" },
+  doce: { ic: "🍭", nome: "Festa Doce", dica: "O mar virou suco e os peixes viraram doces!" },
+  tesouro: { ic: "👑", nome: "Tesouro do Rei", dica: "Peixes de ouro saíram do baú do rei!" },
+  robos: { ic: "🤖", nome: "Invasão dos Robôs", dica: "Bip e Bop soltaram peixes-robô no mar!" } };
+function pescaAdmAtiva() {
+  if (window.PESCA_ADM_TESTE && PESCA_ADM_TEMAS[window.PESCA_ADM_TESTE]) return { id: "teste", tema: window.PESCA_ADM_TESTE, ate: new Date(Date.now() + 3600000).toISOString() };
+  const l = (typeof EVT !== "undefined" && Array.isArray(EVT.pescas) ? EVT.pescas : []).filter(e => evtValido(e) && PESCA_ADM_TEMAS[e.tema]); return l[l.length - 1] || null;
+}
+PEIXES.push(
+  { k: "peixeestrelado", ic: "✨", nome: "Peixe-estrelado", z: "todos", r: 4, p: 5, m: 260, tam: [30, 80], f: 2.6, evento: "adm:galaxia" },
+  { k: "peixeastronauta", ic: "👨‍🚀", nome: "Peixe-astronauta", z: "todos", r: 5, p: 1.4, m: 520, tam: [60, 140], f: 3.2, evento: "adm:galaxia" },
+  { k: "peixebala", ic: "🍬", nome: "Peixe-bala", z: "todos", r: 3, p: 8, m: 120, tam: [15, 40], f: 2, evento: "adm:doce" },
+  { k: "tubaraochiclete", ic: "🍭", nome: "Tubarão-chiclete", z: "todos", r: 5, p: 1.4, m: 500, tam: [200, 400], f: 3.2, evento: "adm:doce" },
+  { k: "peixeouro", ic: "🪙", nome: "Peixe-de-ouro-maciço", z: "todos", r: 4, p: 5, m: 300, tam: [30, 70], f: 2.6, evento: "adm:tesouro" },
+  { k: "reidosmares", ic: "👑", nome: "Rei dos Mares", z: "todos", r: 6, p: .6, m: 900, tam: [300, 600], f: 3.5, evento: "adm:tesouro" },
+  { k: "peixerobo", ic: "🤖", nome: "Peixe-robô", z: "todos", r: 3, p: 8, m: 130, tam: [20, 50], f: 2, evento: "adm:robos" },
+  { k: "tubaraorobo", ic: "🦾", nome: "Tubarão-robô", z: "todos", r: 5, p: 1.4, m: 540, tam: [250, 500], f: 3.2, evento: "adm:robos" });
+Object.assign(PEIXE_TAM, Object.fromEntries(PEIXES.map(p => [p.k, [p.tam[0], p.tam[1], p.f]])));
+Object.assign(ARTE_PEIXE, {
+  peixeestrelado: { L: 62, h: 26, cima: "#1b1b4a", barriga: "#5a5ab0", nad: "#ffd23f", rabo: "fita", pintas: "#fff3b0", galaxia: true, brilho: true },
+  peixeastronauta: { L: 70, h: 30, cima: "#ffffff", barriga: "#d8e0ea", nad: "#3d6fb8", rabo: "garfo", listras: ["#ff8a1f"], olhoBrilho: "#9fd3ff", coroa: false, brilho: true },
+  peixebala: { L: 46, h: 30, cima: "#ff6ad5", barriga: "#ffe0f4", nad: "#3dffd8", rabo: "redondo", listras: ["#ffffff", "#3dffd8"], brilho: true },
+  tubaraochiclete: { L: 86, h: 22, cima: "#ff9ad5", barriga: "#ffe8f4", nad: "#ff6ad5", rabo: "tubarao", dorsalGrande: true, pintas: "#ffffff", dentes: true },
+  peixeouro: { L: 58, h: 30, cima: "#e8a010", barriga: "#ffe680", nad: "#ffd23f", rabo: "garfo", brilho: true, borda: "#a87a10", pintas: "#fff3b0" },
+  reidosmares: { L: 88, h: 30, cima: "#1f4e8c", barriga: "#ffd23f", nad: "#ffd23f", rabo: "cauda", coroa: true, brilho: true, dorsalGrande: true, olhoBrilho: "#ffd23f" },
+  peixerobo: { L: 58, h: 26, cima: "#8a96a8", barriga: "#c8d0dc", nad: "#3dd9ff", rabo: "garfo", listras: ["#5a6474"], olhoBrilho: "#ff4d6d", sulcos: true },
+  tubaraorobo: { L: 86, h: 22, cima: "#5a6474", barriga: "#a8b4c4", nad: "#3dd9ff", rabo: "tubarao", dorsalGrande: true, guelras: true, olhoBrilho: "#ff4d6d", dentes: true } });
+EVENTO_PEIXE_NOME["adm:galaxia"] = "🎣 Evento do ADM: 🌌 Noite Galáctica"; EVENTO_PEIXE_NOME["adm:doce"] = "🎣 Evento do ADM: 🍭 Festa Doce";
+EVENTO_PEIXE_NOME["adm:tesouro"] = "🎣 Evento do ADM: 👑 Tesouro do Rei"; EVENTO_PEIXE_NOME["adm:robos"] = "🎣 Evento do ADM: 🤖 Invasão dos Robôs";
+const _eventoPeixeExtraAdm = eventoPeixeExtra;
+eventoPeixeExtra = function (p) { if (typeof p.evento === "string" && p.evento.startsWith("adm:")) { const a = pescaAdmAtiva(); return !!a && p.evento === "adm:" + a.tema; } return _eventoPeixeExtraAdm(p); };
+const _climaPescaAdm = climaPesca;
+climaPesca = function () { const c = _climaPescaAdm(); if (!pescaAdmAtiva()) return c; return { ...c, sorte: (c.sorte || 0) + .6, vel: (c.vel || 1) * 1.5, esp: (c.esp || 1) * 2 }; };
+const _morderPeixeAdm = morderPeixe;
+morderPeixe = function (P) { _morderPeixeAdm(P); if (pescaAdmAtiva() && P.px && !P.chefe) P.px = { ...P.px, f: P.px.f * .8 }; };
+const _linhasEventosAdm = linhasEventosExtra;
+linhasEventosExtra = function () { const l = _linhasEventosAdm(), a = pescaAdmAtiva(); if (a) { const t = PESCA_ADM_TEMAS[a.tema]; l.unshift(`🎣 <b>Evento do ADM: ${t.ic} ${esc(t.nome)}</b> · peixes especiais e pesca mais fácil! · acaba em ${faltaParaAcabar(a)}`); } return l; };
+const _avisosPescaLobbyAdm = avisosPescaLobby;
+avisosPescaLobby = function () { return _avisosPescaLobbyAdm() + (pescaAdmAtiva() ? 1 : 0); };
 </script>
 
 <script>
@@ -12049,7 +12093,7 @@ async function buscarAvisos() {
     const lst = (v, n) => Array.isArray(v) ? v.filter(x => x && typeof x === "object").slice(0, n) : [];
     const antes = JSON.stringify([eventoMoedas(), promoAtiva()]);
     EVT.eventos = lst(d.eventos, 10); EVT.promos = lst(d.promos, 10); EVT.presentes = lst(d.presentes, 50);
-    EVT.brindes = lst(d.brindes, 10); EVT.voltas = lst(d.voltas, 10); EVT.vidas = lst(d.vidas, 10); EVT.historias = lst(d.historias, 10);
+    EVT.brindes = lst(d.brindes, 10); EVT.voltas = lst(d.voltas, 10); EVT.vidas = lst(d.vidas, 10); EVT.historias = lst(d.historias, 10); EVT.pescas = lst(d.pescas, 10);
     aplicarLimitadas();
     if (antes !== JSON.stringify([eventoMoedas(), promoAtiva()]) && G.tela === "loja" && !$("app").hidden && !(document.activeElement && document.activeElement.id === "pres-cod")) { const y = window.scrollY; render(); window.scrollTo(0, y); }
   } catch { return; }
@@ -12106,13 +12150,13 @@ async function gravarSite(muda, msg) {
   if (!r.ok) throw new Error("Não consegui ler os avisos (" + r.status + ").");
   const atual = await r.json(); let dados = {};
   try { dados = JSON.parse(deBase64(atual.content)) || {}; } catch {}
-  ["avisos", "eventos", "promos", "presentes", "brindes", "voltas", "vidas", "historias"].forEach(k => { if (!Array.isArray(dados[k])) dados[k] = []; });
+  ["avisos", "eventos", "promos", "presentes", "brindes", "voltas", "vidas", "historias", "pescas"].forEach(k => { if (!Array.isArray(dados[k])) dados[k] = []; });
   const novo = muda(dados), limpo = { avisos: novo.avisos || [] };
-  ["eventos", "promos", "presentes", "brindes", "voltas", "vidas", "historias"].forEach(k => { const v = (novo[k] || []).filter(x => !x.ate || Date.now() <= Date.parse(x.ate)); if (v.length) limpo[k] = v; });
+  ["eventos", "promos", "presentes", "brindes", "voltas", "vidas", "historias", "pescas"].forEach(k => { const v = (novo[k] || []).filter(x => !x.ate || Date.now() <= Date.parse(x.ate)); if (v.length) limpo[k] = v; });
   const w = await fetch(REPO_API, { method: "PUT", headers: { ...cabecalhos(), "Content-Type": "application/json" },
     body: JSON.stringify({ message: msg, content: paraBase64(JSON.stringify(limpo, null, 2) + "\n"), sha: atual.sha, branch: "main" }) });
   if (!w.ok) throw new Error("O GitHub não aceitou (" + w.status + "). Tente de novo.");
-  AVISOS.lista = limpo.avisos; EVT.eventos = limpo.eventos || []; EVT.promos = limpo.promos || []; EVT.presentes = limpo.presentes || []; EVT.brindes = limpo.brindes || []; EVT.voltas = limpo.voltas || []; EVT.vidas = limpo.vidas || []; EVT.historias = limpo.historias || [];
+  AVISOS.lista = limpo.avisos; EVT.eventos = limpo.eventos || []; EVT.promos = limpo.promos || []; EVT.presentes = limpo.presentes || []; EVT.brindes = limpo.brindes || []; EVT.voltas = limpo.voltas || []; EVT.vidas = limpo.vidas || []; EVT.historias = limpo.historias || []; EVT.pescas = limpo.pescas || [];
   aplicarLimitadas();
 }
 const gravarAvisos = (montar, msg) => gravarSite(d => ({ ...d, avisos: montar(d.avisos) }), msg);
@@ -12265,6 +12309,12 @@ function admEventosHTML() {
     <label for="adm-hi-tema">Coleção</label><select id="adm-hi-tema">${Object.entries(HIST_TEMAS).map(([k, t]) => `<option value="${k}">${esc(t.nome)}</option>`).join("")}</select>
     <label for="adm-hi-h">Vale por</label>${dur("adm-hi-h", 168, [[720, "30 dias"]])}
     <button type="button" class="btn" data-a="admCriarHistoria" ${ocupado}>Ligar a história e a missão</button>
+    <h3>🎣 Evento de pesca</h3>
+    ${(EVT.pescas || []).filter(evtValido).map(e => `<div class="adm-lim"><p>🎣 ${esc((PESCA_ADM_TEMAS[e.tema] || { nome: e.tema }).nome)} · até ${brDataHora(Date.parse(e.ate))}</p><button type="button" class="lb-pill" data-a="admApagarPesca" data-id="${esc(e.id)}" ${ocupado}>Encerrar</button></div>`).join("")}
+    <p class="dim" style="font-size:14px">Na Pescaria aparecem peixes só deste evento e pescar fica mais fácil (mais sorte, mordida mais rápida, mais especiais).</p>
+    <label for="adm-pe-tema">Tema</label><select id="adm-pe-tema">${Object.entries(PESCA_ADM_TEMAS).map(([k, t]) => `<option value="${k}">${t.ic} ${esc(t.nome)}</option>`).join("")}</select>
+    <label for="adm-pe-h">Vale por</label>${dur("adm-pe-h", 24)}
+    <button type="button" class="btn" data-a="admCriarPesca" ${ocupado}>Começar o evento de pesca</button>
     <h3>❤️ Vida extra grátis</h3>
     ${vidaExtraEvento() ? `<p>Valendo: <b>+${vidaExtraEvento()} ${vidaExtraEvento() === 1 ? "vida" : "vidas"}</b> em cada partida até ${brDataHora(Math.max(...EVT.vidas.filter(evtValido).map(v => Date.parse(v.ate))))}</p><button type="button" class="lb-pill" data-a="admEncerrarEvt" data-tipo="vidas" ${ocupado}>Encerrar</button>` : ""}
     <p class="dim" style="font-size:14px">Cada partida começa com mais vidas para todo mundo.</p>
@@ -12323,6 +12373,11 @@ Object.assign(acoes, {
     publicarEvt(d => ({ ...d, historias: [...d.historias.filter(x => evtValido(x) && x.tema !== tema).slice(-9), { id: "m" + Date.now().toString(36), tema, ...t }] }), "História e missão na Praça", `História e missão ${HIST_TEMAS[tema].nome} ligadas! 🎬`);
   },
   admApagarHistoria(el) { const id = el.dataset.id; publicarEvt(d => ({ ...d, historias: d.historias.filter(x => x.id !== id) }), "Desliga história e missão", "História e missão desligadas."); },
+  admCriarPesca() {
+    const tema = PESCA_ADM_TEMAS[($("adm-pe-tema") || {}).value] ? $("adm-pe-tema").value : null; if (!tema) return; const t = periodo("adm-pe-h");
+    publicarEvt(d => ({ ...d, pescas: [{ id: "f" + Date.now().toString(36), tema, ...t }] }), "Evento de pesca", `Evento de pesca ${PESCA_ADM_TEMAS[tema].ic} ${PESCA_ADM_TEMAS[tema].nome} começou! 🎣`);
+  },
+  admApagarPesca(el) { const id = el.dataset.id; publicarEvt(d => ({ ...d, pescas: (d.pescas || []).filter(x => x.id !== id) }), "Encerra o evento de pesca", "Evento de pesca encerrado."); },
   admCriarVida() {
     const extra = +($("adm-vd-n") || {}).value === 2 ? 2 : 1, t = periodo("adm-vd-h");
     publicarEvt(d => ({ ...d, vidas: [{ id: "h" + Date.now().toString(36), extra, ...t }] }), "Vida extra grátis", `Evento publicado: +${extra} ${extra === 1 ? "vida" : "vidas"} em cada partida. ❤️`);
