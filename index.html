@@ -2,7 +2,7 @@
 <html lang="pt-BR">
 <head>
 <meta charset="utf-8">
-<meta name="versao-site" content="879e2e1729">
+<meta name="versao-site" content="f1df4078c1">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#0f3057">
 <style>:root{padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}body{margin:0;-webkit-text-size-adjust:100%}img{max-width:100%}[hidden]{display:none!important}.faixa-teste{position:fixed;top:0;left:50%;transform:translateX(-50%);z-index:50;background:#ff4d6d;color:#fff;font:800 12px/1 system-ui,sans-serif;letter-spacing:.08em;padding:4px 10px;border-radius:0 0 8px 8px;pointer-events:none}</style>
@@ -8185,7 +8185,7 @@ acoes.pescaUsarIsca = el => { const inv = invPesca(perfil()); if ((inv.iscas[el.
 /* ---------- Livro dos peixes (o painel do aquário) ---------- */
 function aquarioHTML() {
   const nome = perfil(), aq = (G.peixes || {})[nome] || {}, tipos = PEIXES.filter(p => aq[p.k]).length, total = PEIXES.reduce((a, p) => a + (aq[p.k] || 0), 0);
-  const onde = p => nomeLugarPesca(p.z) + (p.noite ? " · 🌙 noite" : "") + (p.chefe ? " · 👑 peixe chefe" : p.evento ? " · 🌠 só na Chuva de estrelas" : "");
+  const onde = p => nomeLugarPesca(p.z) + (p.noite ? " · 🌙 noite" : "") + (p.chefe ? " · 👑 peixe chefe" : p.evento ? ` · 🎉 só no evento: ${nomeEventoPeixe(p.evento)}` : "");
   const cards = PEIXES.slice().sort((a, b) => a.r - b.r || a.z.localeCompare(b.z)).map(p => { const tem = aq[p.k], r = raridadePeixe(p), mx = (aq.max || {})[p.k];
     return `<div class="aq-card${tem ? "" : " aq-falta"}" style="border-color:${r[1]}"><img class="aq-img" src="${urlPeixe(p.k, !tem)}" alt=""><b>${tem ? esc(p.nome) : "???"}</b>
       <small style="color:${r[1]}">${p.r ? "★".repeat(p.r) : "🗑️"} ${r[0]}</small><small>${onde(p)}</small>${tem ? `<small>× ${tem}${mx ? ` · maior: ${fmtTam(mx)}` : ""}</small><small>${maestriaTxt(tem)}</small>` : ""}<small>🪙 ${p.m}</small></div>`; }).join("");
@@ -8630,7 +8630,7 @@ const ILHAS = {
 const pontoIlha = k => ({ x: ILHAS[k].x, z: ILHAS[k].z - ILHAS[k].r + .6 });
 const chegadaIlha = k => ({ x: ILHAS[k].x, z: ILHAS[k].z + ILHAS[k].r - 1.6 });
 function pontoPesca(z) { return z === "mar" ? PESCA_MAR : ILHAS[z] ? pontoIlha(z) : PESCA_LUGAR; }
-const nomeLugarPesca = z => z === "lago" ? "🏞️ Lago" : z === "mar" ? "🌊 Mar" : z === "abismo" ? "🌑 Abismo" : ILHAS[z] ? `${ILHAS[z].ic} ${ILHAS[z].nome}` : "🏞️🌊 Todos os lugares";
+const nomeLugarPesca = z => z === "lago" ? "🏞️ Lago" : z === "mar" ? "🌊 Mar" : z === "abismo" ? "🌑 Abismo" : z === "ceu" ? "☁️ Ilha no Céu" : ILHAS[z] ? `${ILHAS[z].ic} ${ILHAS[z].nome}` : "🏞️🌊 Todos os lugares";
 lugarPesca = function (eu) { for (const k of Object.keys(ILHAS)) { const p = pontoIlha(k); if (Math.hypot(eu.x - p.x, eu.z - p.z) < 2.4) return k; } return Math.hypot(eu.x - PESCA_MAR.x, eu.z - PESCA_MAR.z) < 2.4 ? "mar" : "lago"; };
 const naIlha = (x, z) => Object.values(ILHAS).some(i => Math.hypot(x - i.x, z - i.z) < i.r - .3);
 const _pracaLivrePesca2 = pracaLivre;
@@ -9864,7 +9864,7 @@ peixeGenerico = function (c, a, t) {
   _peixeGenericoChefe(c, a, t);
   if (a.coroa) coroaArte(c, 105 + a.L * .45, 50 - a.h - 10, .85);
 };
-CHEFES_PESCA.forEach(c => (c.vidas = c.k === "serpentecristal" ? 3 : 2));
+CHEFES_PESCA.forEach(c => (c.vidas = 1));   // sem corações (pedido do Andre: era difícil demais)
 CHEFES_PESCA.push(
   { k: "bagreanciao", zona: "lago", vara: "anciao", onde: "no lago do Bosque", vidas: 2 },
   { k: "martelorei", zona: "porto", vara: "martelo", onde: "na Ilha do Porto", vidas: 2 },
@@ -9902,7 +9902,7 @@ morderPeixe = function (P) {
   _morderPeixeChefe2(P);
   const ch = chefeAgora(P.zona);
   if (!P.chefe && ch && ch.zona === P.zona && P.isca && P.isca.chefe) { const px = ch.px; Object.assign(P, { px, esp: null, chefe: true, prog: .35, tam: Math.round(px.tam[0] + (px.tam[1] - px.tam[0]) * Math.random()) }); toast(`👑 A Isca do Chefe funcionou! É o ${px.nome}!`); }
-  if (P.chefe) { const c = CHEFES_PESCA.find(q => q.k === P.px.k); P.vidaChefe = (c && c.vidas) || 2; P.vidaMax = P.vidaChefe; P.tInv = 3; mostrarHudPesca(); }
+  if (P.chefe) { const c = CHEFES_PESCA.find(q => q.k === P.px.k); P.vidaChefe = (c && c.vidas) || 1; P.vidaMax = P.vidaChefe; P.tInv = 3; mostrarHudPesca(); }
 };
 const _pegarPeixeChefe2 = pegarPeixe;
 pegarPeixe = function (P) {
@@ -9916,7 +9916,7 @@ pegarPeixe = function (P) {
 const _mostrarHudPescaChefe = mostrarHudPesca;
 mostrarHudPesca = function () {
   _mostrarHudPescaChefe(); const P = PRACA.pesca, tx = $("pp-txt");
-  if (P && P.chefe && P.fase === "briga" && tx) tx.innerHTML = `👑 ${esc(P.px.nome)} ${"❤️".repeat(P.vidaChefe || 1)}${"🖤".repeat(Math.max(0, (P.vidaMax || 1) - (P.vidaChefe || 1)))}<br>Segure para a barra ir para a direita!`;
+  if (P && P.chefe && P.fase === "briga" && tx) tx.innerHTML = `👑 ${esc(P.px.nome)} ${(P.vidaMax || 1) > 1 ? "❤️".repeat(P.vidaChefe || 1) + "🖤".repeat(Math.max(0, (P.vidaMax || 1) - (P.vidaChefe || 1))) : ""}<br>Segure para a barra ir para a direita!`;
 };
 /* ---------- estações do ano (mudam a cada 3 dias) e cardumes (mudam a cada 20 minutos) ---------- */
 const ESTACOES = [
@@ -10369,7 +10369,7 @@ VARAS.push({ k: "lanterna", ic: "🏮", nome: "Vara Lanterna", especial: "Pegue 
   { k: "bengala", ic: "🍭", nome: "Vara Bengala", especial: "Termine as missões do 🎅 Papai Noel", sorte: .45, controle: .38, forca: 1.6, vel: 1.45, esp: 1.4, dica: "doce e com sorte" });
 VARA_PODER.lanterna = { duplo: .15, txt: "15% de chance de 2 peixes" };
 LUGARES_LIVRO.push("abismo");
-const eventoPeixeOk = (p, cl) => !p.evento || p.evento === cl.k || (p.evento === "natal" && natalAtivo()) || (p.evento === "sangue" && luaDeSangue());
+const eventoPeixeOk = (p, cl) => !p.evento || p.evento === cl.k || (p.evento === "natal" && natalAtivo()) || (p.evento === "sangue" && luaDeSangue()) || (typeof eventoPeixeExtra === "function" && eventoPeixeExtra(p));
 sortearPeixe = function (zona, sorte, grande) {   // + peixes da Lua de sangue e do Natal
   const cl = climaPesca(), noite = ehNoite() || cl.k === "neblina", est = estacaoAtual(), eu = PRACA.eu, base = PRACA.pesca && (PRACA.pesca.base || pontoPesca(PRACA.pesca.zona));
   const card = base ? cardumePerto(base.x, base.z - 4) : eu ? cardumePerto(eu.x, eu.z) : null;
@@ -10385,7 +10385,7 @@ climaPesca = function () { if (!window.PESCA_CLIMA_TESTE && !(G.totemPesca && G.
 const _chefesAgoraNoite = chefesAgora;
 chefesAgora = function () { if (noiteDosChefes() && !(window.PESCA_CHEFE_TESTE)) { const resta = window.EVENTO_TESTE ? 9 : Math.ceil(30 - minutoHora()); return CHEFES_PESCA.map(c => ({ ...c, px: PEIXES.find(p => p.k === c.k), resta })); } return _chefesAgoraNoite(); };
 const _morderPeixeSangue = morderPeixe;
-morderPeixe = function (P) { _morderPeixeSangue(P); if (P.chefe && luaDeSangue()) { P.vidaChefe = (P.vidaChefe || 2) + 1; P.vidaMax = P.vidaChefe; toast("🔴 Lua de sangue: o chefe está mais forte!"); mostrarHudPesca(); } };
+morderPeixe = function (P) { _morderPeixeSangue(P); if (P.chefe && luaDeSangue()) { toast("🔴 Lua de sangue: o chefe está bravo! (prêmio dobrado)"); } };
 const _premiarChefeDobro = premiarChefe;
 premiarChefe = function (nome, px) { _premiarChefeDobro(nome, px); if (luaDeSangue() || noiteDosChefes()) { G.banco[nome] = Math.round(((G.banco[nome] || 0) + 300) * 10) / 10; salvarPlacar(); setTimeout(() => toast(`${luaDeSangue() ? "🔴" : "👑"} Prêmio dobrado! +300 moedas`), 2600); } };
 /* ---------- Natal: presentes no mar e missões do Papai Noel ---------- */
@@ -10973,7 +10973,7 @@ function passoPesca6(dt, t) {
   const eu = PRACA.eu; if (!eu) return; corrigirBoiaDir(t); passoAquarioCasa(dt, t);
   if (PRACA.bosque && PRACA.bosque.bandeiraPirata) PRACA.bosque.bandeiraPirata.rotation.y = Math.sin(t * 3) * .3;
   // altitude em todas as ilhas (na Pescaria)
-  const al = $("pr-altura"); if (al && PRACA.modo === "pesca" && !PRACA.nado && !PRACA.barco && !PRACA.sub && !PRACA.hist && naIlha(eu.x, eu.z)) { al.hidden = false; const k = Object.keys(ILHAS).find(q => Math.hypot(eu.x - ILHAS[q].x, eu.z - ILHAS[q].z) < ILHAS[q].r); al.innerHTML = `⛰️ Altitude: <b>${Math.round(Math.max(0, eu.y - .2) * 10) / 10} m</b>${k ? ` · ${ILHAS[k].ic} ${esc(ILHAS[k].nome)}` : ""}`; }
+  const al = $("pr-altura"); if (al && PRACA.modo === "pesca" && !PRACA.nado && !PRACA.barco && !PRACA.sub && !PRACA.hist && !PRACA.painel && naIlha(eu.x, eu.z)) { al.hidden = false; const k = Object.keys(ILHAS).find(q => Math.hypot(eu.x - ILHAS[q].x, eu.z - ILHAS[q].z) < ILHAS[q].r); al.innerHTML = `⛰️ Altitude: <b>${Math.round(Math.max(0, eu.y - .2) * 10) / 10} m</b>${k ? ` · ${ILHAS[k].ic} ${esc(ILHAS[k].nome)}` : ""}`; }
 }
 const _montarIlhas3DP6 = montarIlhas3D;
 montarIlhas3D = function (s) { _montarIlhas3DP6(s); try { montarPesca6(s); } catch (e) { console.error(e); } };
@@ -10981,6 +10981,255 @@ const _passoPesca2P6 = passoPesca2;
 passoPesca2 = function (dt, t) { _passoPesca2P6(dt, t); try { passoPesca6(dt, t); } catch (e) { console.error(e); } };
 const _abrirPracaP6 = abrirPraca;
 abrirPraca = function () { _abrirPracaP6(); if (PRACA.casa) try { montarAquarioCasa(); } catch (e) { console.error(e); } };
+/* ===================== Pescaria 7 (pedido do Andre): ilha inicial maior, Ilha no Céu e Competição de pesca todo dia =====================
+   Ilha do Porto maior (ILHAS.porto.r = 21) e é onde a Pescaria começa (acoes.pescaria; nos testes antigos window.PESCA_INICIO_TESTE = "pier" volta para o píer da praia):
+   farol, Estaleiro (loja de barcos), Peixaria (vender), casas, arco de boas-vindas, deque, placa da Competição e a estação do balão (PORTO_NOVO).
+   Ilha no Céu (CEU, nível 3): sobe de balão (PRACA.balao, viagemBalao), anda em cima (alturaChaoPraca/pracaLivre quando eu.y alto), pesca nas nuvens
+   (zona "ceu", pescarNuvens; a boia fica na altura das nuvens, ajusteBoiaCeu) e tem 7 peixes do céu. Competição do dia (G.compPesca): maior peixe do dia
+   contra os moradores (rivaisComp, sorteados pela data); quando o dia vira, cada perfil que pescou ganha o prêmio do lugar (PREMIO_COMP, acertarComp). */
+ILHAS.porto.r = 21;
+const PORTO_NOVO = { farol: [16, -11], estaleiro: [17, 3], peixaria: [-17, 2], casas: [[-14, 13, "#ffe0b0", "#8a3a1a", 2.2], [12, 14, "#d8f0ff", "#2f80ed", -2.4]], arco: [0, 16.6], placa: [-5, 16], balao: [-12, -14] };
+{ const P = ILHAS.porto, o = (d, r) => OBST_ILHA.push({ x: P.x + d[0], z: P.z + d[1], r });
+  o(PORTO_NOVO.farol, 1.5); o(PORTO_NOVO.estaleiro, 1.1); o(PORTO_NOVO.peixaria, 1.1); PORTO_NOVO.casas.forEach(h => o(h, 1.5)); o(PORTO_NOVO.placa, .5); o(PORTO_NOVO.balao, 1.1); }
+const posPorto = d => ({ x: ILHAS.porto.x + d[0], z: ILHAS.porto.z + d[1] });
+/* ---------- Ilha no Céu ---------- */
+const CEU = { x: -70, z: -86, y: 46, r: 12, nivel: 3, nome: "Ilha no Céu", ic: "☁️" }, NUV_Y = CEU.y - 2.6, CEU_BALAO = { dx: 0, dz: 9 };
+const naIlhaCeu = (x, z) => Math.hypot(x - CEU.x, z - CEU.z) < CEU.r - .3 || (Math.abs(x - CEU.x) < .8 && z < CEU.z - CEU.r + 1 && z > CEU.z - CEU.r - 3.2);
+const noCeu = () => !!(PRACA.eu && PRACA.eu.y > CEU.y - 6);
+PEIXES.push(
+  { k: "peixepena", ic: "🪶", nome: "Peixe-pena", z: "ceu", r: 1, p: 24, m: 10, tam: [10, 30], f: 1.1 },
+  { k: "peixesol", ic: "☀️", nome: "Peixe-sol", z: "ceu", r: 2, p: 13, m: 24, tam: [20, 55], f: 1.5 },
+  { k: "peixevento", ic: "🌬️", nome: "Peixe-vento", z: "ceu", r: 2, p: 12, m: 26, tam: [25, 70], f: 1.7 },
+  { k: "arraiaceu", ic: "🪁", nome: "Arraia-das-nuvens", z: "ceu", r: 3, p: 5, m: 62, tam: [80, 220], f: 2.3 },
+  { k: "peixetrovao", ic: "⚡", nome: "Peixe-trovão", z: "ceu", r: 3, p: 4, m: 66, tam: [40, 110], f: 2.5 },
+  { k: "dragaoceu", ic: "🐉", nome: "Dragão-do-céu", z: "ceu", r: 4, p: .6, m: 260, tam: [200, 500], f: 3.4 },
+  { k: "baleiaceu", ic: "🐋", nome: "Baleia-das-nuvens", z: "ceu", r: 5, p: .2, m: 480, tam: [800, 1500], f: 3.8 });
+Object.assign(PEIXE_TAM, Object.fromEntries(PEIXES.map(p => [p.k, [p.tam[0], p.tam[1], p.f]])));
+Object.assign(ARTE_PEIXE, {
+  peixepena: { L: 56, h: 22, cima: "#e8f4ff", barriga: "#ffffff", nad: "#bfe3ff", rabo: "fita", listras: ["#9fd3ff"], borda: "#9fd3ff" },
+  peixesol: { L: 50, h: 32, cima: "#ffb03b", barriga: "#fff3b0", nad: "#ff7a1a", rabo: "redondo", brilho: true, espinhos: true },
+  peixevento: { L: 70, h: 18, cima: "#9fe8ff", barriga: "#f0fcff", nad: "#ffffff", rabo: "garfo", linha: true, transp: .8 },
+  arraiaceu: { L: 76, h: 40, cima: "#c8d8ff", barriga: "#ffffff", nad: "#a8b8ff", rabo: "fita", pintas: "#ffffff", olhoPequeno: true },
+  peixetrovao: { L: 66, h: 24, cima: "#3a3a6a", barriga: "#ffd23f", nad: "#ffd23f", rabo: "garfo", listras: ["#ffd23f"], olhoBrilho: "#fff3b0", dentes: true },
+  baleiaceu: { L: 92, h: 34, cima: "#e8eeff", barriga: "#ffffff", nad: "#c8d4ff", rabo: "cauda", sulcos: true, transp: .85, olhoPequeno: true } });
+ARTE_OUTROS.dragaoceu = (c, t) => serpenteArte(c, t, ["#3d9bff", "#9fe8ff", "#ffffff"], "#ffd23f");
+LUGARES_LIVRO.push("ceu");
+function balaoModelo(cor) {
+  const g = new THREE.Group(), m = (c, ex) => new THREE.MeshLambertMaterial(Object.assign({ color: c }, ex || {}));
+  const tx = texturaCanvas(128, 64, (c, w, h) => { const cs = [cor, "#ffffff", "#ffd23f", "#ffffff"]; for (let i = 0; i < 8; i++) { c.fillStyle = cs[i % 4]; c.fillRect(i * 16, 0, 16, h); } });
+  const env = new THREE.Mesh(new THREE.SphereGeometry(1.7, 18, 14), new THREE.MeshLambertMaterial({ map: tx })); env.position.y = 4.8; env.scale.y = 1.2; g.add(env);
+  const boca = new THREE.Mesh(new THREE.CylinderGeometry(.5, .3, .5, 12), m("#c0392b")); boca.position.y = 2.75; g.add(boca);
+  const cesto = new THREE.Mesh(new THREE.BoxGeometry(1.2, .7, 1.2), m("#a0703f")); cesto.position.y = .35; g.add(cesto);
+  for (const [x, z] of [[-.55, -.55], [.55, -.55], [-.55, .55], [.55, .55]]) { const c = new THREE.Mesh(new THREE.CylinderGeometry(.025, .025, 2.2, 4), m("#5a3a1e")); c.position.set(x * .8, 1.75, z * .8); g.add(c); }
+  return g;
+}
+function viagemBalao(subir) {
+  const eu = PRACA.eu, nome = perfil(); if (!eu || PRACA.balao) return;
+  if (subir && nivelPesca(nome) < CEU.nivel) { toast(`🔒 A ${CEU.nome} precisa do nível ${CEU.nivel} de pescador`); return; }
+  if (PRACA.pesca) pararPesca(); fecharPainelPraca && PRACA.painel && fecharPainelPraca();
+  const a = posPorto(PORTO_NOVO.balao), baixo = { x: a.x, z: a.z + 2.3, y: .2 }, alto = { x: CEU.x + CEU_BALAO.dx, z: CEU.z + CEU_BALAO.dz - 2.4, y: CEU.y };
+  const md = balaoModelo(subir ? "#ff4d6d" : "#2f80ed"); eu.m.g.add(md); if (eu.m.petW) eu.m.petW = null;
+  PRACA.balao = { t: 0, dur: 7, de: subir ? baixo : alto, para: subir ? alto : baixo, md, subir };
+  toast(subir ? "🎈 Subindo para a Ilha no Céu!" : "🎈 Descendo para a Ilha do Porto!"); if (typeof tocarNotas === "function") tocarNotas([[60, 64, 0, .4, "sine"], [64, 67, .4, .4, "sine"], [67, 72, .8, .6, "sine"]]);
+}
+function passoBalao(dt) {
+  const R = PRACA.balao, eu = PRACA.eu; if (!R) return; R.t += dt; const q = Math.min(1, R.t / R.dur), sm = x => x * x * (3 - 2 * x), topo = CEU.y + 4;
+  let x, z, y; if (R.subir) { const hq = sm(Math.max(0, Math.min(1, (q - .25) / .55))); x = R.de.x + (R.para.x - R.de.x) * hq; z = R.de.z + (R.para.z - R.de.z) * hq; y = q < .8 ? R.de.y + (topo - R.de.y) * sm(Math.min(1, q / .7)) : topo + (R.para.y - topo) * sm((q - .8) / .2); }
+  else { const hq = sm(Math.max(0, Math.min(1, (q - .2) / .55))); x = R.de.x + (R.para.x - R.de.x) * hq; z = R.de.z + (R.para.z - R.de.z) * hq; y = q < .2 ? R.de.y + (topo - R.de.y) * sm(q / .2) : topo + (R.para.y - topo) * sm((q - .2) / .8); }
+  eu.x = x; eu.z = z; eu.y = y; eu.vy = 0; R.md.rotation.y = Math.sin(R.t) * .15;
+  if (q >= 1) { if (R.md.parent) R.md.parent.remove(R.md); PRACA.balao = null; eu.x = R.para.x; eu.z = R.para.z; eu.y = R.para.y; toast(R.subir ? "☁️ Você chegou na Ilha no Céu! Pesque nas nuvens pela beirada." : "⚓ De volta à Ilha do Porto!"); }
+}
+const _quadroPracaCeu = quadroPraca;
+quadroPraca = function (ts) {
+  if (!PRACA.on || !PRACA.balao) return _quadroPracaCeu(ts);
+  const gm = PRACA.mov, gk = PRACA.keys; PRACA.mov = { x: 0, y: 0 }; PRACA.keys = {}; try { return _quadroPracaCeu(ts); } finally { PRACA.mov = gm; PRACA.keys = gk; }
+};
+// andar em cima da Ilha no Céu (não deixa cair pela beirada) e nada de nadar lá em cima
+const _pracaLivreCeu = pracaLivre;
+pracaLivre = function (x, z) { if (noCeu()) return naIlhaCeu(x, z) && !(Math.hypot(x - CEU.x - 3, z - CEU.z + 2) < 1.6); return _pracaLivreCeu(x, z); };
+const _alturaChaoCeu = alturaChaoPraca;
+alturaChaoPraca = function (x, z, y) { const h = _alturaChaoCeu(x, z, y); if (y != null && y > CEU.y - 6 && naIlhaCeu(x, z)) return Math.max(h, CEU.y); return h; };
+const _regiaoNadoCeu = regiaoNado;
+regiaoNado = function (x, z) { if (PRACA.balao || noCeu()) return false; return _regiaoNadoCeu(x, z); };
+const _lugarPescaLivreCeu = lugarPescaLivre;
+lugarPescaLivre = function () { if (noCeu() || PRACA.balao) return null; return _lugarPescaLivreCeu(); };
+function beiradaCeu() {   // pode pescar nas nuvens: perto da beirada, olhando para fora
+  const eu = PRACA.eu; if (!noCeu() || PRACA.pesca || PRACA.balao) return false; const dx = eu.x - CEU.x, dz = eu.z - CEU.z, d = Math.hypot(dx, dz);
+  if (Math.abs(dx) < .8 && dz < -CEU.r + 1) return true;   // píer das nuvens
+  if (d < CEU.r - 2.6) return false; const fx = -Math.sin(eu.r), fz = -Math.cos(eu.r); return (fx * dx + fz * dz) / d > .5;
+}
+function pescarNuvens() {
+  const eu = PRACA.eu; if (!beiradaCeu()) return; const r = eu.r; comecarPesca(); eu.r = r;
+  if (PRACA.pesca) { Object.assign(PRACA.pesca, { zona: "ceu", dirR: r, base: { x: eu.x, z: eu.z }, dir: { x: -Math.sin(r), z: -Math.cos(r) } }); mostrarHudPesca(); }
+}
+const _lancarPescaCeu = lancarPesca;
+lancarPesca = function (P) { _lancarPescaCeu(P); if (P.zona === "ceu" && P.alvo) P.alvo.y = NUV_Y; };
+function ajusteBoiaCeu() {
+  const P = PRACA.pesca, B = PRACA.bosque; if (!P || P.zona !== "ceu" || !B || (P.fase !== "espera" && P.fase !== "briga")) return;
+  const bo = B.boia.position; bo.y += NUV_Y; if (B.sombra) { B.sombra.position.y = NUV_Y - .05; }
+  const eu = PRACA.eu, vara = eu.m.vara; if (!vara || !vara.userData.ponta) return; const ponta = new THREE.Vector3(); eu.m.g.updateMatrixWorld(true); vara.userData.ponta.getWorldPosition(ponta);
+  const ps = B.linha.geometry.attributes.position, n = ps.count; for (let i = 0; i < n; i++) { const q = i / (n - 1); ps.setXYZ(i, ponta.x + (bo.x - ponta.x) * q, ponta.y + (bo.y - ponta.y) * q - Math.sin(Math.PI * q) * .3, ponta.z + (bo.z - ponta.z) * q); } ps.needsUpdate = true; B.linha.geometry.computeBoundingSphere();
+}
+/* ---------- Competição de pesca do dia ---------- */
+const PREMIO_COMP = [300, 150, 75], PREMIO_COMP_PARTICIPAR = 20;
+function rivaisComp(dia) {
+  let s = [...("comp" + dia)].reduce((a, ch) => a * 31 + ch.charCodeAt(0), 11) % 2147483647; const rnd = () => (s = (s * 16807) % 2147483647) / 2147483647;
+  const nomes = Object.values(NPC_ILHA).map(n => n.nome).concat(["🧓 Vovô Pescador"]), ok = PEIXES.filter(p => p.r >= 2 && p.r <= 4 && !p.evento && !p.chefe && p.k !== "bau" && p.tam[1] >= 60 && p.z !== "ceu" && p.z !== "abismo"), l = [];
+  while (l.length < 4) { const n = nomes[Math.floor(rnd() * nomes.length)]; if (l.some(x => x.nome === n)) continue; const p = ok[Math.floor(rnd() * ok.length)], tam = Math.round(p.tam[0] + (p.tam[1] - p.tam[0]) * (.3 + rnd() * .7)); l.push({ nome: n, k: p.k, tam, rival: true }); }
+  return l;
+}
+function compEstado() { G.compPesca = G.compPesca || { dia: diaBR(), por: {} }; G.compPesca.por = G.compPesca.por || {}; return G.compPesca; }
+function placarComp(c) { const l = rivaisComp(c.dia).concat(Object.entries(c.por).map(([nome, e]) => ({ nome, k: e.k, tam: e.tam }))); return l.sort((a, b) => b.tam - a.tam); }
+function acertarComp() {   // o dia virou: dá o prêmio de ontem para quem pescou
+  const c = compEstado(), hoje = diaBR(); if (c.dia === hoje) return;
+  const pl = placarComp(c), res = [];
+  for (const nome of Object.keys(c.por)) { const lug = pl.findIndex(x => !x.rival && x.nome === nome) + 1, pr = PREMIO_COMP[lug - 1] || PREMIO_COMP_PARTICIPAR; G.banco[nome] = Math.round(((G.banco[nome] || 0) + pr) * 10) / 10; res.push({ nome, lugar: lug, premio: pr }); }
+  G.compPesca = { dia: hoje, por: {}, ultimo: res.length ? { dia: c.dia, res } : c.ultimo };
+  if (res.length) { salvarPlacar(); const eu = res.find(r => r.nome === perfil()); if (eu) toast(`🏆 Competição de ontem: você ficou em ${eu.lugar}º lugar! +${eu.premio} moedas`); }
+}
+function lugarComp(nome) { const c = compEstado(); if (!c.por[nome]) return 0; return placarComp(c).findIndex(x => !x.rival && x.nome === nome) + 1; }
+const _pegarPeixeComp = pegarPeixe;
+pegarPeixe = function (P) {
+  const px = P.px, tam = P.tam, nome = perfil(); _pegarPeixeComp(P); if (!px || PRACA.pesca === P || px.r < 1 || px.k === "bau") return;
+  acertarComp(); const c = compEstado(), antes = lugarComp(nome), e = c.por[nome];
+  if (!e || tam > e.tam) { c.por[nome] = { k: px.k, tam }; salvar(); const dep = lugarComp(nome); if (dep < antes || !antes) setTimeout(() => toast(`🏆 Competição do dia: você está em ${dep}º lugar com ${fmtTam(tam)}!`), 2500); }
+};
+const fimDoDiaTxt = () => { const ms = Date.now() - 3 * 3600000, f = 86400000 - (ms % 86400000), h = Math.floor(f / 3600000), m = Math.floor(f % 3600000 / 60000); return `${h}h${String(m).padStart(2, "0")}`; };
+function compHTML() {
+  acertarComp(); const c = compEstado(), nome = perfil(), pl = placarComp(c), meu = c.por[nome];
+  return `<div class="mi-caixa"><p class="lb-sub">🏆 Todo dia: quem pescar o <b>maior peixe</b> ganha! Vale qualquer peixe (menos lixo). Acaba em <b>${fimDoDiaTxt()}</b> (meia-noite) e o prêmio cai na sua conta quando o dia virar.</p>
+    <p class="pp-mini">🥇 ${PREMIO_COMP[0]} · 🥈 ${PREMIO_COMP[1]} · 🥉 ${PREMIO_COMP[2]} · quem participou ganha ${PREMIO_COMP_PARTICIPAR} moedas</p>
+    ${pl.map((x, i) => `<div class="pp-item" style="${!x.rival && x.nome === nome ? "outline:2px solid #ffd23f;border-radius:10px" : ""}"><span class="aq-ic">${["🥇", "🥈", "🥉"][i] || `${i + 1}º`}</span><div><b>${esc(x.nome)}</b><small>${esc((PEIXES.find(p => p.k === x.k) || {}).nome || "")} · ${fmtTam(x.tam)}</small></div><img src="${urlPeixe(x.k)}" alt="" style="width:64px;height:32px"></div>`).join("")}
+    <p class="pp-mini">${meu ? `Seu maior hoje: <b>${fmtTam(meu.tam)}</b> (${lugarComp(nome)}º lugar)` : "Você ainda não pescou hoje. Vai lá!"}</p>
+    ${c.ultimo ? `<p class="pp-mini">Ontem: ${c.ultimo.res.map(r => `${esc(r.nome)} ${r.lugar}º (+${r.premio})`).join(" · ")}</p>` : ""}</div>`;
+}
+const _linhasEventosComp = linhasEventosExtra;
+linhasEventosExtra = function () { const l = _linhasEventosComp(); if (PRACA.modo === "pesca") { const n = perfil(), lug = lugarComp(n); l.push(lug ? `🏆 <b>Competição do dia</b>: você está em ${lug}º · acaba em ${fimDoDiaTxt()}` : `🏆 <b>Competição do dia</b>: pesque o maior peixe! Acaba em ${fimDoDiaTxt()}`); } return l; };
+/* ---------- lugares (botões ao chegar perto) ---------- */
+const _lugaresPracaP7 = lugaresPraca;
+lugaresPraca = function () {
+  const l = _lugaresPracaP7(); if (PRACA.barco || PRACA.kart || PRACA.pesca || PRACA.naRoda || PRACA.balao || PRACA.modo !== "pesca") return l;
+  const novos = [], eu = PRACA.eu;
+  if (noCeu()) {
+    novos.push({ x: CEU.x + CEU_BALAO.dx, z: CEU.z + CEU_BALAO.dz - 1.6, r: 2.2, txt: "🎈 Descer de balão", abrir: () => viagemBalao(false) },
+      { x: CEU.x - 3, z: CEU.z + 3, r: 1.8, txt: "💬 🪽 Guardiã Brisa", abrir: () => abrirPainelPraca("🪽 Guardiã Brisa", ceuNpcHTML) });
+    if (beiradaCeu()) novos.push({ x: eu.x, z: eu.z, r: .5, txt: "🎣 Pescar nas nuvens", abrir: pescarNuvens });
+  } else {
+    const b = posPorto(PORTO_NOVO.balao), e = posPorto(PORTO_NOVO.estaleiro), px = posPorto(PORTO_NOVO.peixaria), pc = posPorto(PORTO_NOVO.placa);
+    novos.push({ x: b.x, z: b.z + 2, r: 2, txt: "🎈 Subir para a Ilha no Céu", abrir: () => viagemBalao(true) },
+      { x: e.x - 1.4, z: e.z, r: 1.7, txt: "⛵ Estaleiro (barcos)", abrir: () => { PRACA.pescaAba = "barcos"; abrirPainelPraca("⛵ Estaleiro", lojaPescaHTML); } },
+      { x: px.x + 1.4, z: px.z, r: 1.7, txt: "🐟 Peixaria (vender)", abrir: () => { PRACA.pescaAba = "vender"; abrirPainelPraca("🐟 Peixaria", lojaPescaHTML); } },
+      { x: pc.x, z: pc.z + 1.2, r: 1.6, txt: "🏆 Competição do dia", abrir: () => abrirPainelPraca("🏆 Competição do dia", compHTML) });
+  }
+  const i = l.findIndex(x => x.txt === "🎣 Pescar aqui"); if (i >= 0) l.splice(i, 0, ...novos); else l.push(...novos); return l;
+};
+function ceuNpcHTML() {
+  const aq = (G.peixes || {})[perfil()] || {};
+  return `<div class="mi-caixa"><p class="lb-sub">🪽 "Bem-vindo lá em cima! Vá até a beirada, olhe para as nuvens e pesque. Os peixes daqui nadam no vento!"</p>
+    ${PEIXES.filter(p => p.z === "ceu").map(p => `<div class="pp-item"><img src="${urlPeixe(p.k, !aq[p.k])}" alt="" style="width:64px;height:32px"><div><b>${aq[p.k] ? esc(p.nome) : "???"}</b><small>${RARIDADES[p.r] ? RARIDADES[p.r][0] : ""}</small></div><span>${aq[p.k] ? "✅" : ""}</span></div>`).join("")}</div>`;
+}
+/* ---------- 3D: Porto maior e Ilha no Céu ---------- */
+function montarPesca7(s) {
+  const B = PRACA.bosque, V = B.p7 = { luzFarol: null, nuvens: [], balaoPorto: null };
+  const mat = (c, ex) => new THREE.MeshLambertMaterial(Object.assign({ color: c }, ex || {})), add = (geo, c, x, y, z, pai = s) => { const o = new THREE.Mesh(geo, typeof c === "string" ? mat(c) : c); o.position.set(x, y, z); pai.add(o); return o; };
+  const placa = (pai, txt, x, y, z, w, fundo) => { const p = add(new THREE.PlaneGeometry(w, w * .22), new THREE.MeshBasicMaterial({ map: texTexto(txt, "#ffffff", fundo, 512, 110, 44), side: THREE.DoubleSide }), x, y, z, pai); return p; };
+  const palmeira = (g, x, z) => { add(new THREE.CylinderGeometry(.12, .18, 2.6, 6), "#8a6a3a", x, 1.5, z, g); for (let i = 0; i < 6; i++) { const f = add(new THREE.ConeGeometry(.25, 1.7, 4), "#3fa34d", x, 2.8, z, g); f.rotation.z = Math.PI / 2.3; f.rotation.y = i * 1.05; } };
+  const barraca = (g, x, z, cor, txt, rot) => { const b = new THREE.Group(); b.position.set(x, .2, z); b.rotation.y = rot || 0; g.add(b); add(new THREE.BoxGeometry(2.2, .9, .9), "#a0703f", 0, .45, 0, b); [-1, 1].forEach(dx => add(new THREE.BoxGeometry(.1, 2.3, .1), "#6b4423", dx, 1.15, -.4, b));
+    const lis = texturaCanvas(128, 32, (c, w, h) => { for (let i = 0; i < 8; i++) { c.fillStyle = i % 2 ? "#ffffff" : cor; c.fillRect(i * 16, 0, 16, h); } }); add(new THREE.BoxGeometry(2.5, .1, 1.4), new THREE.MeshLambertMaterial({ map: lis }), 0, 2.3, .1, b).rotation.x = .2; placa(b, txt, 0, 1.75, .47, 2.2, cor); return b; };
+  // ---- Porto maior ----
+  const P = ILHAS.porto, g = new THREE.Group(); g.position.set(P.x, 0, P.z); s.add(g); const N = PORTO_NOVO;
+  { const [x, z] = N.farol; for (let i = 0; i < 6; i++) add(new THREE.CylinderGeometry(1 - i * .08, 1.08 - i * .08, 1.3, 16), i % 2 ? "#e63946" : "#ffffff", x, .85 + i * 1.3, z, g);
+    add(new THREE.CylinderGeometry(.75, .75, .9, 12), mat("#fff3b0", { emissive: "#ffd23f", emissiveIntensity: .8 }), x, 8.5, z, g); add(new THREE.ConeGeometry(.95, .8, 12), "#2a2a2a", x, 9.35, z, g);
+    const luz = new THREE.Mesh(new THREE.ConeGeometry(1.4, 9, 16, 1, true), new THREE.MeshBasicMaterial({ color: "#fff3b0", transparent: true, opacity: .18, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending }));
+    luz.rotation.z = Math.PI / 2; luz.position.x = 4.5; const piv = new THREE.Group(); piv.position.set(x, 8.5, z); piv.add(luz); g.add(piv); V.luzFarol = piv; }
+  barraca(g, N.estaleiro[0], N.estaleiro[1], "#2f80ed", "⛵ Estaleiro", -Math.PI / 2); barraca(g, N.peixaria[0], N.peixaria[1], "#ff8a1f", "🐟 Peixaria", Math.PI / 2);
+  for (const [k, dz] of [["lancha", 6.5], ["iate", -1.5], ["jetski", 9.5]]) { const b = modeloBarcoTipo(k); b.position.set(23.6, .05, dz); b.rotation.y = Math.PI; g.add(b); }
+  for (const [x, z, parede, telhado, rot] of N.casas) { const h = new THREE.Group(); h.position.set(x, .2, z); h.rotation.y = rot; g.add(h); add(new THREE.BoxGeometry(2.4, 1.7, 2.1), parede, 0, .85, 0, h); const te = add(new THREE.ConeGeometry(2, 1.2, 4), telhado, 0, 2.3, 0, h); te.rotation.y = Math.PI / 4; add(new THREE.BoxGeometry(.55, .95, .06), "#6b4423", 0, .48, 1.06, h); for (const dx of [-.7, .7]) add(new THREE.BoxGeometry(.42, .4, .06), "#bfe3ff", dx, 1.05, 1.06, h); }
+  { const [x, z] = N.arco; for (const dx of [-1.6, 1.6]) add(new THREE.BoxGeometry(.25, 3.2, .25), "#6b4423", x + dx, 1.8, z, g); add(new THREE.BoxGeometry(3.6, .25, .3), "#6b4423", x, 3.4, z, g); placa(g, "⚓ Bem-vindo à Ilha do Porto!", x, 3.9, z + .16, 3.8, "#0b6fa8").rotation.y = 0; }
+  { const d = add(new THREE.BoxGeometry(6, .08, 3.2), "#a0703f", 0, .22, 18.8, g); for (let i = 0; i < 7; i++) add(new THREE.BoxGeometry(.04, .09, 3.2), "#7a5230", -2.6 + i * .86, .24, 18.8, g); d.userData = {}; }
+  { const [x, z] = N.placa; for (const dx of [-.9, .9]) add(new THREE.BoxGeometry(.12, 2.2, .12), "#6b4423", x + dx, 1.2, z, g); placa(g, "🏆 Competição do dia", x, 2.1, z + .08, 2.2, "#c8961a"); add(new THREE.BoxGeometry(2, 1, .08), "#3a2a1a", x, 1.3, z, g); }
+  { const [x, z] = N.balao; add(new THREE.CylinderGeometry(1.4, 1.5, .3, 18), "#c8a870", x, .3, z, g); const b = balaoModelo("#ff4d6d"); b.position.set(x, .45, z); g.add(b); V.balaoPorto = b; placa(g, "🎈 Balão para a Ilha no Céu", x, 2.2, z + 1.55, 2.6, "#ff4d6d"); }
+  [[-18, -8], [8, -18], [-7, -19], [18, 12], [-19, 7], [14, -16], [-15, -15]].forEach(([x, z]) => palmeira(g, x, z));
+  for (const [x, z] of [[15.5, 6], [15.2, 6.7], [-15.6, 4.2], [-15, 4.8]]) add(new THREE.CylinderGeometry(.3, .3, .6, 10), "#8a5a2b", x, .5, z, g);
+  for (const [x, z] of [[15.6, -.8], [-15.4, -.6]]) add(new THREE.BoxGeometry(.7, .7, .7), "#c08a4a", x, .55, z, g);
+  // ---- Ilha no Céu ----
+  const c = new THREE.Group(); c.position.set(CEU.x, CEU.y, CEU.z); s.add(c); V.ceu = c;
+  add(new THREE.CylinderGeometry(CEU.r, CEU.r - .4, .5, 40), "#7dd36a", 0, -.25, 0, c);
+  const rocha = add(new THREE.ConeGeometry(CEU.r - .3, 13, 14), "#8a7a6a", 0, -7, 0, c); rocha.rotation.x = Math.PI;
+  for (let i = 0; i < 10; i++) { const a = i / 10 * Math.PI * 2, p = add(new THREE.DodecahedronGeometry(.6 + (i % 3) * .3), "#8a7a6a", Math.cos(a) * (CEU.r + 3 + (i % 2) * 2), -3 - (i % 4), Math.sin(a) * (CEU.r + 3 + (i % 2) * 2), c); p.userData.boia = i; V.nuvens.push({ o: p, y0: p.position.y, f: i }); }
+  for (const [x, z, cor] of [[4, 4, "#ffb3d9"], [-5, -5, "#c8b3ff"], [6, -5, "#ffb3d9"], [-7, 2, "#b3e8ff"], [2, -8, "#c8b3ff"]]) { add(new THREE.CylinderGeometry(.14, .2, 1.8, 6), "#8a6a5a", x, .9, z, c); add(new THREE.SphereGeometry(1.1, 12, 10), cor, x, 2.2, z, c); }
+  { const t = new THREE.Group(); t.position.set(3, 0, -2); c.add(t); for (const [x, z] of [[-1.2, -1.2], [1.2, -1.2], [-1.2, 1.2], [1.2, 1.2]]) add(new THREE.CylinderGeometry(.18, .18, 2.6, 10), "#ffffff", x, 1.3, z, t); add(new THREE.CylinderGeometry(1.9, 1.9, .3, 16), "#ffffff", 0, 2.75, 0, t); add(new THREE.ConeGeometry(2, .9, 16), "#ffd23f", 0, 3.35, 0, t); }
+  const arco = ["#e63946", "#ff8a1f", "#ffd23f", "#3fa34d", "#2f80ed", "#8a3cff"]; arco.forEach((cor, i) => { const a = add(new THREE.TorusGeometry(9 - i * .35, .17, 6, 40, Math.PI), new THREE.MeshBasicMaterial({ color: cor, transparent: true, opacity: .7 }), 0, 0, -1, c); a.rotation.y = .4; });
+  { add(new THREE.BoxGeometry(1.5, .16, 3.4), "#a0703f", 0, .05, -CEU.r - 1.4, c); placa(c, "🎣 Pescar nas nuvens", -1.4, 1.2, -CEU.r + .6, 2.2, "#3d9bff"); add(new THREE.BoxGeometry(.1, 1.2, .1), "#6b4423", -1.4, .6, -CEU.r + .58, c); }
+  { const b = balaoModelo("#2f80ed"); b.position.set(CEU_BALAO.dx, 0, CEU_BALAO.dz + .2); c.add(b); V.balaoCeu = b; placa(c, "🎈 Descer para o Porto", CEU_BALAO.dx, 2.2, CEU_BALAO.dz + 1.6, 2.4, "#2f80ed"); }
+  { const n = pracaModelo({ nome: "🪽 Guardiã Brisa", skin: "classico", cor: "#ffffff", pele: "#f1c27d" }); n.g.position.set(-3, 0, 3); c.add(n.g); V.npc = n; }
+  const tnuv = texturaCanvas(128, 64, (cc, w, h) => { cc.fillStyle = "rgba(255,255,255,.95)"; for (const [x, y, r] of [[30, 38, 20], [55, 30, 26], [82, 34, 22], [102, 40, 16], [64, 44, 22]]) { cc.beginPath(); cc.arc(x, y, r, 0, 7); cc.fill(); } });
+  for (let i = 0; i < 26; i++) { const a = i / 26 * Math.PI * 2, rr = CEU.r + 1 + (i % 3) * 2.2, sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: tnuv, transparent: true, depthWrite: false, opacity: .95 })); sp.scale.set(7, 3.5, 1); sp.position.set(Math.cos(a) * rr, NUV_Y - CEU.y - 1.4 - (i % 2) * .6, Math.sin(a) * rr); c.add(sp); V.nuvens.push({ o: sp, y0: sp.position.y, f: i }); }
+}
+function passoPesca7(dt, t) {
+  const eu = PRACA.eu; if (!eu) return; passoBalao(dt); ajusteBoiaCeu();
+  const V = PRACA.bosque && PRACA.bosque.p7; if (V) { if (V.luzFarol) V.luzFarol.rotation.y = t * .8; for (const n of V.nuvens) n.o.position.y = n.y0 + Math.sin(t * .6 + n.f) * .25;
+    if (V.balaoPorto) { V.balaoPorto.position.y = .45 + Math.sin(t * 1.3) * .08; V.balaoPorto.visible = !PRACA.balao; } if (V.balaoCeu) V.balaoCeu.visible = !PRACA.balao; if (V.npc) { V.npc.corpo.rotation.y = Math.sin(t * .6) * .5; V.npc.bracoD.rotation.x = Math.sin(t * 2) * .4; } }
+  const al = $("pr-altura"); if (al && PRACA.painel) al.hidden = true; else if (al && noCeu() && !PRACA.balao) { al.hidden = false; al.innerHTML = `⛰️ Altitude: <b>${Math.round(eu.y)} m</b> · ${CEU.ic} ${CEU.nome}`; }
+  if (al && PRACA.balao) { al.hidden = false; al.innerHTML = `🎈 Altitude: <b>${Math.round(eu.y)} m</b>`; }
+  if (!PRACA.p7t || t - PRACA.p7t > 5) { PRACA.p7t = t; acertarComp(); }
+}
+const _montarIlhas3DP7 = montarIlhas3D;
+montarIlhas3D = function (s) { _montarIlhas3DP7(s); try { montarPesca7(s); } catch (e) { console.error(e); } };
+const _passoPesca2P7 = passoPesca2;
+passoPesca2 = function (dt, t) { _passoPesca2P7(dt, t); try { passoPesca7(dt, t); } catch (e) { console.error(e); } };
+const _fecharPracaP7 = fecharPraca;
+fecharPraca = function (irLobby) { if (PRACA.balao && PRACA.balao.md && PRACA.balao.md.parent) PRACA.balao.md.parent.remove(PRACA.balao.md); PRACA.balao = null; return _fecharPracaP7(irLobby); };
+// a Pescaria começa na Ilha do Porto (a ilha inicial)
+const _acoesPescariaP7 = acoes.pescaria;
+acoes.pescaria = () => {
+  _acoesPescariaP7(); const eu = PRACA.eu; if (!PRACA.on || !eu || window.PESCA_INICIO_TESTE === "pier") return;
+  const c = chegadaIlha("porto"); eu.x = c.x; eu.z = c.z; eu.y = .2; eu.vy = 0; eu.r = 0; PRACA.yaw = 0; PRACA.alt = .35;
+  setTimeout(() => toast("⚓ Bem-vindo à Ilha do Porto! Loja, Estaleiro, Peixaria, Vovô e a Competição do dia ficam aqui. Pegue o ⛵ barco no cais para as outras ilhas."), 600);
+};
+/* ===================== Peixes de evento (pedido do Andre): peixes que só vêm durante um evento =====================
+   Cada um tem "evento" e só entra no sorteio enquanto o evento acontece (eventoPeixeExtra, chamado por eventoPeixeOk).
+   Nomes dos eventos no Livro dos peixes: nomeEventoPeixe. Os chefes não têm mais corações (pedido do Andre: era difícil demais). */
+PEIXES.push(
+  { k: "peixetrofeu", ic: "🏆", nome: "Peixe-troféu", z: "todos", r: 4, p: 2.5, m: 220, tam: [40, 90], f: 2.8, evento: "torneio" },
+  { k: "peixemeteoro", ic: "☄️", nome: "Peixe-meteoro", z: "todos", r: 4, p: 2.5, m: 240, tam: [30, 80], f: 2.9, evento: "meteoro" },
+  { k: "guardachuva", ic: "☂️", nome: "Peixe-guarda-chuva", z: "todos", r: 3, p: 6, m: 90, tam: [20, 50], f: 2.2, evento: "chuvapeixes" },
+  { k: "peixecoroado", ic: "👑", nome: "Peixe-coroado", z: "todos", r: 4, p: 2.5, m: 260, tam: [50, 120], f: 3, evento: "noitechefes" },
+  { k: "peixemutante", ic: "🧬", nome: "Peixe-mutante", z: "todos", r: 4, p: 2.5, m: 230, tam: [30, 90], f: 2.9, evento: "mutacao" },
+  { k: "enguiatempestade", ic: "🌩️", nome: "Enguia-tempestade", z: "todos", r: 4, p: 2, m: 250, tam: [100, 260], f: 3.1, evento: "tempestade" },
+  { k: "peixeonda", ic: "🌊", nome: "Peixe-onda", z: "mar", r: 4, p: 3, m: 260, tam: [60, 150], f: 3, evento: "monstro" },
+  { k: "medusaaurora", ic: "🪼", nome: "Medusa-aurora", z: "todos", r: 4, p: 2, m: 240, tam: [20, 60], f: 2.7, evento: "aurora" },
+  { k: "peixenevoa", ic: "🌫️", nome: "Peixe-névoa", z: "todos", r: 3, p: 5, m: 100, tam: [20, 60], f: 2.2, evento: "neblina" });
+Object.assign(PEIXE_TAM, Object.fromEntries(PEIXES.map(p => [p.k, [p.tam[0], p.tam[1], p.f]])));
+Object.assign(ARTE_PEIXE, {
+  peixetrofeu: { L: 62, h: 28, cima: "#ffd23f", barriga: "#fff3b0", nad: "#c8961a", rabo: "garfo", brilho: true, coroa: true, borda: "#a87a10" },
+  peixemeteoro: { L: 64, h: 26, cima: "#5a3a2a", barriga: "#ff8a3a", nad: "#ffb03b", rabo: "fita", rachas: true, olhoBrilho: "#ffd23f" },
+  guardachuva: { L: 50, h: 34, cima: "#ff4d6d", barriga: "#ffe0e8", nad: "#ffffff", rabo: "redondo", listras: ["#ffffff", "#ff4d6d"], borda: "#c0392b" },
+  peixecoroado: { L: 66, h: 28, cima: "#8a3cff", barriga: "#e8d8ff", nad: "#ffd23f", rabo: "cauda", coroa: true, brilho: true },
+  peixemutante: { L: 60, h: 26, cima: "#37d99a", barriga: "#c8ffe8", nad: "#c26dff", rabo: "garfo", pintas: "#c26dff", olhoBrilho: "#c8ff3a", espinhos: true },
+  peixeonda: { L: 74, h: 24, cima: "#1f4e8c", barriga: "#9fe0ff", nad: "#ffffff", rabo: "tubarao", listras: ["#9fe0ff"], dorsalGrande: true },
+  peixenevoa: { L: 60, h: 24, cima: "#c8d0d8", barriga: "#f0f4f8", nad: "#e0e8f0", rabo: "fita", transp: .55, olhoBrilho: "#ffffff" } });
+Object.assign(ARTE_OUTROS, {
+  enguiatempestade: (c, t) => serpenteArte(c, t, ["#2a2a5a", "#5a5aa0", "#ffd23f"], "#fff3b0"),
+  medusaaurora: (c, t) => { const g = c.createLinearGradient(60, 20, 140, 60); g.addColorStop(0, "#3dffd8"); g.addColorStop(.5, "#9b5de5"); g.addColorStop(1, "#ff6ad5"); c.globalAlpha = .85; c.fillStyle = g;
+    c.beginPath(); c.ellipse(100, 42, 38, 26, 0, Math.PI, 0); c.closePath(); c.fill(); c.strokeStyle = "#c8fff4"; c.lineWidth = 3;
+    for (let i = 0; i < 6; i++) { c.beginPath(); c.moveTo(70 + i * 12, 42); for (let y = 0; y < 40; y += 5) c.lineTo(70 + i * 12 + Math.sin(y * .25 + t * 4 + i) * 4, 44 + y); c.stroke(); } c.globalAlpha = 1;
+    c.fillStyle = "#fff"; c.beginPath(); c.arc(88, 32, 3, 0, 7); c.arc(112, 32, 3, 0, 7); c.fill(); } });
+function eventoPeixeExtra(p) {
+  try {
+    if (p.evento === "torneio") return !!eventoMar("torneio");
+    if (p.evento === "meteoro") return !!eventoMar("meteoro");
+    if (p.evento === "chuvapeixes") return !!chuvaPeixesAgora();
+    if (p.evento === "noitechefes") return !!noiteDosChefes();
+    if (p.evento === "monstro") return !!monstroAgora();
+  } catch (e) {}
+  return false;
+}
+const EVENTO_PEIXE_NOME = { estrelas: "🌠 Chuva de estrelas", sangue: "🔴 Lua de sangue", natal: "🎄 Festa de Natal", cacada: "🦈 Caçada", migracao: "🐋 Migração",
+  torneio: "🏆 Torneio", meteoro: "☄️ Meteoro", chuvapeixes: "🐟 Chuva de peixes", noitechefes: "👑 Noite dos chefes", mutacao: "🧬 Onda de mutações",
+  tempestade: "⛈️ Tempestade", monstro: "🐉 Rei das Ondas", aurora: "🌌 Aurora", neblina: "🌫️ Neblina" };
+CHEFES_PESCA.forEach(c => (c.vidas = 1));   // nenhum chefe tem corações a mais (nem o Rei do Abismo)
+function nomeEventoPeixe(ev) { return (typeof EVENTO_PEIXE_NOME !== "undefined" && EVENTO_PEIXE_NOME[ev]) || ev; }
 </script>
 
 <script>
@@ -14156,6 +14405,9 @@ const FRASES = [
   "Oi! 👋", "Bora jogar?", "Me chama na sala!", "Já vou!", "Agora não posso", "GG! 🏆",
   "Boa jogada!", "Kkkkk 😂", "Revanche?", "Você é muito bom!", "Quase!", "Valeu!",
   "Tô online", "Partiu!", "Daqui a pouco", "Tchau! 👋",
+  // frases novas entram só aqui no fim (pela rede vai o número)
+  "Bora pescar? 🎣", "Peguei um chefe! 👑", "Me espera no Porto! ⚓", "Vem na Ilha no Céu! ☁️", "Olha meu peixe! 🐟", "Me segue! 🏃",
+  "Pega-pega?", "Que legal! 🤩", "Bom dia! ☀️", "Boa noite! 🌙", "Socorro! 😱", "Vamos de barco? ⛵",
 ];
 const chats = () => (G.chat = G.chat || {});
 const conversa = c => (chats()[c] = chats()[c] || []);
@@ -14463,7 +14715,7 @@ function prDonoRecebe(conn, d) {
   }
   if (!id) return;
   const c = PR.conns.get(id);
-  if (d.t === "p") { const n = v => Math.max(-230, Math.min(230, +v || 0)); c.pos = [n(d.x), n(d.z), +d.r || 0, Math.max(0, Math.min(30, +d.y || 0)), (+d.e || 0) & 127]; pracaPos(id, ...c.pos); }
+  if (d.t === "p") { const n = v => Math.max(-230, Math.min(230, +v || 0)); c.pos = [n(d.x), n(d.z), +d.r || 0, Math.max(0, Math.min(60, +d.y || 0)), (+d.e || 0) & 127]; pracaPos(id, ...c.pos); }
   else if (d.t === "info") { c.info = prInfoLimpa(d.info); pracaOutro(id, c.info); prMandarInfos(); }
   else if (d.t === "rk") { mesclarRank(d.r, d.m); mesclarBossG(d.bg); }
   else if (d.t === "pg") {   // pega-pega: quem pegou manda para o dono, que avisa todo mundo
@@ -14496,7 +14748,7 @@ function prMembroRecebe(d) {
     for (const id of [...PRACA.outros.keys()]) if (!ids.includes(id)) pracaTirar(id);
     prContar();
   }
-  else if (d.t === "ps" && Array.isArray(d.l)) for (const a of d.l.slice(0, 20)) { if (!Array.isArray(a) || a[0] === PR.meuId) continue; const n = v => Math.max(-230, Math.min(230, +v || 0)); pracaPos(String(a[0]), n(a[1]), n(a[2]), +a[3] || 0, Math.max(0, Math.min(30, +a[4] || 0)), (+a[5] || 0) & 127); }
+  else if (d.t === "ps" && Array.isArray(d.l)) for (const a of d.l.slice(0, 20)) { if (!Array.isArray(a) || a[0] === PR.meuId) continue; const n = v => Math.max(-230, Math.min(230, +v || 0)); pracaPos(String(a[0]), n(a[1]), n(a[2]), +a[3] || 0, Math.max(0, Math.min(60, +a[4] || 0)), (+a[5] || 0) & 127); }
   else if (d.t === "sai") { pracaTirar(String(d.id)); prContar(); }
   else if (d.t === "rk") { mesclarRank(d.r, d.m); mesclarBossG(d.bg); }
   else if (d.t === "portal") toast(`${nomeLimpo(d.nome)} entrou na Partida do Evento! Vá até a porta para jogar junto.`);
@@ -14691,7 +14943,7 @@ if (G.tela === "espSala" && !espOnline.peer) { G.tela = "esportes"; salvar(); }
 const RANK_ONLINE = "";
 const RK = { ultimo: {}, rodando: false };
 const rankChave = n => nomeLimpo(n).toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9_-]/g, "_").slice(0, 24);
-function rankOnlineLigado() { return /^https:\/\/[a-z0-9-]+(-default-rtdb)?\.([a-z0-9-]+\.)?firebase(io\.com|database\.app)\/?$/.test(RANK_ONLINE); }
+function rankOnlineLigado() { return /^https:\/\/[a-z0-9-]+(-default-rtdb)?\.([a-z0-9-]+\.)?firebase(io\.com|database\.app)\/?$/.test(RANK_ONLINE) || /^https:\/\/[a-z0-9-]+\.[a-z0-9-]+\.workers\.dev\/?$/.test(RANK_ONLINE); }   // Firebase ou o Worker do Cloudflare (ferramentas/ranking-online/worker.js)
 async function rankOnlineSincronizar() {
   if (!rankOnlineLigado() || RK.rodando || (typeof navigator !== "undefined" && navigator.onLine === false)) return;
   RK.rodando = true; const base = RANK_ONLINE.replace(/\/$/, "");
@@ -14821,6 +15073,83 @@ const _telaConversaTroca = TELAS.conversa;
 TELAS.conversa = () => { const h = _telaConversaTroca(), a = amigos().find(x => x.codigo === AMG.com); if (!a || typeof PEIXES === "undefined") return h;
   const ab = trocaAberta(a.codigo).length;
   return h.replace('<div class="cv-cab">', `<div class="chips" style="justify-content:center;margin:6px 0"><button class="lb-cont" data-a="abrirTroca" data-c="${esc(a.codigo)}">🔁 Trocar peixe${ab ? " (1 aberta)" : ""}</button></div><div class="cv-cab">`); };
+
+/* ===================== Falar na Praça e voz de robô (pedido do Andre) =====================
+   Na Praça (e na Pescaria) o botão 💬 abre as frases prontas (FRASES) e os emojis que a pessoa tem. Vira um balão em cima do bonequinho
+   e vai para todo mundo que está ali (t: "fala" com o número da frase ou a chave do emoji; o dono confere e repassa, 1 por segundo por pessoa).
+   Sem texto livre e sem microfone (regra do pai): a "voz" é o próprio celular lendo a frase pronta (speechSynthesis), com a voz escolhida em G.vozChat. */
+const VOZES_CHAT = [["robo", "🤖 Robô"], ["fina", "🐭 Fininha"], ["grossa", "🐻 Grossa"], ["off", "🔇 Sem voz"]];
+function falarAlto(txt) {
+  try {
+    const v = G.vozChat || "robo"; if (v === "off" || typeof speechSynthesis === "undefined") return;
+    const limpo = String(txt).replace(/\p{Extended_Pictographic}|️|‍/gu, "").trim(); if (!limpo) return;
+    const u = new SpeechSynthesisUtterance(limpo); u.lang = "pt-BR"; const vs = speechSynthesis.getVoices().filter(x => /^pt/i.test(x.lang)); if (vs.length) u.voice = vs[0];
+    Object.assign(u, v === "fina" ? { pitch: 1.9, rate: 1.15 } : v === "grossa" ? { pitch: .35, rate: .9 } : { pitch: .05, rate: 1.2 }); u.volume = .9;
+    speechSynthesis.cancel(); speechSynthesis.speak(u);
+  } catch {}
+}
+const textoFala = d => Number.isInteger(d.f) && FRASES[d.f] ? FRASES[d.f] : (typeof d.e === "string" && emojiInfo(d.e) ? emojiInfo(d.e).e : "");
+function balaoFala(m, txt) {
+  if (!m || !m.g || typeof THREE === "undefined") return;
+  if (m.balaoFala) { m.g.remove(m.balaoFala); m.balaoFala.material.map.dispose(); m.balaoFala.material.dispose(); m.balaoFala = null; }
+  const cv = document.createElement("canvas"); cv.width = 512; cv.height = 170; const c = cv.getContext("2d");
+  c.font = "bold 46px sans-serif"; const w = Math.min(500, c.measureText(txt).width + 60), x0 = (512 - w) / 2;
+  c.fillStyle = "#ffffff"; c.strokeStyle = "#0b1b33"; c.lineWidth = 5; c.beginPath(); c.roundRect(x0, 8, w, 110, 34); c.fill(); c.stroke();
+  c.beginPath(); c.moveTo(236, 116); c.lineTo(256, 160); c.lineTo(278, 116); c.closePath(); c.fill(); c.stroke(); c.fillStyle = "#ffffff"; c.fillRect(238, 108, 38, 10);
+  c.fillStyle = "#0b1b33"; c.textAlign = "center"; c.textBaseline = "middle"; c.fillText(txt, 256, 64, 470);
+  const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(cv), transparent: true, depthTest: false })); sp.scale.set(3.2, 1.06, 1); sp.position.y = 3.1; sp.renderOrder = 20;
+  m.g.add(sp); m.balaoFala = sp; const meu = sp;
+  setTimeout(() => { if (m.balaoFala === meu) { m.g.remove(meu); meu.material.map.dispose(); meu.material.dispose(); m.balaoFala = null; } }, 5500);
+}
+function mostrarFala(id, d, eu) {
+  const txt = textoFala(d); if (!txt) return;
+  const o = eu ? PRACA.eu : PRACA.outros.get(String(id)); if (!o) return; balaoFala(o.m, txt);
+  if (!eu && Number.isInteger(d.f)) falarAlto(txt);
+}
+function pracaFalar(d) {
+  const agora = Date.now(); if (agora - (PR.ultFala || 0) < 1000) return; PR.ultFala = agora;
+  const msg = Number.isInteger(d.f) ? { f: d.f } : { e: d.e }; if (!textoFala(msg)) return;
+  mostrarFala(null, msg, true);
+  if (PR.dono) { for (const c of PR.conns.values()) enviar(c.conn, { t: "fala", id: "h", ...msg }); }
+  else if (PR.hostConn) enviar(PR.hostConn, { t: "fala", ...msg });
+}
+const _prDonoRecebeFala = prDonoRecebe;
+prDonoRecebe = function (conn, d) {
+  if (d && d.t === "fala") { let id = null, c = null; for (const [k, x] of PR.conns) if (x.conn === conn) { id = k; c = x; } if (!c) return;
+    const agora = Date.now(); if (agora - (c.ultFala || 0) < 800) return; c.ultFala = agora;
+    const msg = Number.isInteger(d.f) && FRASES[d.f] ? { f: d.f } : typeof d.e === "string" && emojiInfo(d.e) ? { e: d.e } : null; if (!msg) return;
+    mostrarFala(id, msg, false); for (const [k, o] of PR.conns) if (k !== id) enviar(o.conn, { t: "fala", id, ...msg }); return; }
+  return _prDonoRecebeFala(conn, d);
+};
+const _prMembroRecebeFala = prMembroRecebe;
+prMembroRecebe = function (d) {
+  if (d && d.t === "fala") { const id = String(d.id || ""); if (id && id !== PR.meuId) mostrarFala(id, { f: Number.isInteger(d.f) ? d.f : undefined, e: d.e }, false); return; }
+  return _prMembroRecebeFala(d);
+};
+function falaPracaHTML() {
+  const meus = EMOJIS.filter(e => temEmoji(perfil(), e.k)), v = G.vozChat || "robo";
+  return `<p class="pr-sub">Escolha uma frase: ela aparece num balão em cima de você e todo mundo aqui vê. 🔊 O celular dos outros fala a frase.</p>
+    <div class="cv-frases">${FRASES.map((t, i) => `<button type="button" class="chip" data-a="pracaFrase" data-f="${i}">${esc(t)}</button>`).join("")}</div>
+    ${meus.length ? `<div class="a-emo">${meus.map(e => `<button type="button" data-a="pracaEmoji" data-e="${e.k}" aria-label="${esc(e.nome)}">${e.e}</button>`).join("")}</div>` : ""}
+    <h3 style="color:#fff">🔊 Voz das frases que chegam</h3><div class="chips">${VOZES_CHAT.map(([k, t]) => `<button type="button" class="chip pick" data-a="vozChat" data-k="${k}" aria-pressed="${v === k}">${t}</button>`).join("")}</div>`;
+}
+Object.assign(acoes, {
+  pracaFrase(el) { const f = +el.dataset.f; if (!FRASES[f]) return; if (typeof fecharPainelPraca === "function") fecharPainelPraca(); pracaFalar({ f }); },
+  pracaEmoji(el) { const k = el.dataset.e; if (!temEmoji(perfil(), k)) return; if (typeof fecharPainelPraca === "function") fecharPainelPraca(); pracaFalar({ e: k }); },
+  vozChat(el) { G.vozChat = el.dataset.k; salvar(); if (G.vozChat !== "off") falarAlto("Oi! Essa é a minha voz."); },
+});
+if (typeof abrirPraca === "function") {
+  const _abrirPracaFala = abrirPraca;
+  abrirPraca = function () {
+    const r = _abrirPracaFala.apply(this, arguments); const foto = $("pr-foto");
+    if (foto && !$("pr-fala")) { const b = document.createElement("button"); b.type = "button"; b.className = "lb-pill"; b.id = "pr-fala"; b.textContent = "💬"; b.setAttribute("aria-label", "Falar com quem está aqui");
+      b.addEventListener("click", () => abrirPainelPraca("💬 Falar", falaPracaHTML)); foto.after(b); }
+    return r;
+  };
+}
+// a voz também lê as frases que chegam dos amigos
+const _recebeMsgsVoz = recebeMsgs;
+recebeMsgs = function (de, d) { _recebeMsgsVoz(de, d); try { if (!ehAmigo(de) || !Array.isArray(d.itens)) return; const ult = d.itens.slice(0, 10).filter(m => m && Number.isInteger(m.f) && FRASES[m.f]).pop(); if (ult) falarAlto(FRASES[ult.f]); } catch {} };
 
 render();
 </script>
