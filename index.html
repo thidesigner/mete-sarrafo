@@ -2,7 +2,7 @@
 <html lang="pt-BR">
 <head>
 <meta charset="utf-8">
-<meta name="versao-site" content="bf924d6155">
+<meta name="versao-site" content="aaee01ecd8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#0f3057">
 <style>:root{padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}body{margin:0;-webkit-text-size-adjust:100%}img{max-width:100%}[hidden]{display:none!important}.faixa-teste{position:fixed;top:0;left:50%;transform:translateX(-50%);z-index:50;background:#ff4d6d;color:#fff;font:800 12px/1 system-ui,sans-serif;letter-spacing:.08em;padding:4px 10px;border-radius:0 0 8px 8px;pointer-events:none}</style>
@@ -15297,7 +15297,7 @@ recebeMsgs = function (de, d) { _recebeMsgsVoz(de, d); try { if (!ehAmigo(de) ||
    Comprar: quem compra já paga e espera (G.feiraPend; volta o dinheiro se o vendedor disser não ou em 25 s); quem vende confere se ainda tem o peixe, recebe e manda o peixe.
    Doar: peixe da mochila ou moedas (10 a 500, até 1000 por dia, G.feiraDoou). Tudo só com moedas do jogo; o peixe que chega passa por limparPeixeTroca. */
 const FEIRA = { x: 12.2, z: -12.4 }, FEIRA_MAX = 6, DOAR_DIA = 1000;
-const FEIRA_PORTO = typeof ILHAS !== "undefined" && ILHAS.porto ? { x: ILHAS.porto.x - 9.5, z: ILHAS.porto.z + 15.5 } : null;
+const FEIRA_PORTO = null;   // a barraca única do Porto virou o Mercado de Trocas (uma barraca para cada um), no fim deste arquivo
 const FE = { aba: "vender", para: null, pend: {} };
 function feiraDe(nome) { G.feira = G.feira || {}; return G.feira[nome] = Array.isArray(G.feira[nome]) ? G.feira[nome] : []; }
 function minhasOfertas() {
@@ -15411,6 +15411,89 @@ if (typeof lugaresPraca === "function") {
     const i = l.findIndex(x => x.txt === "🎣 Pescar aqui"); if (i >= 0) l.splice(i, 0, ...novos); else l.push(...novos); return l;
   };
 }
+
+/* ===================== Mercado de Trocas: uma barraca para cada um (pedido do Andre) =====================
+   Na Pescaria, um deque de madeira grudado no lado oeste da Ilha do Porto (MERCADO) com 8 barracas (BANCAS). Chegando numa livre: "🏪 Pegar esta barraca"
+   (FE.minha; vai na info como bt). A barraca mostra o nome do dono e os peixes que ele está vendendo (atualizarBancas, a cada segundo).
+   Na barraca de outra pessoa: "🔁 Barraca de Fulano" abre só as ofertas dela e o Doar para ela (FE.ver). Se duas pessoas pegarem a mesma, fica com quem é o dono da praça
+   ("h") ou com o id menor. O deque é chão (alturaChaoPraca), não deixa nadar nem passar de barco (regiaoNado, naAgua). */
+const MERCADO = { x0: -101, x1: -82.5, z0: -63, z1: -45 };
+const BANCAS = [-86.5, -90.5, -94.5, -98.5].flatMap(x => [{ x, z: -60.5, rot: 0 }, { x, z: -47.5, rot: Math.PI }]);
+const noMercado = (x, z) => x >= MERCADO.x0 && x <= MERCADO.x1 && z >= MERCADO.z0 && z <= MERCADO.z1;
+FE.minha = null; FE.ver = null;
+if (typeof pracaLivre === "function") { const _pl = pracaLivre; pracaLivre = function (x, z) { if (PRACA.modo === "pesca" && noMercado(x, z) && !PRACA.barco) return true; return _pl(x, z); }; }
+if (typeof regiaoNado === "function") { const _rn = regiaoNado; regiaoNado = function (x, z) { if (noMercado(x, z)) return false; return _rn(x, z); }; }
+if (typeof naAgua === "function") { const _na = naAgua; naAgua = function (x, z) { if (noMercado(x, z)) return false; return _na(x, z); }; }
+if (typeof alturaChaoPraca === "function") { const _ac = alturaChaoPraca; alturaChaoPraca = function (x, z, y) { const h = _ac(x, z, y); return noMercado(x, z) && (y == null || y < 6) ? Math.max(h, .2) : h; }; }
+{ const _pil = prInfoLimpa; prInfoLimpa = function (d) { const r = _pil(d); if (r && d && Number.isInteger(d.bt) && d.bt >= 0 && d.bt < BANCAS.length) r.bt = d.bt; return r; }; }
+if (PRACA.rede) { const _i2 = PRACA.rede.info; PRACA.rede.info = i => _i2({ ...(i || PR.info || {}), bt: FE.minha }); }
+{ const _c2 = PRACA.conectar; PRACA.conectar = info => { FE.minha = null; FE.ver = null; _c2({ ...(info || {}), bt: null }); }; }
+const meuIdPraca = () => PR.dono ? "h" : (PR.meuId || "?");
+function donoBanca(i) {
+  if (FE.minha === i) return { id: meuIdPraca(), nome: perfil(), of: minhasOfertas(), eu: true };
+  for (const [id, o] of PRACA.outros) if (o && o.info && o.info.bt === i) return { id, nome: o.info.nome, of: o.info.of || [] };
+  return null;
+}
+function bancaPerto() { const eu = PRACA.eu; if (!eu || PRACA.modo !== "pesca") return -1; let m = -1, md = 2.4; BANCAS.forEach((b, i) => { const fz = b.z + (b.rot ? -1.7 : 1.7), d = Math.hypot(eu.x - b.x, eu.z - fz); if (d < md) { md = d; m = i; } }); return m; }
+function feiraDeHTML() {   // a barraca de outra pessoa: só as ofertas dela e o Doar para ela
+  const o = PRACA.outros.get(String(FE.ver)); if (!o || !o.info) return `<p class="lb-sub">Essa pessoa saiu do mercado.</p>`;
+  const nome = perfil(), moedas = Math.floor(G.banco[nome] || 0), of = o.info.of || [], mo = mochilaDe(nome), hoje = (G.feiraDoou && G.feiraDoou.dia === diaBR()) ? G.feiraDoou.v : 0; FE.para = FE.ver;
+  const card = (x, extra) => `<div class="pp-item"><img src="${urlPeixe(x.k)}" alt="" style="width:64px;height:32px"><div><b>${esc(nomePeixeTroca(x))}</b></div><div class="pp-col">${extra}</div></div>`;
+  return `<div id="feira"><p class="lb-sub">🪙 Você tem ${moedas} moedas.</p><h3 style="color:#fff">🛒 À venda</h3>
+    ${of.length ? of.map(x => card(x, `<button class="lb-comprar" data-a="feiraComprar" data-id="${esc(String(FE.ver))}" data-fid="${esc(x.fid)}" data-p="${x.preco}" ${moedas < x.preco ? "disabled" : ""}>🪙 ${x.preco}</button>`)).join("") : `<p class="lb-sub">${esc(o.info.nome)} ainda não pôs nada à venda.</p>`}
+    <h3 style="color:#fff">🎁 Doar para ${esc(o.info.nome)} <small style="font-weight:400">(hoje você já doou ${hoje} de ${DOAR_DIA})</small></h3>
+    <div class="chips">${[10, 50, 100, 500].map(v => `<button type="button" class="chip" data-a="feiraDoarMoedas" data-v="${v}" ${moedas < v || hoje + v > DOAR_DIA ? "disabled" : ""}>🪙 ${v}</button>`).join("")}</div>
+    ${mo.length ? mo.map((x, i) => card(x, `<button class="lb-comprar" data-a="feiraDoarPeixe" data-i="${i}">🎁 Doar</button>`)).join("") : ""}</div>`;
+}
+Object.assign(acoes, {
+  pegarBanca(el) { const i = +el.dataset.i; if (donoBanca(i)) { toast("Essa barraca já tem dono."); return; } FE.minha = i; avisarOfertas(); fecharPainelPraca(); toast("🏪 Essa barraca agora é sua! Ponha peixes à venda nela."); FE.aba = "vender"; abrirPainelPraca("🏪 Minha barraca", feiraHTML); },
+  largarBanca() { FE.minha = null; avisarOfertas(); fecharPainelPraca(); toast("🏪 Você largou a barraca."); },
+});
+if (typeof lugaresPraca === "function") {
+  const _lpM = lugaresPraca;
+  lugaresPraca = function () {
+    const l = _lpM(); if (PRACA.modo !== "pesca" || !PRACA.eu || PRACA.pesca || PRACA.barco || PRACA.balao) return l; const i = bancaPerto(); if (i < 0) return l;
+    const b = BANCAS[i], d = donoBanca(i), p = { x: PRACA.eu.x, z: PRACA.eu.z, r: .5 }, novos = [];
+    if (!d) novos.push({ ...p, txt: FE.minha == null ? "🏪 Pegar esta barraca" : "🏪 Barraca livre", abrir: () => abrirPainelPraca("🏪 Barraca livre", () => `<div class="mi-caixa"><p class="lb-sub">Esta barraca está livre. ${FE.minha == null ? "Pegue para você e ponha seus peixes à venda: todo mundo que passar aqui vê!" : "Você já tem uma barraca. Quer trocar por esta?"}</p><button class="btn" data-a="pegarBanca" data-i="${i}">🏪 Pegar esta barraca</button></div>`) });
+    else if (d.eu) novos.push({ ...p, txt: "🏪 Minha barraca", abrir: () => { FE.aba = "vender"; abrirPainelPraca("🏪 Minha barraca", () => feiraHTML() + `<button class="lb-pill" data-a="largarBanca" style="margin-top:10px">Largar a barraca</button>`); } });
+    else novos.push({ ...p, txt: `🔁 Barraca de ${d.nome}`, abrir: () => { FE.ver = d.id; abrirPainelPraca(`🔁 Barraca de ${d.nome}`, feiraDeHTML); } });
+    const k = l.findIndex(x => x.txt === "🎣 Pescar aqui"); if (k >= 0) l.splice(k, 0, ...novos); else l.push(...novos); return l;
+  };
+}
+function montarMercado(s) {
+  const W = MERCADO.x1 - MERCADO.x0, D = MERCADO.z1 - MERCADO.z0, cx = (MERCADO.x0 + MERCADO.x1) / 2, cz = (MERCADO.z0 + MERCADO.z1) / 2, m = c => new THREE.MeshLambertMaterial({ color: c });
+  const add = (geo, mat, x, y, z, pai = s) => { const o = new THREE.Mesh(geo, mat); o.position.set(x, y, z); pai.add(o); return o; };
+  const tab = texturaCanvas(256, 256, (c, w, h) => { c.fillStyle = "#b07a45"; c.fillRect(0, 0, w, h); c.strokeStyle = "#7a5230"; c.lineWidth = 3; for (let i = 0; i < 16; i++) { c.beginPath(); c.moveTo(0, i * 16); c.lineTo(w, i * 16); c.stroke(); } });
+  tab.wrapS = tab.wrapT = THREE.RepeatWrapping; tab.repeat.set(3, 3);
+  add(new THREE.BoxGeometry(W, .3, D), new THREE.MeshLambertMaterial({ map: tab }), cx, .05, cz);
+  for (const [x, z] of [[MERCADO.x0, MERCADO.z0], [MERCADO.x0, MERCADO.z1], [MERCADO.x0, cz], [cx, MERCADO.z0], [cx, MERCADO.z1]]) add(new THREE.CylinderGeometry(.18, .18, 1.6, 8), m("#6b4423"), x, -.4, z);
+  for (const dz of [-2.6, 2.6]) add(new THREE.BoxGeometry(.25, 3.4, .25), m("#6b4423"), MERCADO.x1 - .6, 1.7, cz + dz);
+  add(new THREE.PlaneGeometry(5.4, .9), new THREE.MeshBasicMaterial({ map: texTexto("🔁 Mercado de Trocas", "#ffffff", "#1a8a4a", 512, 90, 46), side: THREE.DoubleSide }), MERCADO.x1 - .6, 3.2, cz).rotation.y = Math.PI / 2;
+  const cores = ["#ff4d6d", "#2f80ed", "#37d99a", "#ffb03b", "#9b5de5", "#3dd9ff", "#ff8a1f", "#ff6ad5"];
+  PRACA.bancas = BANCAS.map((b, i) => {
+    const g = new THREE.Group(); g.position.set(b.x, .2, b.z); g.rotation.y = b.rot; s.add(g);
+    add(new THREE.BoxGeometry(3, .9, .9), m("#a0703f"), 0, .45, 0, g); [-1.4, 1.4].forEach(dx => add(new THREE.BoxGeometry(.12, 2.5, .12), m("#6b4423"), dx, 1.25, -.4, g));
+    const lis = texturaCanvas(128, 32, (c, w, h) => { for (let k = 0; k < 8; k++) { c.fillStyle = k % 2 ? "#ffffff" : cores[i]; c.fillRect(k * 16, 0, 16, h); } });
+    add(new THREE.BoxGeometry(3.4, .12, 1.5), new THREE.MeshLambertMaterial({ map: lis }), 0, 2.5, .1, g).rotation.x = .2;
+    const placa = add(new THREE.PlaneGeometry(3, .6), new THREE.MeshBasicMaterial({ map: texTexto("🏪 Livre", "#ffffff", "#5a6474", 512, 100, 46), side: THREE.DoubleSide }), 0, 1.95, .5, g);
+    const peixes = new THREE.Group(); peixes.position.set(0, 1.1, .2); g.add(peixes);
+    return { g, placa, peixes, cor: cores[i], chave: "" };
+  });
+}
+function atualizarBancas() {
+  if (!PRACA.on || !PRACA.bancas || typeof THREE === "undefined") return;
+  PRACA.bancas.forEach((B, i) => {
+    const d = donoBanca(i), ch = d ? d.nome + "|" + d.of.map(o => o.fid).join(",") : ""; if (ch === B.chave) return; B.chave = ch;
+    B.placa.material.map.dispose(); B.placa.material.map = texTexto(d ? `🏪 ${d.nome}` : "🏪 Livre", "#ffffff", d ? B.cor : "#5a6474", 512, 100, 46); B.placa.material.needsUpdate = true;
+    B.peixes.clear(); (d ? d.of.slice(0, 6) : []).forEach((o, k) => { try { const sp = spritePeixe(o.k, .36, k % 2 === 1); sp.position.set(-1 + (k % 3) * 1, k < 3 ? 0 : .5, 0); B.peixes.add(sp); } catch {} });
+  });
+}
+function checarBancaDupla() {
+  if (FE.minha == null) return; const eu = meuIdPraca();
+  for (const [id, o] of PRACA.outros) if (o && o.info && o.info.bt === FE.minha && (id === "h" || (eu !== "h" && id < eu))) { FE.minha = null; avisarOfertas(); toast(`🏪 ${o.info.nome} pegou essa barraca primeiro. Escolha outra!`); return; }
+}
+if (typeof montarIlhas3D === "function") { const _miM = montarIlhas3D; montarIlhas3D = function (s) { _miM(s); try { montarMercado(s); } catch (e) { console.error(e); } }; }
+setInterval(() => { try { if (PRACA.on) { checarBancaDupla(); atualizarBancas(); } } catch (e) {} }, 1000);
 
 render();
 </script>
