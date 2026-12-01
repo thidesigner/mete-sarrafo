@@ -963,6 +963,9 @@ const FRASES = [
   "Oi! 👋", "Bora jogar?", "Me chama na sala!", "Já vou!", "Agora não posso", "GG! 🏆",
   "Boa jogada!", "Kkkkk 😂", "Revanche?", "Você é muito bom!", "Quase!", "Valeu!",
   "Tô online", "Partiu!", "Daqui a pouco", "Tchau! 👋",
+  // frases novas entram só aqui no fim (pela rede vai o número)
+  "Bora pescar? 🎣", "Peguei um chefe! 👑", "Me espera no Porto! ⚓", "Vem na Ilha no Céu! ☁️", "Olha meu peixe! 🐟", "Me segue! 🏃",
+  "Pega-pega?", "Que legal! 🤩", "Bom dia! ☀️", "Boa noite! 🌙", "Socorro! 😱", "Vamos de barco? ⛵",
 ];
 const chats = () => (G.chat = G.chat || {});
 const conversa = c => (chats()[c] = chats()[c] || []);
@@ -1628,3 +1631,80 @@ const _telaConversaTroca = TELAS.conversa;
 TELAS.conversa = () => { const h = _telaConversaTroca(), a = amigos().find(x => x.codigo === AMG.com); if (!a || typeof PEIXES === "undefined") return h;
   const ab = trocaAberta(a.codigo).length;
   return h.replace('<div class="cv-cab">', `<div class="chips" style="justify-content:center;margin:6px 0"><button class="lb-cont" data-a="abrirTroca" data-c="${esc(a.codigo)}">🔁 Trocar peixe${ab ? " (1 aberta)" : ""}</button></div><div class="cv-cab">`); };
+
+/* ===================== Falar na Praça e voz de robô (pedido do Andre) =====================
+   Na Praça (e na Pescaria) o botão 💬 abre as frases prontas (FRASES) e os emojis que a pessoa tem. Vira um balão em cima do bonequinho
+   e vai para todo mundo que está ali (t: "fala" com o número da frase ou a chave do emoji; o dono confere e repassa, 1 por segundo por pessoa).
+   Sem texto livre e sem microfone (regra do pai): a "voz" é o próprio celular lendo a frase pronta (speechSynthesis), com a voz escolhida em G.vozChat. */
+const VOZES_CHAT = [["robo", "🤖 Robô"], ["fina", "🐭 Fininha"], ["grossa", "🐻 Grossa"], ["off", "🔇 Sem voz"]];
+function falarAlto(txt) {
+  try {
+    const v = G.vozChat || "robo"; if (v === "off" || typeof speechSynthesis === "undefined") return;
+    const limpo = String(txt).replace(/\p{Extended_Pictographic}|️|‍/gu, "").trim(); if (!limpo) return;
+    const u = new SpeechSynthesisUtterance(limpo); u.lang = "pt-BR"; const vs = speechSynthesis.getVoices().filter(x => /^pt/i.test(x.lang)); if (vs.length) u.voice = vs[0];
+    Object.assign(u, v === "fina" ? { pitch: 1.9, rate: 1.15 } : v === "grossa" ? { pitch: .35, rate: .9 } : { pitch: .05, rate: 1.2 }); u.volume = .9;
+    speechSynthesis.cancel(); speechSynthesis.speak(u);
+  } catch {}
+}
+const textoFala = d => Number.isInteger(d.f) && FRASES[d.f] ? FRASES[d.f] : (typeof d.e === "string" && emojiInfo(d.e) ? emojiInfo(d.e).e : "");
+function balaoFala(m, txt) {
+  if (!m || !m.g || typeof THREE === "undefined") return;
+  if (m.balaoFala) { m.g.remove(m.balaoFala); m.balaoFala.material.map.dispose(); m.balaoFala.material.dispose(); m.balaoFala = null; }
+  const cv = document.createElement("canvas"); cv.width = 512; cv.height = 170; const c = cv.getContext("2d");
+  c.font = "bold 46px sans-serif"; const w = Math.min(500, c.measureText(txt).width + 60), x0 = (512 - w) / 2;
+  c.fillStyle = "#ffffff"; c.strokeStyle = "#0b1b33"; c.lineWidth = 5; c.beginPath(); c.roundRect(x0, 8, w, 110, 34); c.fill(); c.stroke();
+  c.beginPath(); c.moveTo(236, 116); c.lineTo(256, 160); c.lineTo(278, 116); c.closePath(); c.fill(); c.stroke(); c.fillStyle = "#ffffff"; c.fillRect(238, 108, 38, 10);
+  c.fillStyle = "#0b1b33"; c.textAlign = "center"; c.textBaseline = "middle"; c.fillText(txt, 256, 64, 470);
+  const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(cv), transparent: true, depthTest: false })); sp.scale.set(3.2, 1.06, 1); sp.position.y = 3.1; sp.renderOrder = 20;
+  m.g.add(sp); m.balaoFala = sp; const meu = sp;
+  setTimeout(() => { if (m.balaoFala === meu) { m.g.remove(meu); meu.material.map.dispose(); meu.material.dispose(); m.balaoFala = null; } }, 5500);
+}
+function mostrarFala(id, d, eu) {
+  const txt = textoFala(d); if (!txt) return;
+  const o = eu ? PRACA.eu : PRACA.outros.get(String(id)); if (!o) return; balaoFala(o.m, txt);
+  if (!eu && Number.isInteger(d.f)) falarAlto(txt);
+}
+function pracaFalar(d) {
+  const agora = Date.now(); if (agora - (PR.ultFala || 0) < 1000) return; PR.ultFala = agora;
+  const msg = Number.isInteger(d.f) ? { f: d.f } : { e: d.e }; if (!textoFala(msg)) return;
+  mostrarFala(null, msg, true);
+  if (PR.dono) { for (const c of PR.conns.values()) enviar(c.conn, { t: "fala", id: "h", ...msg }); }
+  else if (PR.hostConn) enviar(PR.hostConn, { t: "fala", ...msg });
+}
+const _prDonoRecebeFala = prDonoRecebe;
+prDonoRecebe = function (conn, d) {
+  if (d && d.t === "fala") { let id = null, c = null; for (const [k, x] of PR.conns) if (x.conn === conn) { id = k; c = x; } if (!c) return;
+    const agora = Date.now(); if (agora - (c.ultFala || 0) < 800) return; c.ultFala = agora;
+    const msg = Number.isInteger(d.f) && FRASES[d.f] ? { f: d.f } : typeof d.e === "string" && emojiInfo(d.e) ? { e: d.e } : null; if (!msg) return;
+    mostrarFala(id, msg, false); for (const [k, o] of PR.conns) if (k !== id) enviar(o.conn, { t: "fala", id, ...msg }); return; }
+  return _prDonoRecebeFala(conn, d);
+};
+const _prMembroRecebeFala = prMembroRecebe;
+prMembroRecebe = function (d) {
+  if (d && d.t === "fala") { const id = String(d.id || ""); if (id && id !== PR.meuId) mostrarFala(id, { f: Number.isInteger(d.f) ? d.f : undefined, e: d.e }, false); return; }
+  return _prMembroRecebeFala(d);
+};
+function falaPracaHTML() {
+  const meus = EMOJIS.filter(e => temEmoji(perfil(), e.k)), v = G.vozChat || "robo";
+  return `<p class="pr-sub">Escolha uma frase: ela aparece num balão em cima de você e todo mundo aqui vê. 🔊 O celular dos outros fala a frase.</p>
+    <div class="cv-frases">${FRASES.map((t, i) => `<button type="button" class="chip" data-a="pracaFrase" data-f="${i}">${esc(t)}</button>`).join("")}</div>
+    ${meus.length ? `<div class="a-emo">${meus.map(e => `<button type="button" data-a="pracaEmoji" data-e="${e.k}" aria-label="${esc(e.nome)}">${e.e}</button>`).join("")}</div>` : ""}
+    <h3 style="color:#fff">🔊 Voz das frases que chegam</h3><div class="chips">${VOZES_CHAT.map(([k, t]) => `<button type="button" class="chip pick" data-a="vozChat" data-k="${k}" aria-pressed="${v === k}">${t}</button>`).join("")}</div>`;
+}
+Object.assign(acoes, {
+  pracaFrase(el) { const f = +el.dataset.f; if (!FRASES[f]) return; if (typeof fecharPainelPraca === "function") fecharPainelPraca(); pracaFalar({ f }); },
+  pracaEmoji(el) { const k = el.dataset.e; if (!temEmoji(perfil(), k)) return; if (typeof fecharPainelPraca === "function") fecharPainelPraca(); pracaFalar({ e: k }); },
+  vozChat(el) { G.vozChat = el.dataset.k; salvar(); if (G.vozChat !== "off") falarAlto("Oi! Essa é a minha voz."); },
+});
+if (typeof abrirPraca === "function") {
+  const _abrirPracaFala = abrirPraca;
+  abrirPraca = function () {
+    const r = _abrirPracaFala.apply(this, arguments); const foto = $("pr-foto");
+    if (foto && !$("pr-fala")) { const b = document.createElement("button"); b.type = "button"; b.className = "lb-pill"; b.id = "pr-fala"; b.textContent = "💬"; b.setAttribute("aria-label", "Falar com quem está aqui");
+      b.addEventListener("click", () => abrirPainelPraca("💬 Falar", falaPracaHTML)); foto.after(b); }
+    return r;
+  };
+}
+// a voz também lê as frases que chegam dos amigos
+const _recebeMsgsVoz = recebeMsgs;
+recebeMsgs = function (de, d) { _recebeMsgsVoz(de, d); try { if (!ehAmigo(de) || !Array.isArray(d.itens)) return; const ult = d.itens.slice(0, 10).filter(m => m && Number.isInteger(m.f) && FRASES[m.f]).pop(); if (ult) falarAlto(FRASES[ult.f]); } catch {} };

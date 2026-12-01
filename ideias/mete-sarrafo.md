@@ -528,3 +528,10 @@ Skin que **não aparece na loja** e não pode ser comprada: só se ganha com um 
 
 - **9 peixes que só aparecem durante um evento:** Peixe-troféu (Torneio), Peixe-meteoro (Meteoro), Peixe-guarda-chuva (Chuva de peixes), Peixe-coroado (Noite dos chefes), Peixe-mutante (Onda de mutações), Enguia-tempestade (Tempestade), Peixe-onda (Rei das Ondas), Medusa-aurora (Aurora) e Peixe-névoa (Neblina). O Livro dos peixes diz em qual evento cada um aparece.
 - **Os peixes chefes não têm mais corações**, porque era difícil demais: encheu a barra uma vez, pegou o chefe. Na Lua de sangue o chefe também não ganha coração a mais, mas o prêmio continua dobrado.
+
+## Falar na Praça e voz de robô (pedido do Andre)
+
+- Na Praça e na Pescaria tem o botão **💬**. Ele abre as frases prontas e os seus emojis, e a frase aparece num **balão em cima do seu bonequinho** para todo mundo que está ali.
+- O celular de quem recebe **lê a frase em voz alta** (voz de robô, fininha, grossa ou sem voz). Vale também para as mensagens dos amigos.
+- Continua sem texto livre e sem microfone (regra do pai, porque na Praça tem gente que não é amigo).
+- 12 frases novas, como "Bora pescar? 🎣", "Peguei um chefe! 👑" e "Vem na Ilha no Céu! ☁️".
