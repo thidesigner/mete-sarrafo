@@ -2,7 +2,7 @@
 <html lang="pt-BR">
 <head>
 <meta charset="utf-8">
-<meta name="versao-site" content="aaee01ecd8">
+<meta name="versao-site" content="134e511b90">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#0f3057">
 <style>:root{padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}body{margin:0;-webkit-text-size-adjust:100%}img{max-width:100%}[hidden]{display:none!important}.faixa-teste{position:fixed;top:0;left:50%;transform:translateX(-50%);z-index:50;background:#ff4d6d;color:#fff;font:800 12px/1 system-ui,sans-serif;letter-spacing:.08em;padding:4px 10px;border-radius:0 0 8px 8px;pointer-events:none}</style>
@@ -8630,7 +8630,7 @@ const ILHAS = {
 const pontoIlha = k => ({ x: ILHAS[k].x, z: ILHAS[k].z - ILHAS[k].r + .6 });
 const chegadaIlha = k => ({ x: ILHAS[k].x, z: ILHAS[k].z + ILHAS[k].r - 1.6 });
 function pontoPesca(z) { return z === "mar" ? PESCA_MAR : ILHAS[z] ? pontoIlha(z) : PESCA_LUGAR; }
-const nomeLugarPesca = z => z === "lago" ? "🏞️ Lago" : z === "mar" ? "🌊 Mar" : z === "abismo" ? "🌑 Abismo" : z === "ceu" ? "☁️ Ilha no Céu" : ILHAS[z] ? `${ILHAS[z].ic} ${ILHAS[z].nome}` : "🏞️🌊 Todos os lugares";
+const nomeLugarPesca = z => z === "lago" ? "🏞️ Lago" : z === "mar" ? "🌊 Mar" : z === "abismo" ? "🌑 Abismo" : z === "ceu" ? "☁️ Ilha no Céu" : z === "santuario" ? "💠 Santuário das Relíquias" : z === "especial" ? "⭐ Só em ocasiões especiais" : ILHAS[z] ? `${ILHAS[z].ic} ${ILHAS[z].nome}` : "🏞️🌊 Todos os lugares";
 lugarPesca = function (eu) { for (const k of Object.keys(ILHAS)) { const p = pontoIlha(k); if (Math.hypot(eu.x - p.x, eu.z - p.z) < 2.4) return k; } return Math.hypot(eu.x - PESCA_MAR.x, eu.z - PESCA_MAR.z) < 2.4 ? "mar" : "lago"; };
 const naIlha = (x, z) => Object.values(ILHAS).some(i => Math.hypot(x - i.x, z - i.z) < i.r - .3);
 const _pracaLivrePesca2 = pracaLivre;
@@ -10008,7 +10008,7 @@ lojaPesca2Corpo = function (aba, nome, inv) {
       <p class="lb-sub">${est.ic} Agora é <b>${est.nome}</b>: ${esc(est.dica)} (muda a cada 3 dias)</p>`; }
   if (aba === "totens") { const t = G.totemPesca, ativo = t && t.ate > Date.now() && TOTENS.find(q => q.k === t.k); inv.totens = inv.totens || {};
     return `<p class="lb-sub">🗿 O totem muda o clima da pescaria por ${TOTEM_MIN} minutos (só neste aparelho).</p>${ativo ? `<p class="pp-res">${ativo.ic} ${esc(ativo.nome)} ligado: mais ${Math.ceil((t.ate - Date.now()) / 60000)} min</p>` : ""}
-      ${TOTENS.map(q => { const n = inv.totens[q.k] || 0, c = CLIMAS_PESCA[q.k];
+      ${TOTENS.map(q => { const n = inv.totens[q.k] || 0, c = CLIMAS_PESCA[q.k] || { dica: q.dica || "" };
         return `<div class="pp-item"><span class="aq-ic">${q.ic}</span><div><b>${esc(q.nome)} × ${n}</b><small>${esc(c.dica)}${q.noite ? " (só de noite)" : ""}</small></div><div class="pp-col"><button class="lb-comprar" data-a="pescaTotem" data-k="${q.k}">🪙 ${q.preco}</button>${n ? `<button class="btn small" data-a="usarTotem" data-k="${q.k}" ${ativo || (q.noite && !ehNoite()) ? "disabled" : ""}>Usar</button>` : ""}</div></div>`; }).join("")}`; }
   return _lojaPesca2CorpoMais(aba, nome, inv);
 };
@@ -11359,6 +11359,247 @@ Object.assign(ARTE_OUTROS, {
   serpenteondas: (c, t) => serpenteArte(c, t, ["#0b4a8a", "#3d9bff", "#c8ecff"], "#ffffff"),
   dragaodourado: (c, t) => serpenteArte(c, t, ["#a87a10", "#ffd23f", "#fff3b0"], "#ff4d6d"),
   megarobo: (c, t) => serpenteArte(c, t, ["#3a4454", "#8a96a8", "#c8d0dc"], "#ff4d6d") });
+/* ===================== Pescaria 8 (pedido do Andre, com fotos de um jogo de pesca; tudo com nomes e desenhos nossos) =====================
+   Mar maior (MAR até -300) com 🏜️ Ilha das Dunas e 🌴 Ilha da Selva Antiga. Na Selva, o templo tem um 🛗 elevador (PRACA.elev) que desce até o
+   💠 Santuário das Relíquias (sala embaixo da terra, SANT; y = SANT_Y): Altar das Relíquias (encantos com relíquia) e o lago do santuário (zona "santuario").
+   🐋 Peixe anunciado (anunciadoAgora: min 22–30 de cada hora num lugar do mar; faixa grande #pr-anuncio, coluna de luz; o 1º a pegar leva; na rede,
+   quem pega avisa e ele some para todos ali). 🐉 Totem do Dragão (TOTENS "dragao": 5 min, metade das mordidas vira um dos DRAGOES_PESCA, faixa para todos).
+   Bússola no alto (#pr-rumo, com a velocidade do barco), aura de luz em volta de quem tem vara especial ou cara (auraVara). */
+Object.assign(MAR, { x0: -300, z1: -300 });
+ILHAS.dunas = { x: -255, z: -110, r: 18, nome: "Ilha das Dunas", ic: "🏜️", nivel: 5, chao: "#ecd49a" };
+ILHAS.selva = { x: -140, z: -268, r: 20, nome: "Ilha da Selva Antiga", ic: "🌴", nivel: 6, chao: "#4f8a3a" };
+ILHA_CFG.dunas = { areia: "#f4e2b0", caminho: "#d8c088", morro: { dx: -7, dz: -6, R: 6, H: 3.6 }, morroCor: "#e2c47a", barco: "#ff8a1f",
+  casas: [[8, 5, "#e8c890", "#c0732a", -1.3, "tenda"], [-10, 7, "#e0b880", "#a0522d", 1.2, "tenda"], [9, -8, "#d8b880", "#a0522d", -2, "pedra"]], vend: [-5, 12, "#ff8a1f"], npc: [2.4, 13.5], bau: [-7, -6],
+  bichos: [["🦂", 3, -3, 4, 3], ["🐪", -4, 4, 6, 1], ["🦅", 0, 0, 9, 1, 14]] };
+ILHA_CFG.selva = { areia: "#dcc890", caminho: "#8a6a3a", morro: { dx: 9, dz: 6, R: 5, H: 3 }, morroCor: "#3f7a2a", barco: "#3fa34d",
+  casas: [[-11, 7, "#8a6a40", "#3f7a2a", 1.2, "palafita"], [12, -4, "#8a6a40", "#3f7a2a", -1.5, "palafita"]], vend: [-6, 14, "#3fa34d"], npc: [2.4, 15.5], bau: [9, 6],
+  bichos: [["🦜", 0, 0, 10, 3, 7], ["🐒", -4, 4, 4, 2], ["🦋", 4, -2, 3, 3, true]] };
+NPC_ILHA.dunas = { nome: "🐪 Mercadora Duna", cor: "#c0732a", pele: "#a0662f", falas: ["Bem-vindo às Dunas! A areia aqui parece ondas do mar.", "Os peixes daqui gostam de água quente.", "Dizem que um peixe gigante aparece às vezes perto daqui..."] };
+NPC_ILHA.selva = { nome: "🧭 Exploradora Liana", cor: "#3f7a2a", pele: "#8d5524", falas: ["Este templo é muito antigo! O elevador desce até o Santuário das Relíquias.", "Lá embaixo tem o Altar: com 💠 relíquias você encanta a sua vara.", "O lago do santuário tem peixes que brilham no escuro!"] };
+for (const k of ["dunas", "selva"]) { const i = ILHAS[k], c = ILHA_CFG[k]; c.casas.forEach(h => OBST_ILHA.push({ x: i.x + h[0], z: i.z + h[1], r: h[5] === "tenda" ? 1.3 : 1.5 })); OBST_ILHA.push({ x: i.x + c.vend[0], z: i.z + c.vend[1], r: 1.1 }); }
+const ELEV = { x: ILHAS.selva.x, z: ILHAS.selva.z - 6 }, SANT_Y = -60, SANT = { x: ELEV.x, z: ELEV.z - 6, w: 36 };
+[[-2.6, -2.6], [2.6, -2.6], [-2.6, 2.6], [2.6, 2.6]].forEach(([dx, dz]) => OBST_ILHA.push({ x: ELEV.x + dx, z: ELEV.z + dz, r: .55 }));
+const SANT_ALTAR = { x: SANT.x, z: SANT.z }, SANT_LAGO = { x0: SANT.x + 5, x1: SANT.x + 11, z0: SANT.z - 11, z1: SANT.z - 3 }, SANT_PESCA = { x: SANT.x + 4.2, z: SANT.z - 7 };
+LUGARES_LIVRO.push("dunas", "selva", "santuario");
+MAPA_LUGARES.push({ dica: "Na Ilha das Dunas, atrás das tendas", ilha: "dunas", dx: 4, dz: -3 }, { dica: "Na Ilha da Selva Antiga, perto do templo", ilha: "selva", dx: -4, dz: -7 });
+/* ---------- peixes novos ---------- */
+{ const P = (k, ic, nome, z, r, tam, ex) => Object.assign({ k, ic, nome, z, r, p: [0, 24, 13, 5, 1.2, .3, .1][r], m: [0, 10, 26, 64, 240, 520, 950][r], tam, f: [1, 1.2, 1.7, 2.4, 3.1, 3.5, 3.8][r] }, ex || {});
+  PEIXES.push(
+    P("peixeareia", "🐟", "Peixe-de-areia", "dunas", 1, [15, 40]), P("peixeescorpiao", "🦂", "Peixe-escorpião", "dunas", 2, [20, 50]), P("peixemiragem", "🌫️", "Peixe-miragem", "dunas", 3, [30, 80]),
+    P("peixecacto", "🌵", "Peixe-cacto", "dunas", 2, [25, 60]), P("faraoareia", "👑", "Faraó-das-areias", "dunas", 4, [150, 320]),
+    P("piabaselva", "🐟", "Piaba-da-selva", "selva", 1, [8, 20]), P("peixefolha", "🍃", "Peixe-folha", "selva", 2, [15, 40]), P("tambaqui", "🐟", "Tambaqui", "selva", 2, [40, 100]),
+    P("arapaima", "🐟", "Aruanã-dourado", "selva", 3, [60, 120]), P("guardiaoselva", "🗿", "Guardião-da-selva", "selva", 4, [200, 400]),
+    P("peixeruna", "🔷", "Peixe-runa", "santuario", 1, [15, 40]), P("peixevela", "🕯️", "Peixe-vela-do-templo", "santuario", 2, [20, 50]), P("enguiaespiritual", "👻", "Enguia-espiritual", "santuario", 3, [80, 200]),
+    P("peixerelicario", "💠", "Peixe-relicário", "santuario", 4, [40, 90]), P("anciaodasreliquias", "🌀", "Ancião-das-relíquias", "santuario", 5, [300, 600]));
+  PEIXES.push(
+    P("tubaraobaleia", "🦈", "Tubarão-baleia", "especial", 5, [800, 1400], { p: 0, anunciado: true }), P("peixelua", "🌕", "Peixe-lua-gigante", "especial", 5, [200, 400], { p: 0, anunciado: true }),
+    P("celacanto", "🐟", "Celacanto-ancião", "especial", 5, [150, 250], { p: 0, anunciado: true }), P("lulacolossal", "🦑", "Lula-colossal", "especial", 5, [900, 1500], { p: 0, anunciado: true }),
+    P("dragaosafira", "🐉", "Dragão-safira", "especial", 6, [1200, 2400], { p: 0, dragao: true }), P("dragaonevoa", "🐲", "Dragão-de-névoa", "especial", 6, [1200, 2400], { p: 0, dragao: true }),
+    P("dragaoeras", "🐉", "Dragão-das-eras", "especial", 6, [1500, 3000], { p: 0, dragao: true })); }
+Object.assign(PEIXE_TAM, Object.fromEntries(PEIXES.map(p => [p.k, [p.tam[0], p.tam[1], p.f]])));
+Object.assign(ARTE_PEIXE, {
+  peixeareia: { L: 58, h: 18, cima: "#d8b880", barriga: "#f4e8c8", nad: "#c0a070", rabo: "garfo", pintas: "#a88a58" },
+  peixeescorpiao: { L: 58, h: 26, cima: "#a0522d", barriga: "#e8b880", nad: "#6a3018", rabo: "fita", espinhos: true, dentes: true },
+  peixemiragem: { L: 62, h: 24, cima: "#ffd8a0", barriga: "#fff4e0", nad: "#ffb3d9", rabo: "fita", transp: .6, prisma: true },
+  peixecacto: { L: 56, h: 28, cima: "#3f7a2a", barriga: "#a8d880", nad: "#ff6ad5", rabo: "redondo", espinhos: true, pintas: "#e8ffd0" },
+  faraoareia: { L: 84, h: 30, cima: "#2a5aa8", barriga: "#ffd23f", nad: "#ffd23f", rabo: "cauda", coroa: true, listras: ["#ffd23f"], brilho: true },
+  piabaselva: { L: 48, h: 16, cima: "#8aa878", barriga: "#f0f8e8", nad: "#ff7a3a", rabo: "garfo", linha: true },
+  peixefolha: { L: 52, h: 30, cima: "#5a8a2a", barriga: "#c8e890", nad: "#3f6a1a", rabo: "redondo", sulcos: true },
+  tambaqui: { L: 60, h: 34, cima: "#3a3a44", barriga: "#d8a040", nad: "#2a2a34", rabo: "garfo" },
+  arapaima: { L: 80, h: 20, cima: "#8a6a2a", barriga: "#ffd23f", nad: "#c8961a", rabo: "fita", brilho: true, bigode: true },
+  guardiaoselva: { L: 86, h: 32, cima: "#5a6a4a", barriga: "#a8b890", nad: "#3f7a2a", rabo: "cauda", rachas: true, olhoBrilho: "#37d99a", dorsalGrande: true },
+  peixeruna: { L: 54, h: 26, cima: "#2a3a8a", barriga: "#8aa0ff", nad: "#3dd9ff", rabo: "garfo", olhoBrilho: "#3dd9ff", listras: ["#3dd9ff"], brilho: true },
+  peixevela: { L: 52, h: 24, cima: "#f4e8d0", barriga: "#ffffff", nad: "#ffb03b", rabo: "redondo", lampada: true, olhoBrilho: "#ffd23f" },
+  peixerelicario: { L: 62, h: 28, cima: "#5a2a8a", barriga: "#c8a0ff", nad: "#3dd9ff", rabo: "cauda", prisma: true, brilho: true, coroa: true },
+  tubaraobaleia: { L: 92, h: 28, cima: "#3a4a6a", barriga: "#c8d0dc", nad: "#2a3a5a", rabo: "tubarao", pintas: "#e8f0ff", guelras: true, olhoPequeno: true, dorsalGrande: true },
+  peixelua: { L: 58, h: 44, cima: "#8a96a8", barriga: "#e0e8f0", nad: "#6a7688", rabo: "redondo", olhoPequeno: true, pintas: "#c8d0dc" },
+  celacanto: { L: 78, h: 30, cima: "#2a3a6a", barriga: "#5a6a9a", nad: "#3a4a7a", rabo: "fita", pintas: "#e8f0ff", rachas: true, olhoBrilho: "#ffd23f" } });
+Object.assign(ARTE_OUTROS, {
+  anciaodasreliquias: (c, t) => serpenteArte(c, t, ["#2a1a5a", "#8a3cff", "#3dd9ff"], "#ffffff"),
+  enguiaespiritual: (c, t) => { c.globalAlpha = .7; serpenteArte(c, t, ["#9fe0d0", "#e0fff8", "#ffffff"], "#3dffd8"); c.globalAlpha = 1; },
+  lulacolossal: (c, t) => serpenteArte(c, t, ["#8a1a2a", "#e63946", "#ffb3c0"], "#ffd23f"),
+  dragaosafira: (c, t) => serpenteArte(c, t, ["#0b2a8a", "#2f80ed", "#9fd3ff"], "#ffffff"),
+  dragaonevoa: (c, t) => { c.globalAlpha = .8; serpenteArte(c, t, ["#5a6a8a", "#c8d4ff", "#ffffff"], "#9b5de5"); c.globalAlpha = 1; },
+  dragaoeras: (c, t) => serpenteArte(c, t, ["#3a2a1a", "#a87a10", "#ffd23f"], "#ff4d6d") });
+/* ---------- 🐋 peixe anunciado ---------- */
+const ANUNCIADOS = PEIXES.filter(p => p.anunciado), DRAGOES_PESCA = PEIXES.filter(p => p.dragao);
+function anunciadoAgora() {
+  if (window.ANUNCIADO_TESTE === "nenhum") return null; const h = horaAbs(), m = minutoHora();
+  if (!window.ANUNCIADO_TESTE && (m < 22 || m >= 30)) return null;
+  const r = semente(h * 3 + 11), ks = Object.keys(ILHAS), il = ILHAS[ks[Math.floor(r() * ks.length)]], a = r() * Math.PI * 2, d = il.r + 12;
+  const x = Math.max(MAR.x0 + 8, Math.min(MAR.x1 - 8, il.x + Math.cos(a) * d)), z = Math.max(MAR.z1 + 8, Math.min(MAR.z0 - 8, il.z + Math.sin(a) * d));
+  return { id: "an" + h, px: ANUNCIADOS[h % ANUNCIADOS.length], x, z, perto: il, resta: Math.ceil(30 - m) };
+}
+const anunPego = id => !!(G.anunPego && G.anunPego[id]);
+function marcarAnunPego(id, quem) { G.anunPego = G.anunPego || {}; if (G.anunPego[id]) return; G.anunPego[id] = quem || perfil(); const ks = Object.keys(G.anunPego); if (ks.length > 30) delete G.anunPego[ks[0]]; salvar(); }
+function dragaoAtivo() { const d = G.totemDragao; return d && d.ate > Date.now() && d.dono === perfil() ? d : null; }
+TOTENS.push({ k: "dragao", ic: "🐉", nome: "Totem do Dragão", preco: 4000, dica: "Por 5 minutos, metade das mordidas vira um dragão gigante!" });
+{ const _usar = acoes.usarTotem; acoes.usarTotem = el => {
+  if (el.dataset.k !== "dragao") return _usar(el); const nome = perfil(), inv = invPesca(nome); if (!(inv.totens || {}).dragao) return;
+  inv.totens.dragao--; const px = DRAGOES_PESCA[Math.floor(Math.random() * DRAGOES_PESCA.length)]; G.totemDragao = { k: px.k, ate: Date.now() + 5 * 60000, dono: nome }; salvarPlacar();
+  anuncioPesca(`🐉 ${esc(nome)} usou o Totem do Dragão e chamou o ${px.nome}!`); if (PRACA.rede && PRACA.rede.anuncio) PRACA.rede.anuncio({ tipo: "dragao", k: px.k }); if (typeof sfxVitoria === "function") sfxVitoria(); }; }
+const _morderPeixeP8 = morderPeixe;
+morderPeixe = function (P) {
+  _morderPeixeP8(P); if (!P.px || P.chefe) return; const eu = PRACA.eu, b = P.base || { x: eu.x, z: eu.z }, an = anunciadoAgora(), dr = dragaoAtivo();
+  const sorteia = px => Math.round(px.tam[0] + (px.tam[1] - px.tam[0]) * Math.random());
+  if (dr && Math.random() < .5) { const px = PEIXES.find(q => q.k === dr.k); Object.assign(P, { px, esp: null, tam: sorteia(px), dragao: true, prog: .3 }); toast(`🐉 O ${px.nome} mordeu a isca!`); mostrarHudPesca(); return; }
+  if (an && !anunPego(an.id) && Math.hypot(b.x - an.x, b.z - an.z) < 26 && Math.random() < .4) { Object.assign(P, { px: an.px, esp: null, tam: sorteia(an.px), anunciado: an.id, prog: .3 }); toast(`🐋 É o ${an.px.nome}!`); mostrarHudPesca(); }
+};
+const _pegarPeixeP8 = pegarPeixe;
+pegarPeixe = function (P) {
+  const px = P.px; _pegarPeixeP8(P); if (!px || PRACA.pesca === P) return; const nome = perfil();
+  if (P.anunciado) { marcarAnunPego(P.anunciado, nome); anuncioPesca(`🐋 ${esc(nome)} pegou o ${px.nome}!`); if (PRACA.rede && PRACA.rede.anuncio) PRACA.rede.anuncio({ tipo: "pegou", k: px.k, id: P.anunciado }); }
+  else if (P.dragao) { G.totemDragao = null; salvar(); if (PRACA.rede && PRACA.rede.anuncio) PRACA.rede.anuncio({ tipo: "pegou", k: px.k }); }
+  else if (px.r >= 5 && PRACA.rede && PRACA.rede.anuncio) PRACA.rede.anuncio({ tipo: "pegou", k: px.k });
+};
+function anuncioPesca(txt) {
+  const el = $("pr-anuncio"); if (!el) return; el.innerHTML = txt; el.hidden = false; el.classList.remove("pa-on"); void el.offsetWidth; el.classList.add("pa-on");
+  clearTimeout(anuncioPesca.t); anuncioPesca.t = setTimeout(() => { el.hidden = true; }, 6500);
+}
+function anuncioDaRede(d, quem) {   // chamado pelo online.js com a mensagem já conferida
+  const px = PEIXES.find(p => p.k === d.k); if (!px) return;
+  if (d.tipo === "dragao" && px.dragao) anuncioPesca(`🐉 ${esc(quem)} usou o Totem do Dragão e chamou o ${px.nome}!`);
+  else if (d.tipo === "pegou") { if (typeof d.id === "string" && /^an\d+$/.test(d.id)) marcarAnunPego(d.id, quem); if (px.r >= 5 || px.anunciado || px.dragao) anuncioPesca(`🎉 ${esc(quem)} pegou um ${px.nome}!`); }
+}
+const _linhasEventosP8 = linhasEventosExtra;
+linhasEventosExtra = function () {
+  const l = _linhasEventosP8(), an = anunciadoAgora(), dr = dragaoAtivo();
+  if (an && !anunPego(an.id) && PRACA.modo === "pesca") l.unshift(`🐋 <b>${an.px.nome}</b> foi visto perto da ${an.perto.ic} ${an.perto.nome}! Seja o primeiro a pegar · ${an.resta} min`);
+  if (dr) l.unshift(`🐉 <b>Totem do Dragão</b>: o ${PEIXES.find(p => p.k === dr.k).nome} está mordendo! · ${Math.ceil((dr.ate - Date.now()) / 60000)} min`);
+  return l;
+};
+const _avisosLobbyP8 = avisosPescaLobby;
+avisosPescaLobby = function () { const an = anunciadoAgora(); return _avisosLobbyP8() + (an && !anunPego(an.id) ? 1 : 0); };
+/* ---------- 🛗 elevador e Santuário das Relíquias ---------- */
+const noSant = () => !!(PRACA.eu && PRACA.eu.y < -30);
+const naSalaSant = (x, z) => Math.abs(x - SANT.x) < SANT.w / 2 - .6 && Math.abs(z - SANT.z) < SANT.w / 2 - .6;
+const noLagoSant = (x, z) => x > SANT_LAGO.x0 && x < SANT_LAGO.x1 && z > SANT_LAGO.z0 && z < SANT_LAGO.z1;
+{ const _pl = pracaLivre; pracaLivre = function (x, z) { if (noSant()) return naSalaSant(x, z) && !noLagoSant(x, z) && Math.hypot(x - SANT_ALTAR.x, z - SANT_ALTAR.z) > 2.3; return _pl(x, z); }; }
+{ const _ac = alturaChaoPraca; alturaChaoPraca = function (x, z, y) { if (y != null && y < -30 && naSalaSant(x, z)) return SANT_Y; return _ac(x, z, y); }; }
+{ const _rn = regiaoNado; regiaoNado = function (x, z) { if (noSant() || PRACA.elev) return false; return _rn(x, z); }; }
+{ const _lpl = lugarPescaLivre; lugarPescaLivre = function () { if (noSant() || PRACA.elev) return null; return _lpl(); }; }
+function viagemElevador(descer) {
+  const eu = PRACA.eu; if (!eu || PRACA.elev) return; if (PRACA.pesca) pararPesca(); if (PRACA.painel) fecharPainelPraca();
+  eu.x = ELEV.x; eu.z = ELEV.z; PRACA.elev = { t: 0, dur: 4.5, y0: descer ? .2 : SANT_Y, y1: descer ? SANT_Y : .2, descer }; if (eu.m.petW) eu.m.petW = null;
+  toast(descer ? "🛗 Descendo para o Santuário das Relíquias..." : "🛗 Subindo para o templo...");
+  if (typeof tocarNotas === "function") tocarNotas(descer ? [[67, 55, 0, 1.2, "sine"]] : [[55, 67, 0, 1.2, "sine"]]);
+}
+function passoElevador(dt) {
+  const E = PRACA.elev, eu = PRACA.eu; if (!E) return; E.t += dt; const q = Math.min(1, E.t / E.dur), s = q * q * (3 - 2 * q);
+  eu.x = ELEV.x; eu.z = ELEV.z; eu.y = E.y0 + (E.y1 - E.y0) * s; eu.vy = 0;
+  if (q >= 1) { PRACA.elev = null; eu.y = E.y1; if (E.descer) { G.santVisto = G.santVisto || {}; if (!G.santVisto[perfil()]) { G.santVisto[perfil()] = 1; salvar(); setTimeout(() => anuncioPesca("💠 Lugar novo descoberto: Santuário das Relíquias!"), 300); } } }
+}
+{ const _qp = quadroPraca; quadroPraca = function (ts) { if (!PRACA.on || !PRACA.elev) return _qp(ts); const gm = PRACA.mov, gk = PRACA.keys; PRACA.mov = { x: 0, y: 0 }; PRACA.keys = {}; try { return _qp(ts); } finally { PRACA.mov = gm; PRACA.keys = gk; } }; }
+function pescarSantuario() {
+  const eu = PRACA.eu; eu.x = SANT_PESCA.x; eu.z = SANT_PESCA.z; const r = -Math.PI / 2; eu.r = r; comecarPesca(); eu.r = r;
+  if (PRACA.pesca) { Object.assign(PRACA.pesca, { zona: "santuario", dirR: r, base: { x: eu.x, z: eu.z }, dir: { x: 1, z: 0 } }); mostrarHudPesca(); }
+}
+{ const _lp = lancarPesca; lancarPesca = function (P) { _lp(P); if (P.zona === "santuario" && P.alvo) { P.alvo.set(SANT.x + 8, SANT_Y + .06, SANT.z - 7 + (Math.random() - .5) * 3); } }; }
+function ajusteBoiaSant() {
+  const P = PRACA.pesca, B = PRACA.bosque; if (!P || P.zona !== "santuario" || !B || (P.fase !== "espera" && P.fase !== "briga")) return;
+  const bo = B.boia.position; bo.y += SANT_Y; bo.x = Math.max(SANT_LAGO.x0 + .4, Math.min(SANT_LAGO.x1 - .4, bo.x)); bo.z = Math.max(SANT_LAGO.z0 + .4, Math.min(SANT_LAGO.z1 - .4, bo.z)); if (B.sombra) B.sombra.position.y = SANT_Y + .04;
+  const eu = PRACA.eu, vara = eu.m.vara; if (!vara || !vara.userData.ponta) return; const ponta = new THREE.Vector3(); eu.m.g.updateMatrixWorld(true); vara.userData.ponta.getWorldPosition(ponta);
+  const ps = B.linha.geometry.attributes.position, n = ps.count; for (let i = 0; i < n; i++) { const q = i / (n - 1); ps.setXYZ(i, ponta.x + (bo.x - ponta.x) * q, ponta.y + (bo.y - ponta.y) * q - Math.sin(Math.PI * q) * .3, ponta.z + (bo.z - ponta.z) * q); } ps.needsUpdate = true; B.linha.geometry.computeBoundingSphere();
+}
+function altarHTML() {
+  const inv = invPesca(perfil());
+  return `<div class="mi-caixa"><p class="lb-sub">💠 O Altar das Relíquias brilha... Ponha uma relíquia nele para dar um <b>encanto especial</b> à sua vara.</p><p class="pp-mini">💠 Suas relíquias: <b>${inv.reliquias || 0}</b> · Relíquias vêm dos ☄️ meteoros, do 🧳 Mercador, dos mapas do tesouro e às vezes do lago deste santuário.</p></div>` + lojaPescaHTML();
+}
+{ const _pp = pegarPeixe; pegarPeixe = function (P) { const z = P.zona; _pp(P); if (z === "santuario" && PRACA.pesca !== P && Math.random() < .08) { const inv = invPesca(perfil()); inv.reliquias = (inv.reliquias || 0) + 1; salvarPlacar(); setTimeout(() => toast("💠 Junto com o peixe veio uma relíquia!"), 1800); } }; }
+{ const _dc = depoisDaCamera; depoisDaCamera = function () {
+  const antes = _dc.apply(this, arguments); if (!noSant() && !(PRACA.elev && PRACA.eu && PRACA.eu.y < -8)) return antes; const cena = PRACA.cena, box = $("praca"); if (!cena || !cena.fog) return antes;
+  if (box) box.classList.remove("pr-embaixo"); const a = antes || { cor: cena.fog.color.clone(), near: cena.fog.near, far: cena.fog.far, bg: cena.background };
+  cena.fog.color.set("#1e1640"); cena.fog.near = 8; cena.fog.far = 75; cena.background = new THREE.Color("#140e2c"); return a; }; }
+/* ---------- lugares ---------- */
+{ const _lp8 = lugaresPraca; lugaresPraca = function () {
+  const l = _lp8(); if (PRACA.modo !== "pesca" || !PRACA.eu || PRACA.pesca || PRACA.barco || PRACA.balao || PRACA.elev) return l; const novos = [], eu = PRACA.eu;
+  if (noSant()) {
+    novos.push({ x: ELEV.x, z: ELEV.z, r: 1.6, txt: "🛗 Subir no elevador", abrir: () => viagemElevador(false) },
+      { x: SANT_ALTAR.x, z: SANT_ALTAR.z + 3.2, r: 1.8, txt: "💠 Altar das Relíquias", abrir: () => { PRACA.pescaAba = "encantar"; abrirPainelPraca("💠 Altar das Relíquias", altarHTML); } },
+      { x: SANT_PESCA.x, z: SANT_PESCA.z, r: 1.6, txt: "🎣 Pescar no lago do santuário", abrir: pescarSantuario });
+  } else if (Math.hypot(eu.x - ELEV.x, eu.z - ELEV.z) < 1.8) novos.push({ x: ELEV.x, z: ELEV.z, r: 1.8, txt: "🛗 Descer no elevador", abrir: () => viagemElevador(true) });
+  if (noSant()) return novos; const k = l.findIndex(x => x.txt === "🎣 Pescar aqui"); if (k >= 0) l.splice(k, 0, ...novos); else l.push(...novos); return l; }; }
+/* ---------- aura da vara ---------- */
+function corAura(v) { if (!v) return null; if (v.especial) return "#9fd3ff"; if ((v.preco || 0) >= 5000) return "#c26dff"; if ((v.preco || 0) >= 2000) return "#ffd23f"; return null; }
+function passoAura(t) {
+  const eu = PRACA.eu; if (!eu || !eu.m) return; const v = varaDe(perfil()), cor = PRACA.modo === "pesca" ? corAura(v) : null, m = eu.m;
+  if (!cor) { if (m.aura) { m.g.remove(m.aura); m.aura = null; } return; }
+  if (!m.aura || m.aura.userData.cor !== cor || m.aura.parent !== m.g) {
+    if (m.aura && m.aura.parent) m.aura.parent.remove(m.aura); const g = new THREE.Group(); g.userData.cor = cor;
+    const col = new THREE.Sprite(new THREE.SpriteMaterial({ map: brilhoTextura(cor), transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, opacity: .45 })); col.scale.set(1.1, 4.2, 1); col.position.y = 1.6; g.add(col);
+    g.userData.br = []; for (let i = 0; i < 10; i++) { const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: brilhoTextura("#ffffff"), transparent: true, depthWrite: false, blending: THREE.AdditiveBlending })); s.scale.setScalar(.22); g.add(s); g.userData.br.push({ s, f: i * .63, v: .5 + (i % 3) * .25 }); }
+    m.g.add(g); m.aura = g; }
+  for (const b of m.aura.userData.br) { const q = (t * b.v + b.f) % 1, a = b.f * 6 + t * 1.4; b.s.position.set(Math.cos(a) * .55, .2 + q * 3, Math.sin(a) * .55); b.s.material.opacity = Math.sin(q * Math.PI); }
+}
+/* ---------- bússola no alto e velocidade ---------- */
+const RUMOS = ["N", "NE", "L", "SE", "S", "SO", "O", "NO"];
+function passoRumo() {
+  const el = $("pr-rumo"); if (!el) return; if (PRACA.modo !== "pesca" || PRACA.hist || noSant()) { el.hidden = true; return; } el.hidden = false;
+  const yaw = PRACA.yaw || 0, graus = ((Math.atan2(-Math.sin(yaw), -Math.cos(yaw)) * 180 / Math.PI) + 360) % 360, i = Math.round(graus / 45) % 8;
+  const vel = PRACA.barco ? ` · 🚤 ${Math.round(Math.abs(PRACA.barco.v || 0) * 2)} nós` : "", h = `◂ ${RUMOS[(i + 7) % 8]} · <b>${RUMOS[i]}</b> · ${RUMOS[(i + 1) % 8]} ▸${vel}`; if (el.innerHTML !== h) el.innerHTML = h;
+}
+/* ---------- 3D ---------- */
+function montarPesca8(s) {
+  const V = PRACA.bosque.p8 = { anun: null, luz: [] }, mat = (c, ex) => new THREE.MeshLambertMaterial(Object.assign({ color: c }, ex || {}));
+  const add = (geo, c, x, y, z, pai = s) => { const o = new THREE.Mesh(geo, typeof c === "string" ? mat(c) : c); o.position.set(x, y, z); pai.add(o); return o; };
+  // Dunas: areia com ondinhas, cactos, oásis
+  { const D = ILHAS.dunas, tx = texturaCanvas(256, 256, (c, w, h) => { c.fillStyle = "#ecd49a"; c.fillRect(0, 0, w, h); c.strokeStyle = "rgba(160,120,60,.35)"; c.lineWidth = 3; for (let y = 6; y < h; y += 14) { c.beginPath(); for (let x = 0; x <= w; x += 8) c.lineTo(x, y + Math.sin(x * .08 + y) * 3); c.stroke(); } });
+    tx.wrapS = tx.wrapT = THREE.RepeatWrapping; tx.repeat.set(4, 4); const ch = add(new THREE.CircleGeometry(D.r - .2, 48), new THREE.MeshLambertMaterial({ map: tx }), D.x, .207, D.z); ch.rotation.x = -Math.PI / 2;
+    for (const [dx, dz] of [[12, 8], [-13, -2], [4, -14], [-4, 15], [13, -12]]) { add(new THREE.CylinderGeometry(.35, .4, 2.6, 8), "#3f8a3a", D.x + dx, 1.5, D.z + dz); for (const s2 of [-1, 1]) { const b = add(new THREE.CylinderGeometry(.22, .22, 1.1, 8), "#3f8a3a", D.x + dx + s2 * .55, 1.9, D.z + dz); b.rotation.z = s2 * .5; } }
+    const oa = add(new THREE.CircleGeometry(2.6, 24), mat("#3fb0ff", { emissive: "#0a3050" }), D.x + 6, .22, D.z + 1); oa.rotation.x = -Math.PI / 2; OBST_ILHA.push({ x: D.x + 6, z: D.z + 1, r: 2.6 });
+    for (const [dx, dz] of [[8.8, 2.5], [3.5, -1.2]]) { add(new THREE.CylinderGeometry(.12, .18, 2.8, 6), "#8a6a3a", D.x + dx, 1.6, D.z + dz); for (let i = 0; i < 6; i++) { const f = add(new THREE.ConeGeometry(.25, 1.7, 4), "#3fa34d", D.x + dx, 3, D.z + dz); f.rotation.z = Math.PI / 2.3; f.rotation.y = i * 1.05; } } }
+  // Selva: árvores grandes, cipós, ruínas e o templo com o elevador
+  { const S = ILHAS.selva;
+    for (const [dx, dz, h] of [[-14, -6, 7], [14, 9, 6], [-10, 14.5, 6.5], [6, -15, 7], [-15, 9, 5.5], [15, -10, 6]]) { add(new THREE.CylinderGeometry(.5, .8, h, 8), "#5a3a1e", S.x + dx, h / 2, S.z + dz); const cp = add(new THREE.SphereGeometry(2.6, 12, 10), "#2f6b2a", S.x + dx, h + .8, S.z + dz); cp.scale.y = .7;
+      for (let i = 0; i < 3; i++) add(new THREE.CylinderGeometry(.04, .04, h * .7, 4), "#3f7a2a", S.x + dx + Math.cos(i * 2) * 1.6, h * .6, S.z + dz + Math.sin(i * 2) * 1.6); OBST_ILHA.push({ x: S.x + dx, z: S.z + dz, r: .9 }); }
+    const pedra = mat("#7a7a6a");
+    for (const [dx, dz] of [[-2.6, -2.6], [2.6, -2.6], [-2.6, 2.6], [2.6, 2.6]]) { add(new THREE.BoxGeometry(.9, 4, .9), pedra, ELEV.x + dx, 2.2, ELEV.z + dz); add(new THREE.BoxGeometry(1.1, .3, 1.1), "#5a5a4a", ELEV.x + dx, 4.3, ELEV.z + dz); }
+    add(new THREE.BoxGeometry(6.4, .5, 6.4), "#6a6a5a", ELEV.x, 4.6, ELEV.z); add(new THREE.BoxGeometry(4.6, .5, 4.6), "#5a5a4a", ELEV.x, 5.1, ELEV.z);
+    V.plat = add(new THREE.CylinderGeometry(1.3, 1.3, .2, 8), mat("#3a3a5a", { emissive: "#1a2a8a" }), ELEV.x, .25, ELEV.z);
+    add(new THREE.PlaneGeometry(3.4, .6), new THREE.MeshBasicMaterial({ map: texTexto("🛗 Santuário das Relíquias", "#ffffff", "#5a2a8a", 512, 90, 40), side: THREE.DoubleSide }), ELEV.x, 6.2, ELEV.z + 2.4);
+    for (const [dx, dz] of [[-6, -10], [7, -9], [-9, -1]]) { const c = add(new THREE.BoxGeometry(.8, 2 + Math.abs(dx) * .1, .8), pedra, S.x + dx, 1, S.z + dz); c.rotation.z = .2; } }
+  // Santuário (sala embaixo da terra)
+  { const g = new THREE.Group(); g.position.set(SANT.x, SANT_Y, SANT.z); s.add(g); V.sant = g; const W = SANT.w, H = 9;
+    const parede = texturaCanvas(256, 256, (c, w, h) => { c.fillStyle = "#3a3262"; c.fillRect(0, 0, w, h); c.strokeStyle = "#4e4680"; c.lineWidth = 4; for (let y = 0; y < h; y += 32) for (let x = (y / 32 % 2) * 32; x < w; x += 64) c.strokeRect(x, y, 64, 32); });
+    parede.wrapS = parede.wrapT = THREE.RepeatWrapping; parede.repeat.set(4, 2);
+    add(new THREE.BoxGeometry(W, H, W), new THREE.MeshBasicMaterial({ map: parede, side: THREE.BackSide }), 0, H / 2, 0, g);
+    for (const [cor, x, z, i] of [["#8aa0ff", 0, 0, 1.4], ["#c26dff", -8, 8, .9], ["#3dd9ff", 8, -7, 1.1]]) { const pl = new THREE.PointLight(cor, i, 30); pl.position.set(x, 5, z); g.add(pl); }
+    const piso = texturaCanvas(256, 256, (c, w, h) => { c.fillStyle = "#4a4480"; c.fillRect(0, 0, w, h); c.strokeStyle = "#2e2858"; c.lineWidth = 6; for (let i = 0; i <= 4; i++) { c.beginPath(); c.moveTo(i * 64, 0); c.lineTo(i * 64, h); c.moveTo(0, i * 64); c.lineTo(w, i * 64); c.stroke(); } c.strokeStyle = "rgba(90,140,255,.8)"; c.lineWidth = 2; c.strokeRect(20, 20, w - 40, h - 40); });
+    piso.wrapS = piso.wrapT = THREE.RepeatWrapping; piso.repeat.set(5, 5);
+    const chao = add(new THREE.PlaneGeometry(W - .2, W - .2), new THREE.MeshBasicMaterial({ map: piso }), 0, .01, 0, g); chao.rotation.x = -Math.PI / 2;
+    const alt = add(new THREE.CylinderGeometry(2.2, 2.5, .8, 8), mat("#4a4a6a", { emissive: "#10103a" }), 0, .4, 0, g); alt.rotation.y = Math.PI / 8;
+    const anel = add(new THREE.TorusGeometry(2.45, .06, 6, 8), new THREE.MeshBasicMaterial({ color: "#3d6fff" }), 0, .05, 0, g); anel.rotation.x = Math.PI / 2; anel.rotation.z = Math.PI / 8; V.anel = anel;
+    const cr = add(new THREE.OctahedronGeometry(.6), mat("#9fd3ff", { emissive: "#3d6fff", emissiveIntensity: .8, transparent: true, opacity: .9 }), 0, 1.8, 0, g); cr.scale.y = 1.6; V.cristal = cr;
+    const luz = new THREE.Sprite(new THREE.SpriteMaterial({ map: brilhoTextura("rgba(90,140,255,1)"), transparent: true, depthWrite: false, blending: THREE.AdditiveBlending })); luz.scale.set(5, 7, 1); luz.position.y = 2.5; g.add(luz); V.luzAltar = luz;
+    const lago = add(new THREE.PlaneGeometry(SANT_LAGO.x1 - SANT_LAGO.x0, SANT_LAGO.z1 - SANT_LAGO.z0), mat("#2a6aff", { emissive: "#1a3a9a", transparent: true, opacity: .85 }), (SANT_LAGO.x0 + SANT_LAGO.x1) / 2 - SANT.x, .05, (SANT_LAGO.z0 + SANT_LAGO.z1) / 2 - SANT.z, g); lago.rotation.x = -Math.PI / 2; V.lago = lago;
+    for (let i = 0; i < 14; i++) { const a = i / 14 * Math.PI * 2, rr = W / 2 - 1, c = add(new THREE.OctahedronGeometry(.5), mat(i % 2 ? "#c26dff" : "#3dd9ff", { emissive: i % 2 ? "#5a1a8a" : "#0a5a8a" }), Math.cos(a) * rr, .6 + (i % 3) * .3, Math.sin(a) * rr, g); c.scale.y = 2; }
+    for (const [x, z] of [[-W / 2 + .5, -6], [-W / 2 + .5, 6], [W / 2 - .5, 6]]) { const t = new THREE.Sprite(new THREE.SpriteMaterial({ map: brilhoTextura("rgba(255,200,120,1)"), transparent: true, depthWrite: false, blending: THREE.AdditiveBlending })); t.scale.setScalar(2.2); t.position.set(x, 3.5, z); g.add(t); }
+    add(new THREE.CylinderGeometry(1.3, 1.3, .2, 8), mat("#3a3a5a", { emissive: "#1a2a8a" }), ELEV.x - SANT.x, .1, ELEV.z - SANT.z, g);
+    add(new THREE.PlaneGeometry(3, .55), new THREE.MeshBasicMaterial({ map: texTexto("💠 Altar das Relíquias", "#ffffff", "#3d2a8a", 512, 90, 40), side: THREE.DoubleSide }), 0, 4.3, -1, g); }
+  // coluna de luz do peixe anunciado
+  { const g = new THREE.Group(); g.visible = false; s.add(g); const col = new THREE.Mesh(new THREE.CylinderGeometry(1.2, 1.2, 60, 16, 1, true), new THREE.MeshBasicMaterial({ color: "#9fd3ff", transparent: true, opacity: .25, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide })); col.position.y = 30; g.add(col);
+    const et = new THREE.Sprite(new THREE.SpriteMaterial({ map: texTexto("🐋", "#ffffff", "#2f80ed", 512, 90, 44), transparent: true, depthWrite: false })); et.scale.set(9, 1.6, 1); et.position.y = 14; g.add(et); V.anun = { g, et, k: "" }; }
+}
+function passoPesca8(dt, t) {
+  const eu = PRACA.eu; if (!eu) return; passoElevador(dt); ajusteBoiaSant(); passoAura(t); passoRumo();
+  { const cy = eu.y < -5 ? eu.y : 0; for (const c of [PRACA.ceu, PRACA.ceuNoite]) if (c) c.position.y = cy; }   // embaixo da terra o céu desce junto (senão o céu da noite cobre o chão do santuário)
+  const V = PRACA.bosque && PRACA.bosque.p8; if (!V) return;
+  if (V.plat) V.plat.position.y = PRACA.elev ? eu.y - .05 : .25; if (V.cristal) { V.cristal.rotation.y = t; V.cristal.position.y = 1.8 + Math.sin(t * 2) * .2; } if (V.anel) V.anel.material.color.setHSL(.62 + Math.sin(t * 2) * .05, 1, .55 + Math.sin(t * 4) * .1);
+  if (V.luzAltar) V.luzAltar.material.opacity = .6 + Math.sin(t * 3) * .2; if (V.lago) V.lago.material.emissive.setHSL(.62, .8, .2 + Math.sin(t * 2) * .05);
+  const an = PRACA.modo === "pesca" ? anunciadoAgora() : null, vis = !!(an && !anunPego(an.id) && !noSant()); V.anun.g.visible = vis;
+  if (vis) { V.anun.g.position.set(an.x, 0, an.z); if (V.anun.k !== an.px.k) { V.anun.k = an.px.k; V.anun.et.material.map = texTexto(`${an.px.ic} ${an.px.nome}`, "#ffffff", "#2f80ed", 512, 90, 44); V.anun.et.material.needsUpdate = true; } V.anun.g.children[0].material.opacity = .18 + Math.sin(t * 3) * .07;
+    if (PRACA.anunVisto !== an.id) { PRACA.anunVisto = an.id; anuncioPesca(`🐋 Um ${an.px.nome} foi visto perto da ${an.perto.ic} ${an.perto.nome}! Seja o primeiro a pegar!`); } }
+  const al = $("pr-altura"); if (al && (noSant() || PRACA.elev) && !PRACA.painel) { al.hidden = false; al.innerHTML = `⛏️ Profundidade: <b>${Math.round(-Math.min(0, eu.y))} m</b>${noSant() ? " · 💠 Santuário das Relíquias" : ""}`; }
+}
+{ const _mi = montarIlhas3D; montarIlhas3D = function (s) { _mi(s); try { montarPesca8(s); } catch (e) { console.error(e); } }; }
+{ const _pp2 = passoPesca2; passoPesca2 = function (dt, t) { _pp2(dt, t); try { passoPesca8(dt, t); } catch (e) { console.error(e); } }; }
+{ const _ap = abrirPraca; abrirPraca = function () { _ap.apply(this, arguments); const box = $("praca"); if (!box || $("pr-anuncio")) return;
+  box.insertAdjacentHTML("beforeend", `<div class="pr-anuncio" id="pr-anuncio" hidden></div><div class="pr-rumo" id="pr-rumo" hidden></div><style>
+    .pr-anuncio{position:absolute;left:50%;top:205px;transform:translateX(-50%);width:min(92%,560px);text-align:center;color:#fff;font-weight:900;font-size:19px;line-height:1.25;text-shadow:0 2px 6px #000,0 0 14px rgba(0,0,0,.8);pointer-events:none;z-index:6}
+    .pr-anuncio.pa-on{animation:pa-entra .5s ease-out}@keyframes pa-entra{from{opacity:0;transform:translate(-50%,-14px) scale(.92)}to{opacity:1;transform:translate(-50%,0)}}
+    .pr-rumo{position:absolute;left:50%;top:118px;transform:translateX(-50%);padding:3px 12px;border-radius:999px;background:rgba(11,27,51,.55);color:#dfe9ff;font-size:13px;pointer-events:none;z-index:5;white-space:nowrap}
+    .pr-rumo b{color:#ffd23f}body.modo-praca .pr-rumo,body.modo-praca .pr-anuncio{display:none}</style>`); }; }
+{ const _fp = fecharPraca; fecharPraca = function (irLobby) { PRACA.elev = null; return _fp(irLobby); }; }
 </script>
 
 <script>
@@ -14855,7 +15096,7 @@ function prDonoRecebe(conn, d) {
   }
   if (!id) return;
   const c = PR.conns.get(id);
-  if (d.t === "p") { const n = v => Math.max(-230, Math.min(230, +v || 0)); c.pos = [n(d.x), n(d.z), +d.r || 0, Math.max(0, Math.min(60, +d.y || 0)), (+d.e || 0) & 127]; pracaPos(id, ...c.pos); }
+  if (d.t === "p") { const n = v => Math.max(-310, Math.min(310, +v || 0)); c.pos = [n(d.x), n(d.z), +d.r || 0, Math.max(-70, Math.min(60, +d.y || 0)), (+d.e || 0) & 127]; pracaPos(id, ...c.pos); }
   else if (d.t === "info") { c.info = prInfoLimpa(d.info); pracaOutro(id, c.info); prMandarInfos(); }
   else if (d.t === "rk") { mesclarRank(d.r, d.m); mesclarBossG(d.bg); }
   else if (d.t === "pg") {   // pega-pega: quem pegou manda para o dono, que avisa todo mundo
@@ -14888,7 +15129,7 @@ function prMembroRecebe(d) {
     for (const id of [...PRACA.outros.keys()]) if (!ids.includes(id)) pracaTirar(id);
     prContar();
   }
-  else if (d.t === "ps" && Array.isArray(d.l)) for (const a of d.l.slice(0, 20)) { if (!Array.isArray(a) || a[0] === PR.meuId) continue; const n = v => Math.max(-230, Math.min(230, +v || 0)); pracaPos(String(a[0]), n(a[1]), n(a[2]), +a[3] || 0, Math.max(0, Math.min(60, +a[4] || 0)), (+a[5] || 0) & 127); }
+  else if (d.t === "ps" && Array.isArray(d.l)) for (const a of d.l.slice(0, 20)) { if (!Array.isArray(a) || a[0] === PR.meuId) continue; const n = v => Math.max(-310, Math.min(310, +v || 0)); pracaPos(String(a[0]), n(a[1]), n(a[2]), +a[3] || 0, Math.max(-70, Math.min(60, +a[4] || 0)), (+a[5] || 0) & 127); }
   else if (d.t === "sai") { pracaTirar(String(d.id)); prContar(); }
   else if (d.t === "rk") { mesclarRank(d.r, d.m); mesclarBossG(d.bg); }
   else if (d.t === "portal") toast(`${nomeLimpo(d.nome)} entrou na Partida do Evento! Vá até a porta para jogar junto.`);
@@ -15494,6 +15735,27 @@ function checarBancaDupla() {
 }
 if (typeof montarIlhas3D === "function") { const _miM = montarIlhas3D; montarIlhas3D = function (s) { _miM(s); try { montarMercado(s); } catch (e) { console.error(e); } }; }
 setInterval(() => { try { if (PRACA.on) { checarBancaDupla(); atualizarBancas(); } } catch (e) {} }, 1000);
+
+/* ===================== Avisos grandes da pescaria e lista de quem está aqui (Pescaria 8) =====================
+   t: "anun" ({tipo: "dragao"|"pegou", k: peixe, id?}): o dono repassa (1 a cada 2 s por pessoa) e cada um monta o texto no próprio aparelho (anuncioDaRede).
+   👥 no alto: toca para ver quem está aqui, com nível de pescador, moedas e quanto do livro já pegou (info.nv e info.lv). */
+function anunLimpo(d) { if (!d || !["dragao", "pegou"].includes(d.tipo) || typeof d.k !== "string" || d.k.length > 30) return null; const o = { tipo: d.tipo, k: d.k }; if (typeof d.id === "string" && /^an\d{1,9}$/.test(d.id)) o.id = d.id; return o; }
+if (PRACA.rede) PRACA.rede.anuncio = d => { const m = anunLimpo(d); if (!m) return; if (PR.dono) { for (const c of PR.conns.values()) enviar(c.conn, { t: "anun", ...m, de: "h" }); } else if (PR.hostConn) enviar(PR.hostConn, { t: "anun", ...m }); };
+{ const _dr = prDonoRecebe; prDonoRecebe = function (conn, d) {
+  if (d && d.t === "anun") { let id = null, c = null; for (const [k, x] of PR.conns) if (x.conn === conn) { id = k; c = x; } const m = anunLimpo(d); if (!c || !m) return; const agora = Date.now(); if (agora - (c.ultAnun || 0) < 2000) return; c.ultAnun = agora;
+    if (typeof anuncioDaRede === "function") anuncioDaRede(m, c.info ? c.info.nome : "Alguém"); for (const [k, o] of PR.conns) if (k !== id) enviar(o.conn, { t: "anun", ...m, de: id }); return; }
+  return _dr(conn, d); }; }
+{ const _mr = prMembroRecebe; prMembroRecebe = function (d) { if (d && d.t === "anun") { const m = anunLimpo(d); if (m && String(d.de) !== PR.meuId && typeof anuncioDaRede === "function") anuncioDaRede(m, nomeNaPraca(d.de)); return; } return _mr(d); }; }
+const livroPct = () => { const aq = (G.peixes || {})[perfil()] || {}, l = PEIXES.filter(p => !p.chefe && p.z !== "especial"); return Math.round(100 * l.filter(p => aq[p.k]).length / l.length); };
+{ const _pil = prInfoLimpa; prInfoLimpa = function (d) { const r = _pil(d); if (r && d) { const nv = Math.round(+d.nv), lv = Math.round(+d.lv); if (nv >= 0 && nv <= 999) r.nv = nv; if (lv >= 0 && lv <= 100) r.lv = lv; } return r; }; }
+if (PRACA.rede) { const _i3 = PRACA.rede.info; PRACA.rede.info = i => _i3({ ...(i || PR.info || {}), nv: typeof nivelPesca === "function" ? nivelPesca(perfil()) : 0, lv: livroPct() }); }
+{ const _c3 = PRACA.conectar; PRACA.conectar = info => _c3({ ...(info || {}), nv: typeof nivelPesca === "function" ? nivelPesca(perfil()) : 0, lv: livroPct() }); }
+function genteHTML() {
+  const eu = { nome: perfil(), nv: nivelPesca(perfil()), moedas: Math.floor(G.banco[perfil()] || 0), lv: livroPct(), eu: true };
+  const l = [eu, ...[...PRACA.outros.values()].filter(o => o && o.info).map(o => ({ nome: o.info.nome, nv: o.info.nv || 0, moedas: o.info.moedas || 0, lv: o.info.lv || 0 }))].sort((a, b) => b.nv - a.nv);
+  return `<div class="mi-caixa"><p class="lb-sub">👥 Quem está aqui agora</p>${l.map(p => `<div class="pp-item" style="${p.eu ? "outline:2px solid #ffd23f;border-radius:10px" : ""}"><span class="aq-ic">🧍</span><div><b>${esc(p.nome)}</b><small>⭐ Nível ${p.nv} · 🪙 ${p.moedas.toLocaleString("pt-BR")} · 📖 ${p.lv}% do livro</small></div><span></span></div>`).join("")}</div>`;
+}
+if (typeof abrirPraca === "function") { const _apG = abrirPraca; abrirPraca = function () { const r = _apG.apply(this, arguments); const g = $("pr-gente"); if (g && !g.dataset.lista) { g.dataset.lista = "1"; g.style.cursor = "pointer"; g.setAttribute("role", "button"); g.addEventListener("click", () => abrirPainelPraca("👥 Quem está aqui", genteHTML)); } return r; }; }
 
 render();
 </script>
