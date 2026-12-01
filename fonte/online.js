@@ -1273,7 +1273,7 @@ function prDonoRecebe(conn, d) {
   }
   if (!id) return;
   const c = PR.conns.get(id);
-  if (d.t === "p") { const n = v => Math.max(-230, Math.min(230, +v || 0)); c.pos = [n(d.x), n(d.z), +d.r || 0, Math.max(0, Math.min(60, +d.y || 0)), (+d.e || 0) & 127]; pracaPos(id, ...c.pos); }
+  if (d.t === "p") { const n = v => Math.max(-310, Math.min(310, +v || 0)); c.pos = [n(d.x), n(d.z), +d.r || 0, Math.max(-70, Math.min(60, +d.y || 0)), (+d.e || 0) & 127]; pracaPos(id, ...c.pos); }
   else if (d.t === "info") { c.info = prInfoLimpa(d.info); pracaOutro(id, c.info); prMandarInfos(); }
   else if (d.t === "rk") { mesclarRank(d.r, d.m); mesclarBossG(d.bg); }
   else if (d.t === "pg") {   // pega-pega: quem pegou manda para o dono, que avisa todo mundo
@@ -1306,7 +1306,7 @@ function prMembroRecebe(d) {
     for (const id of [...PRACA.outros.keys()]) if (!ids.includes(id)) pracaTirar(id);
     prContar();
   }
-  else if (d.t === "ps" && Array.isArray(d.l)) for (const a of d.l.slice(0, 20)) { if (!Array.isArray(a) || a[0] === PR.meuId) continue; const n = v => Math.max(-230, Math.min(230, +v || 0)); pracaPos(String(a[0]), n(a[1]), n(a[2]), +a[3] || 0, Math.max(0, Math.min(60, +a[4] || 0)), (+a[5] || 0) & 127); }
+  else if (d.t === "ps" && Array.isArray(d.l)) for (const a of d.l.slice(0, 20)) { if (!Array.isArray(a) || a[0] === PR.meuId) continue; const n = v => Math.max(-310, Math.min(310, +v || 0)); pracaPos(String(a[0]), n(a[1]), n(a[2]), +a[3] || 0, Math.max(-70, Math.min(60, +a[4] || 0)), (+a[5] || 0) & 127); }
   else if (d.t === "sai") { pracaTirar(String(d.id)); prContar(); }
   else if (d.t === "rk") { mesclarRank(d.r, d.m); mesclarBossG(d.bg); }
   else if (d.t === "portal") toast(`${nomeLimpo(d.nome)} entrou na Partida do Evento! Vá até a porta para jogar junto.`);
@@ -1912,3 +1912,24 @@ function checarBancaDupla() {
 }
 if (typeof montarIlhas3D === "function") { const _miM = montarIlhas3D; montarIlhas3D = function (s) { _miM(s); try { montarMercado(s); } catch (e) { console.error(e); } }; }
 setInterval(() => { try { if (PRACA.on) { checarBancaDupla(); atualizarBancas(); } } catch (e) {} }, 1000);
+
+/* ===================== Avisos grandes da pescaria e lista de quem está aqui (Pescaria 8) =====================
+   t: "anun" ({tipo: "dragao"|"pegou", k: peixe, id?}): o dono repassa (1 a cada 2 s por pessoa) e cada um monta o texto no próprio aparelho (anuncioDaRede).
+   👥 no alto: toca para ver quem está aqui, com nível de pescador, moedas e quanto do livro já pegou (info.nv e info.lv). */
+function anunLimpo(d) { if (!d || !["dragao", "pegou"].includes(d.tipo) || typeof d.k !== "string" || d.k.length > 30) return null; const o = { tipo: d.tipo, k: d.k }; if (typeof d.id === "string" && /^an\d{1,9}$/.test(d.id)) o.id = d.id; return o; }
+if (PRACA.rede) PRACA.rede.anuncio = d => { const m = anunLimpo(d); if (!m) return; if (PR.dono) { for (const c of PR.conns.values()) enviar(c.conn, { t: "anun", ...m, de: "h" }); } else if (PR.hostConn) enviar(PR.hostConn, { t: "anun", ...m }); };
+{ const _dr = prDonoRecebe; prDonoRecebe = function (conn, d) {
+  if (d && d.t === "anun") { let id = null, c = null; for (const [k, x] of PR.conns) if (x.conn === conn) { id = k; c = x; } const m = anunLimpo(d); if (!c || !m) return; const agora = Date.now(); if (agora - (c.ultAnun || 0) < 2000) return; c.ultAnun = agora;
+    if (typeof anuncioDaRede === "function") anuncioDaRede(m, c.info ? c.info.nome : "Alguém"); for (const [k, o] of PR.conns) if (k !== id) enviar(o.conn, { t: "anun", ...m, de: id }); return; }
+  return _dr(conn, d); }; }
+{ const _mr = prMembroRecebe; prMembroRecebe = function (d) { if (d && d.t === "anun") { const m = anunLimpo(d); if (m && String(d.de) !== PR.meuId && typeof anuncioDaRede === "function") anuncioDaRede(m, nomeNaPraca(d.de)); return; } return _mr(d); }; }
+const livroPct = () => { const aq = (G.peixes || {})[perfil()] || {}, l = PEIXES.filter(p => !p.chefe && p.z !== "especial"); return Math.round(100 * l.filter(p => aq[p.k]).length / l.length); };
+{ const _pil = prInfoLimpa; prInfoLimpa = function (d) { const r = _pil(d); if (r && d) { const nv = Math.round(+d.nv), lv = Math.round(+d.lv); if (nv >= 0 && nv <= 999) r.nv = nv; if (lv >= 0 && lv <= 100) r.lv = lv; } return r; }; }
+if (PRACA.rede) { const _i3 = PRACA.rede.info; PRACA.rede.info = i => _i3({ ...(i || PR.info || {}), nv: typeof nivelPesca === "function" ? nivelPesca(perfil()) : 0, lv: livroPct() }); }
+{ const _c3 = PRACA.conectar; PRACA.conectar = info => _c3({ ...(info || {}), nv: typeof nivelPesca === "function" ? nivelPesca(perfil()) : 0, lv: livroPct() }); }
+function genteHTML() {
+  const eu = { nome: perfil(), nv: nivelPesca(perfil()), moedas: Math.floor(G.banco[perfil()] || 0), lv: livroPct(), eu: true };
+  const l = [eu, ...[...PRACA.outros.values()].filter(o => o && o.info).map(o => ({ nome: o.info.nome, nv: o.info.nv || 0, moedas: o.info.moedas || 0, lv: o.info.lv || 0 }))].sort((a, b) => b.nv - a.nv);
+  return `<div class="mi-caixa"><p class="lb-sub">👥 Quem está aqui agora</p>${l.map(p => `<div class="pp-item" style="${p.eu ? "outline:2px solid #ffd23f;border-radius:10px" : ""}"><span class="aq-ic">🧍</span><div><b>${esc(p.nome)}</b><small>⭐ Nível ${p.nv} · 🪙 ${p.moedas.toLocaleString("pt-BR")} · 📖 ${p.lv}% do livro</small></div><span></span></div>`).join("")}</div>`;
+}
+if (typeof abrirPraca === "function") { const _apG = abrirPraca; abrirPraca = function () { const r = _apG.apply(this, arguments); const g = $("pr-gente"); if (g && !g.dataset.lista) { g.dataset.lista = "1"; g.style.cursor = "pointer"; g.setAttribute("role", "button"); g.addEventListener("click", () => abrirPainelPraca("👥 Quem está aqui", genteHTML)); } return r; }; }

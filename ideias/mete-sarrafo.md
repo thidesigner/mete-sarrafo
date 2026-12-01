@@ -566,3 +566,20 @@ Skin que **não aparece na loja** e não pode ser comprada: só se ganha com um 
 - Você chega numa barraca livre e toca em "🏪 Pegar esta barraca". Ela fica com o **seu nome**, e os peixes que você puser à venda aparecem no balcão.
 - Na barraca de outra pessoa, aparece "🔁 Barraca de Fulano": dá para comprar os peixes dela ou doar peixes e moedas para ela.
 - Cada barraca só pode ter um dono. A barraca sozinha da Praça Central continua lá.
+
+## Pescaria 8 (pedido do Andre, com fotos de outro jogo de pesca; tudo com nomes e desenhos nossos)
+
+- **Mapa maior:** o mar ficou bem maior e ganhou 2 ilhas:
+  - 🏜️ **Ilha das Dunas** (nível 5): areia com ondinhas, oásis e cactos.
+  - 🌴 **Ilha da Selva Antiga** (nível 6): árvores gigantes e um templo.
+  - Cada uma tem 5 peixes novos.
+- **Elevador e Santuário das Relíquias:** no templo da Selva, um elevador desce 60 m até uma sala secreta com:
+  - o **Altar das Relíquias**, onde você usa 💠 relíquias para encantar a vara;
+  - um lago com 5 peixes que brilham; às vezes vem uma relíquia junto com o peixe.
+- **Peixe anunciado:** do minuto 22 ao 30 de cada hora, aparece uma faixa grande ("🐋 Um Tubarão-baleia foi visto perto da Ilha X!") e uma coluna de luz no mar. Quem pegar primeiro leva, e ele some para quem estiver junto.
+- **Totem do Dragão** (4000 moedas): por 5 minutos, metade das mordidas vira um dragão gigante (Cósmico). Todo mundo que está ali vê o aviso.
+- **Mais coisas:**
+  - avisos grandes quando alguém pega um peixe Cósmico ou Mítico;
+  - lista de quem está aqui, com nível, moedas e quanto do livro já pegou;
+  - bússola no alto, com a velocidade do barco;
+  - luz em volta de quem tem vara especial.
