@@ -545,3 +545,9 @@ Skin que **não aparece na loja** e não pode ser comprada: só se ganha com um 
   - 👑 Tesouro do Rei: Peixe-de-ouro-maciço e Rei dos Mares (Cósmico!).
   - 🤖 Invasão dos Robôs: Peixe-robô e Tubarão-robô.
 - Enquanto o evento vale, **pescar fica mais fácil**: mais sorte, a mordida vem mais rápido, aparecem mais peixes especiais e os peixes normais ficam mais fracos na briga.
+
+## Peixe pego do tamanho de verdade (pedido do Andre)
+
+- Quando você pega um peixe, o bonequinho levanta o peixe **do tamanho que ele é**: o peixe-palhaço fica pequenininho e a baleia fica enorme.
+- Aparece um brilho da cor da raridade, o nome, o tamanho e 🏅 quando é recorde.
+- Peixe grande faz a câmera se afastar para caber, e peixe de 5 m ou mais ganha o selo "🐳 GIGANTE!" com fogos.
