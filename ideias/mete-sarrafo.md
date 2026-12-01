@@ -593,3 +593,13 @@ Skin que **não aparece na loja** e não pode ser comprada: só se ganha com um 
   - 🌩️ **Tempestade Eterna** (15000 moedas, nível 11): +50% de XP.
 - **Barra de itens** no lado direito da tela: 🎣 Varas, 🎒 Mochila, 📖 Livro e 📜 Missões.
 - **Missões com "🧭 Guie-me":** a lista mostra os pedidos do Vovô e dos moradores, os mapas do tesouro, o peixe anunciado e outros. Tocando em Guie-me aparece uma seta amarela em cima do bonequinho, mostrando o caminho e quantos metros faltam.
+
+## Mais varas, inclusive as limitadas (pedido do Andre)
+
+- **10 varas novas:** Carbono, Pescador Experiente, Recife, Fantasma, Vulcânica, Aurora, Solar, Kraken, Galáctica (a mais forte da loja, 20000 moedas, nível 14) e a **💠 Relicário**, que não se compra: é feita no Altar das Relíquias com 3 relíquias.
+- **Varas limitadas**, que saem da loja como no outro jogo:
+  - 🎃 Abóbora e 🌾 Colheita **já saíram**: aparecem como "📦 Saiu da loja", e quem já tem continua usando.
+  - ❄️ **Floco-de-Neve** está à venda até 31/12.
+  - 🎁 **Presente** chega em 20/12 e fica até 26/12.
+  - 🎆 **Fogos de Ano-Novo** chega em 27/12 e fica até 05/01.
+- Cada vara tem o seu visual na mão (chamas, cristais, tentáculos, estrelas, raios...) e um poder.
