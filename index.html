@@ -2,7 +2,7 @@
 <html lang="pt-BR">
 <head>
 <meta charset="utf-8">
-<meta name="versao-site" content="e017dd1943">
+<meta name="versao-site" content="e3b0deaa0c">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#0f3057">
 <style>:root{padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}body{margin:0;-webkit-text-size-adjust:100%}img{max-width:100%}[hidden]{display:none!important}.faixa-teste{position:fixed;top:0;left:50%;transform:translateX(-50%);z-index:50;background:#ff4d6d;color:#fff;font:800 12px/1 system-ui,sans-serif;letter-spacing:.08em;padding:4px 10px;border-radius:0 0 8px 8px;pointer-events:none}</style>
@@ -8898,8 +8898,8 @@ function passoBarcoFisica(dt) {
   const ky = (k.w || k.arrowup ? 1 : 0) - (k.s || k.arrowdown ? 1 : 0), kx = (k.d || k.arrowright ? 1 : 0) - (k.a || k.arrowleft ? 1 : 0);
   if (ky || kx) { acel = ky; vira = kx; }
   if (PRACA.painel || PRACA.hist || PRACA.pesca) { acel = 0; vira = 0; }
-  const vMax = typeof velBarco === "function" ? velBarco() : 14; B.v += acel * 9 * (vMax / 14) * dt; B.v *= Math.pow(.55, dt); B.v = Math.max(-4, Math.min(vMax, B.v));
-  eu.r -= vira * dt * 1.6 * Math.min(1, (Math.abs(B.v) + 1.2) / 4) * (B.v < -.1 ? -1 : 1);
+  const vMax = typeof velBarco === "function" ? velBarco() : 14, bst = typeof barcoStats === "function" ? barcoStats() : { vira: 1, acel: 1 }; B.v += acel * 9 * (vMax / 14) * bst.acel * dt; B.v *= Math.pow(.55, dt); B.v = Math.max(-4, Math.min(vMax, B.v));
+  eu.r -= vira * dt * 1.6 * bst.vira * Math.min(1, (Math.abs(B.v) + 1.2) / 4) * (B.v < -.1 ? -1 : 1);
   const nx = eu.x - Math.sin(eu.r) * B.v * dt, nz = eu.z - Math.cos(eu.r) * B.v * dt;
   if (naAgua(nx, nz)) { eu.x = nx; eu.z = nz; } else if (Math.abs(B.v) > .5) { B.v *= -.3; if (typeof bip === "function") bip(140, .06); }
   eu.y = 0; eu.vy = 0;
@@ -11731,6 +11731,103 @@ acoes.forjarRelicario = () => { const nome = perfil(), inv = invPesca(nome); if 
   inv.reliquias -= 3; inv.varas.push("relicario"); inv.vara = "relicario"; salvarPlacar(); toast("💠 O Altar brilhou e criou a Vara Relicário!"); if (typeof sfxVitoria === "function") sfxVitoria(); };
 { const _alt = altarHTML; altarHTML = function () { const inv = invPesca(perfil()), tem = inv.varas.includes("relicario");
   return `<div class="mi-caixa"><p class="lb-sub">💠 <b>Vara Relicário</b>: o Altar cria esta vara com 3 relíquias. ${tem ? "✅ Você já tem!" : ""}</p>${tem ? "" : `<button class="btn" data-a="forjarRelicario" ${(inv.reliquias || 0) < 3 ? "disabled" : ""}>💠 Criar com 3 relíquias (você tem ${inv.reliquias || 0})</button>`}</div>` + _alt(); }; }
+/* ===== Barcos com status e plaquinha de nível (pedido do Andre; nomes e desenhos nossos) ===== */
+/* cada barco: vel (velocidade máxima), vira (direção), acel (aceleração), nivel (nível de pescador) */
+Object.assign(BARCOS.find(b => b.k === "bote"), { vira: 1, acel: 1, nivel: 1 });
+Object.assign(BARCOS.find(b => b.k === "lancha"), { vira: .9, acel: 1.3, nivel: 2 });
+Object.assign(BARCOS.find(b => b.k === "jetski"), { vira: 1.4, acel: 1.5, nivel: 3 });
+Object.assign(BARCOS.find(b => b.k === "pirata"), { vira: .7, acel: .8, nivel: 4 });
+Object.assign(BARCOS.find(b => b.k === "iate"), { vira: .8, acel: 1, nivel: 5 });
+BARCOS.splice(1, 0,
+  { k: "prancha", ic: "🏄", nome: "Prancha de surfe", preco: 600, vel: 16, vira: 1.6, acel: 1.4, nivel: 2, cor: "#ffb020", dica: "leve e vira rapidinho" },
+  { k: "patinho", ic: "🦆", nome: "Barco Patinho", preco: 1200, vel: 15, vira: 1.2, acel: 1.1, nivel: 2, cor: "#ffd93b", dica: "um patinho gigante que boia" });
+BARCOS.push(
+  { k: "aerobarco", ic: "💨", nome: "Aerobarco", preco: 5000, vel: 27, vira: 1.1, acel: 1.2, nivel: 6, cor: "#5b6b7f", dica: "flutua em cima da água com ventiladores" },
+  { k: "foguete", ic: "🚀", nome: "Foguete do Mar", preco: 7000, vel: 32, vira: .8, acel: 1.8, nivel: 8, cor: "#e63946", dica: "o mais rápido de todos" },
+  { k: "raia", ic: "🌊", nome: "Raia Planadora", preco: 12000, vel: 30, vira: 1.5, acel: 1.5, nivel: 10, cor: "#3a2d6b", dica: "asas que balançam como uma arraia" });
+const BARCO_MAX = { vel: 32, vira: 1.6, acel: 1.8 };
+const _modeloBarcoTipoNovo = modeloBarcoTipo;
+modeloBarcoTipo = function (k) {
+  if (!["prancha", "patinho", "aerobarco", "foguete", "raia"].includes(k)) return _modeloBarcoTipoNovo(k);
+  const b = BARCOS.find(q => q.k === k), g = new THREE.Group(), m = (c, ex) => new THREE.MeshLambertMaterial(Object.assign({ color: c }, ex || {}));
+  const add = (geo, c, x, y, z) => { const o = new THREE.Mesh(geo, typeof c === "string" ? m(c) : c); o.position.set(x, y, z); g.add(o); return o; };
+  if (k === "prancha") { const p = add(new THREE.CylinderGeometry(.5, .5, .12, 16), b.cor, 0, .05, 0); p.scale.set(1, 1, 4.2); add(new THREE.BoxGeometry(.08, .14, 3.4), "#ffffff", 0, .07, 0); add(new THREE.BoxGeometry(.04, .35, .3), "#1b1b24", 0, -.15, 1.6); }
+  else if (k === "patinho") { const c = add(new THREE.SphereGeometry(1.1, 16, 12), b.cor, 0, .1, .3); c.scale.set(1, .5, 1.5);
+    add(new THREE.SphereGeometry(.55, 14, 10), b.cor, 0, 1, -1.3); add(new THREE.ConeGeometry(.22, .5, 8), "#ff8c1a", 0, .95, -1.85).rotation.x = -Math.PI / 2;
+    for (const s of [-1, 1]) { add(new THREE.SphereGeometry(.09, 8, 6), "#1b1b24", s * .25, 1.15, -1.75); const asa = add(new THREE.SphereGeometry(.5, 10, 8), "#ffc400", s * .95, .45, .4); asa.scale.set(.3, .5, 1); }
+    const rabo = add(new THREE.ConeGeometry(.35, .6, 8), b.cor, 0, .6, 1.9); rabo.rotation.x = -.9; }
+  else if (k === "aerobarco") { const saia = add(new THREE.TorusGeometry(1.1, .32, 8, 20), "#1b1b24", 0, .2, 0); saia.rotation.x = Math.PI / 2; saia.scale.set(1, 1.6, 1);
+    add(new THREE.BoxGeometry(1.7, .35, 3.2), b.cor, 0, .45, 0); const cab = add(new THREE.BoxGeometry(1.2, .5, 1.1), m("#9fd3ff", { transparent: true, opacity: .7 }), 0, .85, -.6);
+    for (const s of [-1, 1]) { const anel = add(new THREE.TorusGeometry(.45, .06, 6, 16), "#c8d3e0", s * .5, 1.05, 1.45); const pa = add(new THREE.BoxGeometry(.8, .1, .04), "#2a2a2a", s * .5, 1.05, 1.45); pa.userData.helice = true; }
+    g.userData.temHelice = true; cab.userData.x = 1; }
+  else if (k === "foguete") { const c = add(new THREE.CylinderGeometry(.55, .6, 4, 12), b.cor, 0, .35, .2); c.rotation.x = Math.PI / 2; add(new THREE.ConeGeometry(.55, 1.3, 12), "#ffffff", 0, .35, -2.45).rotation.x = -Math.PI / 2;
+    add(new THREE.SphereGeometry(.4, 10, 8), m("#9fd3ff", { transparent: true, opacity: .7 }), 0, .8, -.6);
+    for (const [x, y, r] of [[.75, .3, 0], [-.75, .3, 0], [0, 1, Math.PI / 2]]) { const a = add(new THREE.BoxGeometry(.6, .06, .9), "#ffffff", x, y, 1.8); a.rotation.z = r; }
+    const fogo = add(new THREE.ConeGeometry(.4, 1.2, 10), new THREE.MeshBasicMaterial({ color: "#ffb020", transparent: true, opacity: .85 }), 0, .35, 2.9); fogo.rotation.x = Math.PI / 2; g.userData.fogo = fogo; }
+  else { const sh = new THREE.Shape(); sh.moveTo(0, -2); sh.quadraticCurveTo(1.2, -1, 2.6, .5); sh.quadraticCurveTo(1, .6, 0, 1.4); sh.quadraticCurveTo(-1, .6, -2.6, .5); sh.quadraticCurveTo(-1.2, -1, 0, -2);
+    const corpo = new THREE.Mesh(new THREE.ExtrudeGeometry(sh, { depth: .25, bevelEnabled: true, bevelSize: .1, bevelThickness: .1, bevelSegments: 2 }), m(b.cor)); corpo.rotation.x = -Math.PI / 2; corpo.position.y = .1; g.add(corpo);
+    const barriga = add(new THREE.SphereGeometry(.7, 12, 8), "#f1ecff", 0, .2, -.2); barriga.scale.set(1, .35, 1.6);
+    for (const s of [-1, 1]) { add(new THREE.SphereGeometry(.12, 8, 6), "#7ef9ff", s * .4, .45, -1.4); const ponta = add(new THREE.SphereGeometry(.25, 8, 6), m("#7ef9ff", { emissive: "#1d6b8a" }), s * 2.4, .3, -.45); ponta.userData.asaPonta = s; }
+    const rabo = add(new THREE.CylinderGeometry(.05, .1, 2.4, 6), "#3a2d6b", 0, .2, 2.4); rabo.rotation.x = Math.PI / 2; g.userData.asa = corpo; }
+  g.userData.tipo = k; return g;
+};
+/* força, direção e aceleração do barco que você usa */
+function barcoStats() { const b = barcoAtual(); return { vira: b.vira || 1, acel: b.acel || 1 }; }
+/* animações dos barcos novos (hélices, fogo, asas) */
+function passoBarcosNovos(dt, t) {
+  const eu = PRACA.eu, bm = eu && eu.m && eu.m.barcoM; if (!PRACA.barco || !bm) return;
+  const v = Math.abs(PRACA.barco.v || 0);
+  if (bm.userData.temHelice) bm.traverse(o => { if (o.userData.helice) o.rotation.z += dt * (6 + v * 2); });
+  if (bm.userData.fogo) { const f = bm.userData.fogo; f.visible = v > 1; f.scale.set(1, .6 + Math.random() * .5 + v / 30, 1); }
+  if (bm.userData.asa) { bm.rotation.z = Math.sin(t * 2.2) * .06; bm.traverse(o => { if (o.userData.asaPonta) o.position.y = .3 + Math.sin(t * 3) * .12; }); }
+  if (bm.userData.tipo === "aerobarco") bm.position.y = .25 + Math.sin(t * 6) * .03;
+}
+/* comprar: precisa ter o nível de pescador */
+const _barcoComprarNivel = acoes.barcoComprar;
+acoes.barcoComprar = el => { const b = BARCOS.find(q => q.k === el.dataset.k), inv = invPesca(perfil()); if (!b) return;
+  const tem = b.k === "bote" || (inv.barcos || []).includes(b.k);
+  if (!tem && nivelPesca(perfil()) < (b.nivel || 1)) { toast(`🔒 Precisa do nível ${b.nivel} de pescador`); return; }
+  _barcoComprarNivel(el); };
+/* aba Barcos com as barrinhas de status */
+function barraStat(ic, nome, v, max) { const p = Math.max(6, Math.min(100, Math.round(v / max * 100))); return `<div class="bs-l"><span>${ic} ${nome}</span><i><b style="width:${p}%"></b></i></div>`; }
+const _lojaCorpoBarcosStats = lojaPesca2Corpo;
+lojaPesca2Corpo = function (aba, nome, inv) {
+  if (aba !== "barcos") return _lojaCorpoBarcosStats(aba, nome, inv);
+  inv.barcos = inv.barcos || ["bote"]; const atual = barcoAtual().k, nv = nivelPesca(nome);
+  return `<p class="lb-sub">⛵ Estaleiro: escolha o barco que aparece quando você pega o barco. Seu nível de pescador: <b>⭐ ${nv}</b></p>${BARCOS.map(b => {
+    const tem = b.k === "bote" || inv.barcos.includes(b.k), usa = atual === b.k, trava = !tem && nv < (b.nivel || 1);
+    return `<div class="pp-item bs-item${trava ? " bs-trava" : ""}"><span class="aq-ic">${b.ic}</span><div><b>${esc(b.nome)}</b><small>${esc(b.dica)}</small>
+      ${barraStat("🚀", "Velocidade", b.vel, BARCO_MAX.vel)}${barraStat("🧭", "Direção", b.vira || 1, BARCO_MAX.vira)}${barraStat("⚡", "Aceleração", b.acel || 1, BARCO_MAX.acel)}
+      ${b.nivel > 1 ? `<small class="bs-niv">${trava ? "🔒" : "✅"} Requer nível ${b.nivel}</small>` : ""}</div>
+      <button class="lb-comprar" data-a="barcoComprar" data-k="${b.k}" ${usa || trava ? "disabled" : ""}>${usa ? "Usando" : tem ? "Usar" : trava ? `🔒 Nível ${b.nivel}` : `🪙 ${b.preco}`}</button></div>`; }).join("")}`;
+};
+/* ---------- plaquinha em cima da cabeça: nível de pescador ---------- */
+function texNivel(nv) {
+  const cv = document.createElement("canvas"); cv.width = 256; cv.height = 64; const c = cv.getContext("2d");
+  const txt = `⭐ Nível ${nv}`; c.font = "800 34px Nunito, sans-serif"; c.textAlign = "center"; c.textBaseline = "middle";
+  const w = Math.min(250, c.measureText(txt).width + 28); c.fillStyle = "rgba(40,24,0,.7)"; c.fillRect(128 - w / 2, 6, w, 52);
+  c.lineWidth = 6; c.strokeStyle = "#3a2400"; c.strokeText(txt, 128, 33); c.fillStyle = nv >= 20 ? "#ff9cf2" : nv >= 10 ? "#7ef9ff" : "#ffd93b"; c.fillText(txt, 128, 33);
+  return new THREE.CanvasTexture(cv);
+}
+function plaquinhaNivel(m, nv) {
+  if (!m || !m.g) return; nv = Math.max(0, Math.floor(+nv || 0));
+  if (m.nvTag && m.nvTag.userData.nv === nv) return;
+  if (m.nvTag) { m.g.remove(m.nvTag); if (m.nvTag.material.map) m.nvTag.material.map.dispose(); m.nvTag.material.dispose(); m.nvTag = null; }
+  if (!nv) return;
+  const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: texNivel(nv), depthTest: false, transparent: true })); sp.scale.set(.95, .24, 1); sp.position.y = 2.3; sp.userData.nv = nv; m.g.add(sp); m.nvTag = sp;
+}
+let _tNivelTag = 0;
+function passoPlaquinhas(dt) {
+  _tNivelTag -= dt; if (_tNivelTag > 0) return; _tNivelTag = .5;
+  const eu = PRACA.eu; if (eu && eu.m) plaquinhaNivel(eu.m, nivelPesca(perfil()));
+  for (const o of PRACA.outros.values()) if (o && o.m) plaquinhaNivel(o.m, o.info && o.info.nv);
+}
+const _passoPesca2Barcos2 = passoPesca2;
+passoPesca2 = function (dt, t) { _passoPesca2Barcos2(dt, t); try { passoBarcosNovos(dt, t); passoPlaquinhas(dt); } catch (e) { console.warn(e); } };
+(function () { const st = document.createElement("style"); st.textContent = `
+.bs-item>div{flex:1;min-width:0}.bs-l{display:flex;align-items:center;gap:6px;font-size:.78rem;margin-top:3px}.bs-l span{width:96px;flex:none}
+.bs-l i{flex:1;height:8px;border-radius:6px;background:rgba(127,127,127,.25);overflow:hidden}.bs-l i b{display:block;height:100%;border-radius:6px;background:linear-gradient(90deg,#37d99a,#2f80ed)}
+.bs-niv{display:block;margin-top:4px;font-weight:700}.bs-trava{opacity:.6}`; document.head.appendChild(st); })();
 </script>
 
 <script>
