@@ -1924,9 +1924,9 @@ if (PRACA.rede) PRACA.rede.anuncio = d => { const m = anunLimpo(d); if (!m) retu
   return _dr(conn, d); }; }
 { const _mr = prMembroRecebe; prMembroRecebe = function (d) { if (d && d.t === "anun") { const m = anunLimpo(d); if (m && String(d.de) !== PR.meuId && typeof anuncioDaRede === "function") anuncioDaRede(m, nomeNaPraca(d.de)); return; } return _mr(d); }; }
 const livroPct = () => { const aq = (G.peixes || {})[perfil()] || {}, l = PEIXES.filter(p => !p.chefe && p.z !== "especial"); return Math.round(100 * l.filter(p => aq[p.k]).length / l.length); };
-{ const _pil = prInfoLimpa; prInfoLimpa = function (d) { const r = _pil(d); if (r && d) { const nv = Math.round(+d.nv), lv = Math.round(+d.lv); if (nv >= 0 && nv <= 999) r.nv = nv; if (lv >= 0 && lv <= 100) r.lv = lv; } return r; }; }
-if (PRACA.rede) { const _i3 = PRACA.rede.info; PRACA.rede.info = i => _i3({ ...(i || PR.info || {}), nv: typeof nivelPesca === "function" ? nivelPesca(perfil()) : 0, lv: livroPct() }); }
-{ const _c3 = PRACA.conectar; PRACA.conectar = info => _c3({ ...(info || {}), nv: typeof nivelPesca === "function" ? nivelPesca(perfil()) : 0, lv: livroPct() }); }
+{ const _pil = prInfoLimpa; prInfoLimpa = function (d) { const r = _pil(d); if (r && d) { const nv = Math.round(+d.nv), lv = Math.round(+d.lv); if (nv >= 0 && nv <= 999) r.nv = nv; if (lv >= 0 && lv <= 100) r.lv = lv; if (typeof tituloValido === "function" && tituloValido(d.tt)) r.tt = d.tt; } return r; }; }
+if (PRACA.rede) { const _i3 = PRACA.rede.info; PRACA.rede.info = i => _i3({ ...(i || PR.info || {}), nv: typeof nivelPesca === "function" ? nivelPesca(perfil()) : 0, lv: livroPct(), tt: typeof tituloUsado === "function" ? tituloUsado(perfil()) : "" }); }
+{ const _c3 = PRACA.conectar; PRACA.conectar = info => _c3({ ...(info || {}), nv: typeof nivelPesca === "function" ? nivelPesca(perfil()) : 0, lv: livroPct(), tt: typeof tituloUsado === "function" ? tituloUsado(perfil()) : "" }); }
 function genteHTML() {
   const eu = { nome: perfil(), nv: nivelPesca(perfil()), moedas: Math.floor(G.banco[perfil()] || 0), lv: livroPct(), eu: true };
   const l = [eu, ...[...PRACA.outros.values()].filter(o => o && o.info).map(o => ({ nome: o.info.nome, nv: o.info.nv || 0, moedas: o.info.moedas || 0, lv: o.info.lv || 0 }))].sort((a, b) => b.nv - a.nv);

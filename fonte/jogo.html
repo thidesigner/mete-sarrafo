@@ -8149,14 +8149,14 @@ function passoMar(dt, t) {
 /* ---------- Loja de pesca: vender, varas e iscas ---------- */
 function lojaPescaHTML() {
   const nome = perfil(), inv = invPesca(nome), aba = PRACA.pescaAba || "vender", mo = mochilaDe(nome), total = mo.reduce((a, x) => a + x.v, 0);
-  const abas = [["vender", "💰 Vender"], ["avaliar", "🔍 Avaliador"], ["varas", "🎣 Varas"], ["encantar", "✨ Encantar"], ["iscas", "🪱 Iscas"], ["gaiolas", "🦀 Gaiolas"], ["radar", "📡 Radar"], ["totens", "🗿 Totens"], ["equip", "🧰 Equipamentos"], ["barcos", "⛵ Barcos"]].map(([k, t]) => `<button type="button" class="chip pick" data-a="pescaAba" data-k="${k}" aria-pressed="${aba === k}">${t}</button>`).join("");
+  const abas = [["vender", "💰 Vender"], ["diaria", "🗓️ Diária"], ["avaliar", "🔍 Avaliador"], ["varas", "🎣 Varas"], ["encantar", "✨ Encantar"], ["iscas", "🪱 Iscas"], ["gaiolas", "🦀 Gaiolas"], ["radar", "📡 Radar"], ["totens", "🗿 Totens"], ["equip", "🧰 Equipamentos"], ["barcos", "⛵ Barcos"]].map(([k, t]) => `<button type="button" class="chip pick" data-a="pescaAba" data-k="${k}" aria-pressed="${aba === k}">${t}</button>`).join("");
   let corpo = "";
   if (aba === "vender") corpo = mo.length ? `<p class="lb-sub">🎒 Mochila: ${mo.length}/${mochilaMax(nome)} · vale ${total} moedas</p><button class="lb-comprar" data-a="pescaVenderTudo">💰 Vender tudo por ${total}</button>
     <div class="aq-grid">${mo.map((x, i) => { const p = PEIXES.find(q => q.k === x.k) || PEIXES[0], e = x.esp && ESPECIAIS_PEIXE.find(q => q.k === x.esp), r = raridadePeixe(p);
       return `<button type="button" class="aq-card" style="border-color:${r[1]}" data-a="pescaVender" data-i="${i}"><img class="aq-img${e ? " pp-esp-" + e.k : ""}" src="${urlPeixe(p.k)}" alt=""><b>${e ? e.ic + " " : ""}${esc(p.nome)}</b><small>${fmtTam(x.tam)}</small><small>🪙 ${x.v}</small></button>`; }).join("")}</div>`
     : `<p class="lb-sub">🎒 Sua mochila está vazia. Vá pescar no lago ou no mar!</p>`;
   if (aba === "varas") corpo = VARAS.filter(v => inv.varas.includes(v.k) || (!v.fora && !(v.de && Date.now() < Date.parse(v.de)))).map(v => { const tem = inv.varas.includes(v.k), usando = inv.vara === v.k, saiu = !!v.ate && Date.now() > Date.parse(v.ate), dm = d => new Date(Date.parse(d) - 3 * 3600000).toISOString().slice(5, 10).split("-").reverse().join("/");
-    return `<div class="pp-item"${saiu && !tem ? ' style="opacity:.6"' : ""}><span class="aq-ic">${v.ic}</span><div><b>${esc(v.nome)}</b>${v.ate ? `<small>${saiu ? `📦 Saiu da loja em ${dm(v.ate)}` : `⏳ Limitada: à venda até ${dm(v.ate)}`}</small>` : ""}<small>🍀 sorte ${Math.round(v.sorte * 100)}% · 📏 barra ${Math.round(v.controle * 100)}% · 💪 força ${v.forca} · ⏱️ ${v.vel}x</small>${v.dica ? `<small>✨ ${esc(v.dica)}</small>` : ""}</div>
+    return `<div class="pp-item"${saiu && !tem ? ' style="opacity:.6"' : ""}><span class="aq-ic">${v.ic}</span><div><b>${esc(v.nome)}</b>${v.ate ? `<small>${saiu ? `📦 Saiu da loja em ${dm(v.ate)}` : `⏳ Limitada: à venda até ${dm(v.ate)}`}</small>` : ""}${typeof varaStatsHTML === "function" ? varaStatsHTML(v) : ""}${v.dica ? `<small>✨ ${esc(v.dica)}</small>` : ""}</div>
       <button class="lb-comprar" data-a="pescaVara" data-k="${v.k}" ${usando || (!tem && (v.especial || saiu || nivelPesca(nome) < (v.nivel || 0))) ? "disabled" : ""}>${usando ? "Usando" : tem ? "Usar" : saiu ? "📦 Saiu" : v.especial ? `🔒 ${esc(v.especial)}` : nivelPesca(nome) < (v.nivel || 0) ? `🔒 Nível ${v.nivel}` : `🪙 ${v.preco}`}</button></div>`; }).join("");
   if (aba === "iscas") corpo = `<p class="lb-sub">Gasta 1 isca a cada lançamento. ${inv.isca && (inv.iscas[inv.isca] || 0) > 0 ? "" : "Sem isca também dá para pescar."}</p>` + ISCAS.map(i => { const n = inv.iscas[i.k] || 0, usando = inv.isca === i.k && n > 0;
     return `<div class="pp-item"><span class="aq-ic">${i.ic}</span><div><b>${esc(i.nome)} × ${n}</b><small>${esc(i.dica)}</small></div><div class="pp-col"><button class="lb-comprar" data-a="pescaIsca" data-k="${i.k}">🪙 ${i.preco * 5} (5)</button>${n ? `<button class="btn small" data-a="pescaUsarIsca" data-k="${i.k}" ${usando ? "disabled" : ""}>${usando ? "Usando" : "Usar"}</button>` : ""}</div></div>`; }).join("");
@@ -11818,6 +11818,123 @@ passoPesca2 = function (dt, t) { _passoPesca2Barcos2(dt, t); try { passoBarcosNo
 .bs-item>div{flex:1;min-width:0}.bs-l{display:flex;align-items:center;gap:6px;font-size:.78rem;margin-top:3px}.bs-l span{width:96px;flex:none}
 .bs-l i{flex:1;height:8px;border-radius:6px;background:rgba(127,127,127,.25);overflow:hidden}.bs-l i b{display:block;height:100%;border-radius:6px;background:linear-gradient(90deg,#37d99a,#2f80ed)}
 .bs-niv{display:block;margin-top:4px;font-weight:700}.bs-trava{opacity:.6}`; document.head.appendChild(st); })();
+/* ===== Loja diária, bestiário por lugar, cartões das varas, título na cabeça e novidades (pedido do Andre, com fotos de um jogo de pesca; nomes e desenhos nossos) ===== */
+const diaLojaNum = () => Math.floor((Date.now() - 3 * 3600000) / 86400000);
+function faltaTrocaDia() { const ms = 86400000 - ((Date.now() - 3 * 3600000) % 86400000), h = Math.floor(ms / 3600000), m = Math.floor(ms / 60000) % 60; return `${h}h${String(m).padStart(2, "0")}`; }
+/* ---------- 🗓️ Loja diária: 6 ofertas por pessoa, trocam à meia-noite; dá para trocar antes pagando ---------- */
+const LD_TROCAR = [150, 300, 600];   // preço de cada troca no mesmo dia (até 3)
+function estadoLojaDia(nome) { G.lojaDia = G.lojaDia || {}; const d = diaLojaNum(); let s = G.lojaDia[nome]; if (!s || s.dia !== d) s = G.lojaDia[nome] = { dia: d, rol: 0, comp: [] }; return s; }
+function ofertasLojaDia(nome) {
+  const s = estadoLojaDia(nome), r = semente(s.dia * 7 + s.rol * 131 + [...nome].reduce((a, c) => a + c.charCodeAt(0), 0)), inv = invPesca(nome), l = [];
+  const pega = a => a[Math.floor(r() * a.length)];
+  l.push({ t: "reliquia", ic: "💠", nome: "Relíquia de encanto", preco: 900 + Math.round(r() * 6) * 100, raro: true });
+  const tos = TOTENS.slice(); for (let i = 0; i < 2; i++) { const to = tos.splice(Math.floor(r() * tos.length), 1)[0]; if (to) l.push({ t: "totem", k: to.k, ic: to.ic, nome: to.nome, preco: Math.round(to.preco * (.5 + r() * .3)) }); }
+  const is = pega(ISCAS.filter(i => i.k !== "minhoca")); l.push({ t: "isca", k: is.k, ic: is.ic, nome: `10× ${is.nome}`, preco: Math.round(is.preco * 10 * (.4 + r() * .3)) });
+  if (r() < .5) { const ic = ISCAS.find(i => i.k === "chefe"); if (ic) l.push({ t: "isca", k: "chefe", n: 2, ic: ic.ic, nome: `2× ${ic.nome}`, preco: Math.round(ic.preco * 2 * .6), raro: true }); }
+  else l.push({ t: "xp", ic: "📜", nome: "Pergaminho de XP (+400 XP)", preco: 700 });
+  const sk = SKINS_VARA.filter(q => q.preco && !(inv.skinsVara || []).includes(q.k)); if (sk.length) { const q = pega(sk); l.push({ t: "skinvara", k: q.k, ic: q.ic, nome: `Cor da vara: ${q.nome}`, preco: Math.round(q.preco * .6) }); }
+  else l.push({ t: "reliquia", ic: "💠", nome: "Relíquia de encanto", preco: 1400, raro: true });
+  return l.slice(0, 6);
+}
+function lojaDiaHTML(nome) { const s = estadoLojaDia(nome), of = ofertasLojaDia(nome), pt = LD_TROCAR[s.rol];
+  return `<div class="ld-topo"><div><b>🗓️ Loja diária</b><small>⏰ Troca tudo em ${faltaTrocaDia()}</small></div>
+    <button class="btn small" data-a="lojaDiaTrocar" ${pt == null ? "disabled" : ""}>${pt == null ? "Sem trocas hoje" : `🔄 Trocar agora · 🪙 ${pt}`}</button></div>
+    <div class="ld-grade">${of.map((o, i) => { const c = s.comp.includes(i);
+      return `<div class="ld-card${o.raro ? " ld-raro" : ""}${c ? " ld-comprado" : ""}"><span class="ld-ic">${o.ic}</span><b>${esc(o.nome)}</b><button class="lb-comprar" data-a="lojaDiaComprar" data-i="${i}" ${c ? "disabled" : ""}>${c ? "✔ Comprado" : `🪙 ${o.preco}`}</button></div>`; }).join("")}</div>
+    <p class="pp-mini">Cada coisa só pode ser comprada 1 vez. Moedas só do jogo.</p>`; }
+acoes.lojaDiaComprar = el => { const nome = perfil(), s = estadoLojaDia(nome), i = +el.dataset.i, o = ofertasLojaDia(nome)[i], inv = invPesca(nome); if (!o || s.comp.includes(i)) return;
+  if ((G.banco[nome] || 0) < o.preco) { toast("Faltam moedas"); return; } G.banco[nome] = Math.round(((G.banco[nome] || 0) - o.preco) * 10) / 10; s.comp.push(i);
+  if (o.t === "reliquia") inv.reliquias = (inv.reliquias || 0) + 1;
+  else if (o.t === "totem") { inv.totens = inv.totens || {}; inv.totens[o.k] = (inv.totens[o.k] || 0) + 1; }
+  else if (o.t === "isca") { inv.iscas[o.k] = (inv.iscas[o.k] || 0) + (o.n || 10); if (!iscaDe(nome)) inv.isca = o.k; }
+  else if (o.t === "xp") ganharXpPesca(nome, 400);
+  else if (o.t === "skinvara") { inv.skinsVara = inv.skinsVara || ["normal"]; if (!inv.skinsVara.includes(o.k)) inv.skinsVara.push(o.k); }
+  salvarPlacar(); toast(`🗓️ Comprou: ${o.nome}`); if (typeof sfxJogar === "function") sfxJogar(); };
+acoes.lojaDiaTrocar = () => { const nome = perfil(), s = estadoLojaDia(nome), pt = LD_TROCAR[s.rol]; if (pt == null) return;
+  if ((G.banco[nome] || 0) < pt) { toast("Faltam moedas para trocar"); return; } G.banco[nome] = Math.round(((G.banco[nome] || 0) - pt) * 10) / 10; s.rol++; s.comp = []; salvarPlacar(); toast("🔄 Ofertas novas!"); };
+const _lojaCorpoDiaria = lojaPesca2Corpo;
+lojaPesca2Corpo = function (aba, nome, inv) { return aba === "diaria" ? lojaDiaHTML(nome) : _lojaCorpoDiaria(aba, nome, inv); };
+/* ---------- 🎣 cartão de status de cada vara (barrinhas) ---------- */
+function varaStatsHTML(v) { const mx = k => Math.max(...VARAS.map(q => +q[k] || 0)) || 1;
+  return `${barraStat("🍀", "Sorte", v.sorte, mx("sorte"))}${barraStat("📏", "Controle", v.controle, mx("controle"))}${barraStat("💪", "Resistência", v.forca, mx("forca"))}${barraStat("⏱️", "Atração", v.vel, mx("vel"))}`; }
+/* ---------- 📖 bestiário: quanto de cada lugar você já pegou ---------- */
+function bestiarioLugares(nome) { const aq = (G.peixes || {})[nome] || {}, zs = [...new Set(PEIXES.filter(p => p.r >= 1 && !p.evento && !p.chefe).map(p => p.z))];
+  return zs.map(z => { const l = PEIXES.filter(p => p.z === z && p.r >= 1 && !p.evento && !p.chefe), n = l.filter(p => aq[p.k]).length; return { z, n, t: l.length, pct: Math.round(n / l.length * 100) }; }); }
+function bestiarioHTML(nome) { const l = bestiarioLugares(nome), tot = l.reduce((a, x) => a + x.n, 0), all = l.reduce((a, x) => a + x.t, 0);
+  return `<div class="mi-caixa"><h2 class="lb-secao">🗺️ Bestiário por lugar · ${Math.round(tot / all * 100)}%</h2><div class="bt-grade">${l.map(x =>
+    `<div class="bt-card${x.pct === 100 ? " bt-ok" : ""}"><b>${esc(nomeLugarPesca(x.z))}</b><i><b style="width:${x.pct}%"></b></i><small>${x.n}/${x.t} · ${x.pct}%${x.pct === 100 ? " ✅" : ""}</small></div>`).join("")}</div></div>`; }
+const _aquarioHTMLBest = aquarioHTML;
+aquarioHTML = function () { return bestiarioHTML(perfil()) + _aquarioHTMLBest(); };
+/* ---------- 🏅 título escolhido em cima da cabeça ---------- */
+const TITULOS_FIXOS = ["Caçador de Chefes", "Caçador de Tubarão", "Amigo das Baleias", "Pescador Cósmico", "Campeão do Torneio"];
+function tituloValido(t) { if (typeof t !== "string" || t.length > 40) return false; return TITULOS_PESCA.some(x => x[1] === t) || TITULOS_FIXOS.includes(t) || LUGARES_LIVRO.some(z => t === `Mestre: ${nomeLugarPesca(z).replace(/^\S+ /, "")}`); }
+function tituloUsado(nome) { const t = (G.tituloUso || {})[nome]; return t && titulosDe(nome).includes(t) ? t : tituloPesca(nivelPesca(nome)); }
+acoes.usarTitulo = el => { const nome = perfil(), t = el.dataset.t; G.tituloUso = G.tituloUso || {}; if (!t) delete G.tituloUso[nome]; else if (titulosDe(nome).includes(t)) G.tituloUso[nome] = t; salvar();
+  if (PRACA.rede && PRACA.rede.info) PRACA.rede.info(); toast("🏅 Título trocado!"); };
+const _aquarioHTMLTitUso = aquarioHTML;
+aquarioHTML = function () { const nome = perfil(), l = titulosDe(nome), u = (G.tituloUso || {})[nome] || "";
+  return `<div class="mi-caixa"><p class="pp-mini">🏅 Título em cima da cabeça:</p><div class="chips" style="justify-content:center"><button type="button" class="chip pick" data-a="usarTitulo" data-t="" aria-pressed="${!u}">⭐ ${esc(tituloPesca(nivelPesca(nome)))} (do nível)</button>${l.map(t =>
+    `<button type="button" class="chip pick" data-a="usarTitulo" data-t="${esc(t)}" aria-pressed="${u === t}">🏅 ${esc(t)}</button>`).join("")}</div></div>` + _aquarioHTMLTitUso(); };
+/* a plaquinha agora tem duas linhas: [título] e ⭐ Nível N */
+texNivel = function (nv, tt) {
+  const cv = document.createElement("canvas"); cv.width = 320; cv.height = 112; const c = cv.getContext("2d"); c.textAlign = "center"; c.textBaseline = "middle";
+  const cor = nv >= 20 ? "#ff9cf2" : nv >= 10 ? "#7ef9ff" : "#ffd93b";
+  if (tt) { c.font = "800 30px Nunito, sans-serif"; c.lineWidth = 6; c.strokeStyle = "#1b1030"; const s = `[${tt}]`; c.strokeText(s, 160, 26); c.fillStyle = "#c9a6ff"; c.fillText(s, 160, 26); }
+  const txt = `⭐ Nível ${nv}`; c.font = "800 34px Nunito, sans-serif"; const w = Math.min(310, c.measureText(txt).width + 28); c.fillStyle = "rgba(40,24,0,.7)"; c.fillRect(160 - w / 2, 58, w, 50);
+  c.lineWidth = 6; c.strokeStyle = "#3a2400"; c.strokeText(txt, 160, 84); c.fillStyle = cor; c.fillText(txt, 160, 84);
+  return new THREE.CanvasTexture(cv);
+};
+plaquinhaNivel = function (m, nv, tt) {
+  if (!m || !m.g) return; nv = Math.max(0, Math.floor(+nv || 0)); tt = tt || ""; const ch = nv + "|" + tt;
+  if (m.nvTag && m.nvTag.userData.ch === ch) return;
+  if (m.nvTag) { m.g.remove(m.nvTag); if (m.nvTag.material.map) m.nvTag.material.map.dispose(); m.nvTag.material.dispose(); m.nvTag = null; }
+  if (!nv) return;
+  const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: texNivel(nv, tt), depthTest: false, transparent: true })); sp.scale.set(1.25, .44, 1); sp.position.y = 2.42; sp.userData.ch = ch; sp.userData.nv = nv; m.g.add(sp); m.nvTag = sp;
+};
+passoPlaquinhas = function (dt) {
+  _tNivelTag -= dt; if (_tNivelTag > 0) return; _tNivelTag = .5;
+  const eu = PRACA.eu; if (eu && eu.m) plaquinhaNivel(eu.m, nivelPesca(perfil()), tituloUsado(perfil()));
+  for (const o of PRACA.outros.values()) if (o && o.m) plaquinhaNivel(o.m, o.info && o.info.nv, o.info && o.info.nv ? (tituloValido(o.info.tt) ? o.info.tt : tituloPesca(o.info.nv)) : "");
+};
+/* ---------- 👥 pescar perto de amigos dá mais XP (+10% por amigo a até 40 m, até +30%) ---------- */
+function bonusXpAmigos() { const eu = PRACA.eu; if (!eu || !PRACA.outros) return 0; let n = 0; for (const o of PRACA.outros.values()) if (o && o.m && o.m.g.visible && Math.hypot(o.x - eu.x, o.z - eu.z) < 40) n++; return Math.min(3, n) * .1; }
+const _ganharXpAmigos = ganharXpPesca;
+ganharXpPesca = function (nome, xp) { return _ganharXpAmigos(nome, xp * (1 + (PRACA.on ? bonusXpAmigos() : 0))); };
+function passoBonusXp() { const el = $("pr-xpb"); if (!el) return; el.hidden = PRACA.modo !== "pesca" || !!PRACA.painel || !!PRACA.hist; const b = Math.round(bonusXpAmigos() * 100), h = `👥 +${b}% XP`; if (el.textContent !== h) { el.textContent = h; el.classList.toggle("on", b > 0); } }
+/* ---------- 📰 novidades da pescaria (aparece 1 vez quando tem coisa nova) ---------- */
+const NOVIDADES = [
+  { id: "n-diaria", ic: "🗓️", t: "Loja diária", txt: "6 ofertas que mudam todo dia à meia-noite. Dá para trocar antes pagando moedas.", a: "hotItem", k: "diaria", bt: "Abrir" },
+  { id: "n-barcos", ic: "⛵", t: "Barcos novos no Estaleiro", txt: "Prancha, Patinho, Aerobarco, Foguete do Mar e Raia Planadora, com velocidade, direção e aceleração.", a: "guiaEstaleiro", bt: "🧭 Guie-me" },
+  { id: "n-bestiario", ic: "🗺️", t: "Bestiário por lugar", txt: "No Livro, veja quanto de cada lugar você já pegou.", a: "hotItem", k: "livro", bt: "Abrir" },
+  { id: "n-titulo", ic: "🏅", t: "Título em cima da cabeça", txt: "Escolha seu título no Livro. Pescar perto de amigos dá até +30% de XP.", a: "hotItem", k: "livro", bt: "Abrir" } ];
+function novidadesHTML() { return `<div class="mi-caixa"><p class="lb-sub">📰 O que tem de novo na Pescaria</p>${NOVIDADES.map(n =>
+  `<div class="pp-item"><span class="aq-ic">${n.ic}</span><div><b>${esc(n.t)}</b><small>${esc(n.txt)}</small></div><button class="lb-comprar" data-a="${n.a}" data-k="${n.k || ""}">${n.bt}</button></div>`).join("")}</div>`; }
+acoes.guiaEstaleiro = () => { const e = posPorto(PORTO_NOVO.estaleiro); fecharPainelPraca(); PRACA.guia = { x: e.x - 1.4, z: e.z, txt: "⛵ Estaleiro" }; };
+const _hotItemDia = acoes.hotItem;
+acoes.hotItem = el => { const k = el.dataset.k; if (k === "diaria") { PRACA.pescaAba = "diaria"; abrirPainelPraca("🗓️ Loja diária", lojaPescaHTML); } else if (k === "novidades") abrirPainelPraca("📰 Novidades", novidadesHTML); else _hotItemDia(el); };
+let _novChecada = false;
+function passoNovidades() { if (_novChecada || PRACA.modo !== "pesca" || PRACA.painel || PRACA.hist || PRACA.balao) return; _novChecada = true;
+  if (navigator.webdriver && !window.NOVIDADES_TESTE) return;   // nos testes automáticos só abre quando o teste pede
+  G.novVisto = G.novVisto || {}; const nome = perfil(); if (G.novVisto[nome] === NOVIDADES[0].id) return; G.novVisto[nome] = NOVIDADES[0].id; salvar();
+  setTimeout(() => { if (PRACA.on && !PRACA.painel) abrirPainelPraca("📰 Novidades", novidadesHTML); }, 2500); }
+const _passoPesca2Dia = passoPesca2;
+passoPesca2 = function (dt, t) { _passoPesca2Dia(dt, t); try { passoBonusXp(); passoNovidades(); } catch (e) { console.warn(e); } };
+{ const _ap = abrirPraca; abrirPraca = function () { _ap.apply(this, arguments); _novChecada = false; const box = $("praca"), it = $("pr-itens"); if (!box || !it || $("pr-xpb")) return;
+  it.insertAdjacentHTML("beforeend", [["diaria", "🗓️", "Diária"], ["novidades", "📰", "Novo"]].map(([k, ic, t]) => `<button type="button" data-a="hotItem" data-k="${k}" aria-label="${t}"><span>${ic}</span><small>${t}</small></button>`).join(""));
+  it.querySelectorAll("button").forEach((b, i) => b.insertAdjacentHTML("afterbegin", `<em class="hi-n">${i + 1}</em>`));
+  box.insertAdjacentHTML("beforeend", `<div class="pr-xpb" id="pr-xpb" hidden></div>`); }; }
+/* no PC, as teclas 1 a 6 abrem os itens da barra */
+addEventListener("keydown", e => { if (!PRACA.on || PRACA.modo !== "pesca" || PRACA.painel || PRACA.pesca || /input|textarea/i.test((e.target && e.target.tagName) || "")) return;
+  const n = +e.key; if (!(n >= 1 && n <= 6)) return; const b = document.querySelectorAll("#pr-itens button")[n - 1]; if (b) acoes.hotItem(b); });
+(function () { const st = document.createElement("style"); st.textContent = `
+.ld-topo{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:6px 0 10px}.ld-topo small{display:block;opacity:.8}
+.ld-grade,.bt-grade{display:grid;grid-template-columns:repeat(2,1fr);gap:8px}
+.ld-card{display:flex;flex-direction:column;align-items:center;gap:6px;padding:10px 6px;border-radius:14px;border:2px solid rgba(127,127,127,.35);background:rgba(127,127,127,.1);text-align:center;font-size:.85rem}
+.ld-card.ld-raro{border-color:#b66bff;box-shadow:0 0 12px rgba(182,107,255,.45)}.ld-card.ld-comprado{opacity:.55}.ld-ic{font-size:34px;line-height:1}
+.bt-card{padding:8px;border-radius:12px;border:2px solid rgba(127,127,127,.3);font-size:.82rem}.bt-card.bt-ok{border-color:#37d99a}
+.bt-card i{display:block;height:9px;border-radius:6px;background:rgba(127,127,127,.25);overflow:hidden;margin:5px 0 3px}.bt-card i b{display:block;height:100%;background:linear-gradient(90deg,#ffd23f,#37d99a)}
+.pr-itens button{position:relative}.hi-n{position:absolute;left:4px;top:2px;font-size:9px;font-style:normal;opacity:.7}
+.pr-xpb{position:absolute;left:8px;bottom:190px;padding:4px 10px;border-radius:999px;background:rgba(11,27,51,.72);color:#fff;font-size:12px;z-index:6}.pr-xpb.on{background:rgba(55,217,154,.9);color:#0b1b33;font-weight:800}`; document.head.appendChild(st); })();
 </script>
 
 <script>

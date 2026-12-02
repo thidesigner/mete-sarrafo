@@ -609,3 +609,12 @@ Skin que **não aparece na loja** e não pode ser comprada: só se ganha com um 
 - Cada barco tem Velocidade, Direção e Aceleração (barrinhas no Estaleiro) e pede um nível de pescador para comprar.
 - Barcos novos: Prancha de surfe, Barco Patinho, Aerobarco, Foguete do Mar e Raia Planadora (nomes e desenhos nossos).
 - Em cima da cabeça de cada pessoa aparece "⭐ Nível N" de pescador.
+
+## Loja diária e outras coisas das fotos (pedido do Andre)
+- Loja diária na Pescaria: 6 ofertas que mudam todo dia à meia-noite; dá para trocar antes pagando moedas do jogo (até 3 vezes por dia).
+- Varas mostram barrinhas de Sorte, Controle, Resistência e Atração.
+- Bestiário: quanto de cada lugar a pessoa já pegou (%).
+- Em cima da cabeça: [título] e o nível. O título se escolhe no Livro.
+- Pescar perto de amigos dá até +30% de XP.
+- Janela de Novidades quando tem coisa nova.
+- Altitude: o Andre vai mandar a foto para explicar.
