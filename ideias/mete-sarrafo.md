@@ -604,3 +604,8 @@ Skin que **não aparece na loja** e não pode ser comprada: só se ganha com um 
   - 🎆 **Fogos de Ano-Novo** chega em 27/12 e fica até 05/01.
 - Cada vara tem o seu visual na mão (chamas, cristais, tentáculos, estrelas, raios...) e um poder.
 - O Andre pediu para tirar da loja a **Carbono, a Vulcânica, a Aurora e a Galáctica** (não combinavam com o jogo do Roblox). Quem já comprou continua usando.
+
+## Barcos com status e nível em cima da cabeça (pedido do Andre)
+- Cada barco tem Velocidade, Direção e Aceleração (barrinhas no Estaleiro) e pede um nível de pescador para comprar.
+- Barcos novos: Prancha de surfe, Barco Patinho, Aerobarco, Foguete do Mar e Raia Planadora (nomes e desenhos nossos).
+- Em cima da cabeça de cada pessoa aparece "⭐ Nível N" de pescador.
