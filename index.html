@@ -2,7 +2,7 @@
 <html lang="pt-BR">
 <head>
 <meta charset="utf-8">
-<meta name="versao-site" content="a92ec72a35">
+<meta name="versao-site" content="4e40df9f35">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#0f3057">
 <style>:root{padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}body{margin:0;-webkit-text-size-adjust:100%}img{max-width:100%}[hidden]{display:none!important}.faixa-teste{position:fixed;top:0;left:50%;transform:translateX(-50%);z-index:50;background:#ff4d6d;color:#fff;font:800 12px/1 system-ui,sans-serif;letter-spacing:.08em;padding:4px 10px;border-radius:0 0 8px 8px;pointer-events:none}</style>
@@ -14163,6 +14163,238 @@ function limparMundo(d, autor) {
   const loja = {}; for (const k of Object.keys(MB_PODERES)) { const v = +((d.loja || {})[k]) || 0; if (MB_PRECOS.includes(v)) loja[k] = v; }
   return { id: String(d.id || "").replace(/[^a-z0-9]/gi, "").slice(0, 20) || "m" + Date.now().toString(36), nome: String(d.nome || "Mundo").replace(/[<>]/g, "").slice(0, 20), b, f, modo: MB_MODOS[d.modo] ? d.modo : "corrida", tempo: [30, 60, 90, 120].includes(+d.tempo) ? +d.tempo : 60, loja, autor };
 }
+/* ===================== Construir melhor e Publicar (pedidos do Andre) =====================
+   Construir: barra com abas (Blocos, Especiais, Formas, Prontos), blocos de verdade com textura (grama, madeira, pedra, tijolo, vidro,
+   areia, neve, água, metal), pincel 1x1/3x3/5x5, construções prontas (casinha, torre, ponte...), ↩️ desfazer e ↪️ refazer,
+   céu e chão nos ⚙️ Ajustes e a barra que esconde (▾).
+   Publicar: quando termina de construir, pergunta "Publicar ou não?". Publicado vai para a lista "Mundos publicados" de todo mundo
+   (passa de celular em celular na Praça, em fonte/online.js, bloco "Mundos publicados") e o mais visto aparece num telão na Praça.
+   Para quem não é você, o mundo aparece como "Mundo de Fulano" (sem o nome escrito, porque não tem quem confira) e sem loja.
+   G.mundosPub = [{a, id, em, v, x?, b, f, modo, tempo, ceu, chao, dono?}] (até 60); G.mundosVistos[nome] = [chaves]. */
+const MB_NOVOS = [["grama", "🟩", "Grama"], ["madeira", "🪵", "Madeira"], ["pedra", "🪨", "Pedra"], ["tijolo", "🧱", "Tijolo"], ["vidro", "🪟", "Vidro"],
+  ["areia", "🏖️", "Areia"], ["neve", "⬜", "Neve"], ["agua", "💧", "Água"], ["metal", "🔩", "Metal"]];
+for (const [k, ic, nome] of MB_NOVOS) if (!MB_TIPOS.some(t => t.k === k)) MB_TIPOS.push({ k, ic, nome, mat: true });
+const mbIdx = k => MB_TIPOS.findIndex(t => t.k === k);
+const MB_CATS = [
+  { k: "blocos", ic: "🧱", nome: "Blocos", itens: () => ["bloco", ...MB_NOVOS.map(x => x[0])].map(mbIdx) },
+  { k: "especiais", ic: "✨", nome: "Especiais", itens: () => MB_TIPOS.map((t, i) => i).filter(i => !MB_TIPOS[i].mat && MB_TIPOS[i].k !== "bloco") },
+  { k: "formas", ic: "🔷", nome: "Formas" }, { k: "prontos", ic: "🏠", nome: "Prontos" } ];
+/* texturas dos blocos novos */
+const _mbMaterialNovo = mbMaterial;
+mbMaterial = function (t, c) {
+  const T = MB_TIPOS[t] && MB_TIPOS[t].k; if (!MB_TIPOS[t] || !MB_TIPOS[t].mat) return _mbMaterialNovo(t, c);
+  const key = t + ":" + "mat"; if (MB_MAT[key]) return MB_MAT[key];
+  const rnd = semente(t * 97 + 5), pinta = (g, base, cores, n, tam) => { g.fillStyle = base; g.fillRect(0, 0, 64, 64); for (let i = 0; i < n; i++) { g.fillStyle = cores[Math.floor(rnd() * cores.length)]; g.fillRect(Math.floor(rnd() * 64), Math.floor(rnd() * 64), tam, tam); } };
+  const map = texturaCanvas(64, 64, g => {
+    if (T === "grama") { pinta(g, "#5cbf4a", ["#4aa83a", "#6fd45a", "#3f9432"], 70, 4); }
+    else if (T === "madeira") { g.fillStyle = "#b07a42"; g.fillRect(0, 0, 64, 64); g.fillStyle = "#8f5f30"; for (let y = 0; y < 64; y += 16) g.fillRect(0, y, 64, 2); for (let y = 0; y < 64; y += 16) g.fillRect((y * 3) % 64, y, 2, 16); g.fillStyle = "rgba(255,255,255,.08)"; for (let i = 0; i < 12; i++) g.fillRect(rnd() * 64, rnd() * 64, 10, 1); }
+    else if (T === "pedra") { pinta(g, "#8f969e", ["#7a8189", "#a3aab1", "#6b7178"], 60, 6); }
+    else if (T === "tijolo") { g.fillStyle = "#c9c1b5"; g.fillRect(0, 0, 64, 64); for (let r = 0; r < 4; r++) for (let q = -1; q < 3; q++) { g.fillStyle = ["#b5483a", "#a8402f", "#c2523f"][(r + q + 3) % 3]; g.fillRect(q * 32 + (r % 2) * 16 + 2, r * 16 + 2, 28, 12); } }
+    else if (T === "vidro") { g.fillStyle = "#cfefff"; g.fillRect(0, 0, 64, 64); g.strokeStyle = "#ffffff"; g.lineWidth = 4; g.strokeRect(2, 2, 60, 60); g.fillStyle = "rgba(255,255,255,.6)"; g.fillRect(12, 10, 6, 26); g.fillRect(22, 10, 3, 14); }
+    else if (T === "areia") { pinta(g, "#ecd08a", ["#e0c070", "#f6dfa0", "#d6b462"], 90, 3); }
+    else if (T === "neve") { pinta(g, "#f4f9ff", ["#e2ecf8", "#ffffff", "#d6e4f4"], 50, 5); }
+    else if (T === "agua") { g.fillStyle = "#3d9be9"; g.fillRect(0, 0, 64, 64); g.strokeStyle = "rgba(255,255,255,.45)"; g.lineWidth = 2; for (let y = 8; y < 64; y += 14) { g.beginPath(); for (let x = 0; x <= 64; x += 4) g.lineTo(x, y + Math.sin(x / 6) * 2); g.stroke(); } }
+    else { const gr = g.createLinearGradient(0, 0, 64, 64); gr.addColorStop(0, "#dfe6ee"); gr.addColorStop(1, "#8a96a4"); g.fillStyle = gr; g.fillRect(0, 0, 64, 64); g.fillStyle = "#6b7684"; for (const [x, y] of [[6, 6], [56, 6], [6, 56], [56, 56]]) g.fillRect(x - 2, y - 2, 4, 4); g.strokeStyle = "#6b7684"; g.lineWidth = 2; g.strokeRect(1, 1, 62, 62); }
+    if (T !== "vidro" && T !== "agua") { g.strokeStyle = "rgba(0,0,0,.15)"; g.lineWidth = 2; g.strokeRect(1, 1, 62, 62); } });
+  map.magFilter = THREE.NearestFilter;
+  const ex = T === "vidro" ? { transparent: true, opacity: .4, depthWrite: false } : T === "agua" ? { transparent: true, opacity: .62, depthWrite: false, emissive: "#0a2a55" } : {};
+  return MB_MAT[key] = new THREE.MeshLambertMaterial(Object.assign({ color: "#ffffff", map }, ex));
+};
+const _mbSolidoAgua = mbSolido;
+mbSolido = function (x, y, z) { const b = _mbSolidoAgua(x, y, z); return b && MB_TIPOS[b.t].k === "agua" ? null : b; };
+/* ---------- desfazer e refazer (só blocos) ---------- */
+MB.desf = []; MB.refaz = []; MB.grupo = null; MB.cat = "blocos"; MB.pincel = 1; MB.oculta = false;
+const _mbPorDesf = mbPor, _mbTirarDesf = mbTirar;
+mbPor = function (x, y, z, t, c, salvarJa = true) { const ok = _mbPorDesf(x, y, z, t, c, salvarJa); if (ok && MB.grupo) MB.grupo.push(["+", x, y, z, t, c]); return ok; };
+mbTirar = function (x, y, z, salvarJa = true) { const b = MB.blocos.get(mbChave(x, y, z)); if (b && MB.grupo) MB.grupo.push(["-", x, y, z, b.t, b.c]); return _mbTirarDesf(x, y, z, salvarJa); };
+function mbFazer(fn) { MB.grupo = []; try { fn(); } finally { const g = MB.grupo; MB.grupo = null; if (g.length) { MB.desf.push(g); if (MB.desf.length > 60) MB.desf.shift(); MB.refaz = []; mbGuardar(); } } }
+function mbAplicarOps(ops, inverso) { for (const [o, x, y, z, t, c] of inverso ? ops.slice().reverse() : ops) { const por = (o === "+") !== !!inverso; if (por) _mbPorDesf(x, y, z, t, c, false); else _mbTirarDesf(x, y, z, false); } mbGuardar(); }
+function mbDesfazer() { const g = MB.desf.pop(); if (!g) { toast("Nada para desfazer"); return; } mbAplicarOps(g, true); MB.refaz.push(g); bip(500, .04); mbPaleta(); }
+function mbRefazer() { const g = MB.refaz.pop(); if (!g) { toast("Nada para refazer"); return; } mbAplicarOps(g, false); MB.desf.push(g); bip(700, .04); mbPaleta(); }
+/* ---------- construções prontas ---------- */
+const MB_PRONTOS = [
+  { k: "casinha", ic: "🏠", nome: "Casinha", fazer: () => { const l = []; for (let x = -2; x <= 2; x++) for (let z = -2; z <= 2; z++) { const borda = Math.abs(x) === 2 || Math.abs(z) === 2; if (borda) for (let y = 0; y < 3; y++) { if (z === 2 && x === 0 && y < 2) continue; l.push([x, y, z, (Math.abs(x) === 2 && z === 0 && y === 1) || (Math.abs(z) === 2 && Math.abs(x) === 1 && y === 1 && z === -2) ? "vidro" : "tijolo"]); } l.push([x, 3, z, "madeira"]); if (Math.abs(x) < 2 && Math.abs(z) < 2) l.push([x, 4, z, "madeira"]); } l.push([0, 5, 0, "madeira"], [0, 2, 0, "luz"]); return l; } },
+  { k: "torre", ic: "🗼", nome: "Torre com mola", fazer: () => { const l = []; for (let y = 0; y < 8; y++) for (let x = -1; x <= 1; x++) for (let z = -1; z <= 1; z++) if ((x || z) && !(z === 1 && x === 0 && y < 2)) l.push([x, y, z, "pedra"]); l.push([0, 0, 0, "mola"]); for (let x = -2; x <= 2; x++) for (let z = -2; z <= 2; z++) { if (!(Math.abs(x) < 2 && Math.abs(z) < 2 && !(x || z))) l.push([x, 8, z, "pedra"]); if ((Math.abs(x) === 2 || Math.abs(z) === 2) && (x + z) % 2 === 0) l.push([x, 9, z, "pedra"]); } return l; } },
+  { k: "ponte", ic: "🌉", nome: "Ponte", fazer: () => { const l = []; for (let z = 0; z >= -8; z--) for (let x = -1; x <= 1; x++) { l.push([x, 3, z, "madeira"]); if (x) l.push([x, 4, z, "metal"]); } for (let k = 0; k < 3; k++) for (let x = -1; x <= 1; x++) { l.push([x, k, 3 - k, "pedra"]); l.push([x, k, -11 + k, "pedra"]); } for (const z of [0, -8]) for (const x of [-1, 1]) for (let y = 0; y < 3; y++) l.push([x, y, z, "pedra"]); return l; } },
+  { k: "escada", ic: "🪜", nome: "Escada", fazer: () => { const l = []; for (let k = 0; k < 6; k++) for (let x = 0; x <= 1; x++) for (let y = 0; y <= k; y++) l.push([x, y, -k, "madeira"]); return l; } },
+  { k: "parede", ic: "🧱", nome: "Parede", fazer: () => { const l = []; for (let x = -3; x <= 3; x++) for (let y = 0; y < 3; y++) l.push([x, y, 0, "tijolo"]); return l; } },
+  { k: "piramide", ic: "🔺", nome: "Pirâmide", fazer: () => { const l = []; for (let y = 0; y < 4; y++) { const h = 3 - y; for (let x = -h; x <= h; x++) for (let z = -h; z <= h; z++) l.push([x, y, z, "areia"]); } l.push([0, 4, 0, "moeda"]); return l; } },
+  { k: "piscina", ic: "🏊", nome: "Piscina", fazer: () => { const l = []; for (let x = -3; x <= 3; x++) for (let z = -3; z <= 3; z++) l.push([x, 0, z, Math.abs(x) === 3 || Math.abs(z) === 3 ? "pedra" : "agua"]); return l; } },
+  { k: "pista", ic: "🏁", nome: "Pista de obstáculos", fazer: () => { const l = [[0, 0, 0, "largada"], [0, 0, -2, "pedra"], [0, 1, -4, "pedra"], [0, 0, -4, "pedra"], [0, 0, -9, "mola"], [0, 2, -12, "metal"]];
+      for (let z = -5; z >= -8; z--) for (let x = -1; x <= 1; x++) l.push([x, 0, z, "lava"]); for (let y = 0; y < 3; y++) for (let x = -1; x <= 1; x++) l.push([x, y, -14, "pedra"]); l.push([0, 3, -14, "chegada"], [1, 1, -6, "moeda"], [-1, 3, -12, "moeda"]); return l; } },
+  { k: "bosque", ic: "🌳", nome: "Bosque", fazer: () => [[0, 0, 0], [3, 0, -1], [-3, 0, -2], [1, 0, -4], [-2, 0, 2], [4, 0, 3], [-4, 0, -5]].map(p => [...p, "arvore"]).concat([[0, 0, -2, "grama"], [2, 0, 1, "grama"], [-1, 0, -1, "grama"]]) } ];
+MB.pronto = 0;
+function mbPorPronto(p) {
+  const pr = MB_PRONTOS[MB.pronto]; if (!pr) return; const q = Math.round(MB.yaw / (Math.PI / 2)), th = q * Math.PI / 2, cs = Math.round(Math.cos(th)), sn = Math.round(Math.sin(th));
+  let n = 0; mbFazer(() => { for (const [dx, dy, dz, k] of pr.fazer()) { const t = mbIdx(k); if (t < 0) continue; const x = p[0] + dx * cs + dz * sn, z = p[2] - dx * sn + dz * cs;
+    if (mbPor(x, p[1] + dy, z, t, MB.cor, false)) n++; } });
+  if (n) { toast(`${pr.ic} ${pr.nome}: ${n} blocos!`); bip(880, .08); } else toast("Não coube aqui. Tente num lugar vazio.");
+}
+/* ---------- tocar na tela: pincel, prontos e desfazer ---------- */
+const _mbTocarNovo = mbTocar;
+mbTocar = function (e) {
+  if (MB.cat === "prontos" && !MB.apagar) { const rr = mbRaio(e); if (!rr || rr.forma) return; const p = mbOnde(rr); if (p) mbPorPronto(p); return; }
+  const tam = MB.pincel || 1, tipoOk = MB.forma < 0 && MB_TIPOS[MB.tipo] && !["largada", "chegada"].includes(MB_TIPOS[MB.tipo].k) && !MB_TIPOS[MB.tipo].pega;
+  if (tam > 1 && (MB.apagar || tipoOk)) { const rr = mbRaio(e); if (!rr) return;
+    if (MB.apagar) { if (!rr.bloco) return _mbTocarNovo(e); const [x0, y0, z0] = rr.bloco, h = (tam - 1) / 2; mbFazer(() => { for (let dx = -h; dx <= h; dx++) for (let dz = -h; dz <= h; dz++) mbTirar(x0 + dx, y0, z0 + dz, false); }); bip(300, .04); return; }
+    if (rr.forma) return _mbTocarNovo(e); const p = mbOnde(rr); if (!p) return; const h = (tam - 1) / 2, eu = MB.eu; let n = 0;
+    mbFazer(() => { for (let dx = -h; dx <= h; dx++) for (let dz = -h; dz <= h; dz++) { const x = p[0] + dx, z = p[2] + dz; if (Math.abs(x - eu.x) < .8 && Math.abs(z - eu.z) < .8 && p[1] + 1 > eu.y && p[1] < eu.y + 1.8) continue; if (mbPor(x, p[1], z, MB.tipo, MB.cor, false)) n++; } });
+    if (n) bip(600 + p[1] * 20, .05); return; }
+  mbFazer(() => _mbTocarNovo(e));
+};
+/* ---------- a barra nova ---------- */
+mbPaleta = function () {
+  const p = $("mb-paleta"); if (!p) return; p.hidden = MB.modo !== "construir";
+  const cat = MB_CATS.find(c => c.k === MB.cat) || MB_CATS[0];
+  const topo = `<div class="mb-linha mb-cats">${MB_CATS.map(c => `<button type="button" class="mb-cat" data-cat="${c.k}" aria-pressed="${!MB.apagar && MB.cat === c.k}">${c.ic}<small>${c.nome}</small></button>`).join("")}
+    <button type="button" class="mb-cat" data-apagar="1" aria-pressed="${MB.apagar}">🧽<small>Apagar</small></button><button type="button" class="mb-cat" data-undo="1" ${MB.desf.length ? "" : "disabled"}>↩️<small>Desfazer</small></button><button type="button" class="mb-cat" data-redo="1" ${MB.refaz.length ? "" : "disabled"}>↪️<small>Refazer</small></button>
+    <button type="button" class="mb-cat" data-oculta="1" aria-label="${MB.oculta ? "Mostrar a barra" : "Esconder a barra"}">${MB.oculta ? "▸" : "▾"}<small>${MB.oculta ? "Abrir" : "Fechar"}</small></button></div>`;
+  if (MB.oculta) { p.innerHTML = topo; ligar(); return; }
+  let itens = "";
+  if (cat.k === "formas") itens = MB_FORMAS.map((f, i) => `<button type="button" class="mb-tipo" data-f="${i}" aria-pressed="${!MB.apagar && MB.forma === i}" title="${f.nome}">${f.ic}<small>${f.nome}</small></button>`).join("");
+  else if (cat.k === "prontos") itens = MB_PRONTOS.map((q, i) => `<button type="button" class="mb-tipo" data-pr="${i}" aria-pressed="${!MB.apagar && MB.pronto === i}" title="${q.nome}">${q.ic}<small>${q.nome}</small></button>`).join("");
+  else itens = cat.itens().map(i => `<button type="button" class="mb-tipo" data-t="${i}" aria-pressed="${!MB.apagar && MB.forma < 0 && MB.tipo === i}" title="${MB_TIPOS[i].nome}">${MB_TIPOS[i].ic}<small>${MB_TIPOS[i].nome}</small></button>`).join("");
+  const mostraCor = !MB.apagar && ((cat.k === "formas" && MB.forma >= 0) || (cat.k === "blocos" && MB_TIPOS[MB.tipo].k === "bloco"));
+  const pincelOk = MB.apagar || (cat.k !== "formas" && cat.k !== "prontos");
+  const dica = MB.apagar ? `Toque para apagar${MB.pincel > 1 ? ` (${MB.pincel}x${MB.pincel})` : ""}` : cat.k === "prontos" ? `Toque no chão para pôr: ${MB_PRONTOS[MB.pronto].ic} ${MB_PRONTOS[MB.pronto].nome} (fica virado para onde você olha)`
+    : MB.forma >= 0 && cat.k === "formas" ? `Toque para pôr ${MB_FORMAS[MB.forma].nome}. Toque numa forma para mudar tamanho e girar.` : `Toque no chão ou num bloco para pôr ${MB_TIPOS[MB.tipo].nome}`;
+  p.innerHTML = topo + (MB.apagar ? "" : `<div class="mb-linha">${itens}</div>`) +
+    (mostraCor ? `<div class="mb-linha">${MB_CORES.map((c, i) => `<button type="button" class="mb-cor" data-c="${i}" aria-pressed="${MB.cor === i}" style="background:${c}" aria-label="Cor ${i + 1}"></button>`).join("")}</div>` : "") +
+    (pincelOk ? `<div class="mb-linha mb-pincel"><span>🖌️ Pincel</span>${[1, 3, 5].map(n => `<button type="button" data-pin="${n}" aria-pressed="${MB.pincel === n}">${n}x${n}</button>`).join("")}</div>` : "") +
+    `<div class="mb-dica">${dica}</div>`;
+  ligar();
+  function ligar() {
+    const on = (sel, fn) => p.querySelectorAll(sel).forEach(b => b.addEventListener("click", () => { fn(b); mbPaleta(); }));
+    on("[data-cat]", b => { MB.cat = b.dataset.cat; MB.apagar = false; MB.oculta = false; if (MB.cat === "formas") MB.forma = Math.max(0, MB.forma); else { MB.forma = -1; const it = (MB_CATS.find(c => c.k === MB.cat).itens || (() => []))(); if (it.length && !it.includes(MB.tipo)) MB.tipo = it[0]; } });
+    on("[data-t]", b => { MB.tipo = +b.dataset.t; MB.forma = -1; MB.apagar = false; });
+    on("[data-f]", b => { MB.forma = +b.dataset.f; MB.apagar = false; });
+    on("[data-pr]", b => { MB.pronto = +b.dataset.pr; MB.apagar = false; });
+    on("[data-c]", b => { MB.cor = +b.dataset.c; if (MB.sel) { MB.sel.c = MB.cor; formaRefazer(MB.sel); mbGuardar(); } });
+    on("[data-apagar]", () => { MB.apagar = !MB.apagar; MB.oculta = false; });
+    on("[data-pin]", b => { MB.pincel = +b.dataset.pin; });
+    on("[data-oculta]", () => { MB.oculta = !MB.oculta; });
+    p.querySelectorAll("[data-undo]").forEach(b => b.addEventListener("click", mbDesfazer));
+    p.querySelectorAll("[data-redo]").forEach(b => b.addEventListener("click", mbRefazer));
+  }
+};
+/* ---------- céu e chão ---------- */
+const CEUS_MB = { dia: { ic: "☀️", nome: "Dia", bg: "#9fd3ff", fog: "#cfe9ff" }, tarde: { ic: "🌅", nome: "Pôr do sol", bg: "#ffad7a", fog: "#ffd2a8" }, noite: { ic: "🌙", nome: "Noite", bg: "#0e1c3f", fog: "#16264c", estrelas: true }, espaco: { ic: "🚀", nome: "Espaço", bg: "#05030f", fog: "#120a2a", estrelas: true } };
+const CHAOS_MB = { grama: { ic: "🟩", nome: "Grama", c: "#6fcd5c", b: "#4e9a43" }, areia: { ic: "🏖️", nome: "Areia", c: "#efd28a", b: "#d7b866" }, neve: { ic: "⬜", nome: "Neve", c: "#eef6ff", b: "#cfdceb" }, pedra: { ic: "🪨", nome: "Pedra", c: "#9aa3ad", b: "#737b84" }, lua: { ic: "🌑", nome: "Lua", c: "#b9bcc6", b: "#8e919c" } };
+function mbAplicarCena() {
+  const m = MB.mundo, s = MB.cena; if (!m || !s) return; const ceu = CEUS_MB[m.ceu] || CEUS_MB.dia, ch = CHAOS_MB[m.chao] || CHAOS_MB.grama;
+  s.background = new THREE.Color(ceu.bg); s.fog.color = new THREE.Color(ceu.fog);
+  const g = texturaCanvas(64, 64, x => { x.fillStyle = ch.c; x.fillRect(0, 0, 64, 64); x.strokeStyle = "rgba(0,0,0,.12)"; x.lineWidth = 2; x.strokeRect(0, 0, 64, 64); }); g.wrapS = g.wrapT = THREE.RepeatWrapping; g.repeat.set(MUNDO_TAM + 1, MUNDO_TAM + 1);
+  if (MB.chao) { MB.chao.material.map = g; MB.chao.material.needsUpdate = true; }
+  s.children.forEach(o => { if (o.isMesh && o.geometry && o.geometry.parameters && o.geometry.parameters.width === 200) o.material.color.set(ch.b); });
+  if (MB.estrelas) { s.remove(MB.estrelas); MB.estrelas = null; }
+  if (ceu.estrelas) { const v = [], r = semente(7); for (let i = 0; i < 500; i++) { const a = r() * Math.PI * 2, e = r() * 1.3 + .1, R = 90; v.push(Math.cos(a) * Math.cos(e) * R, Math.sin(e) * R, Math.sin(a) * Math.cos(e) * R); }
+    const geo = new THREE.BufferGeometry(); geo.setAttribute("position", new THREE.Float32BufferAttribute(v, 3)); MB.estrelas = new THREE.Points(geo, new THREE.PointsMaterial({ color: "#ffffff", size: .6, fog: false })); s.add(MB.estrelas); s.fog.far = 140; }
+  else s.fog.far = 80;
+  s.children.forEach(o => { if (o.isHemisphereLight) o.intensity = ceu.estrelas ? .55 : .85; });
+}
+const _mundoAbrirCena = mundoAbrir;
+mundoAbrir = function (m, modo) { MB.desf = []; MB.refaz = []; _mundoAbrirCena(m, modo); if (MB.on) { mbAplicarCena(); MB.snap = JSON.stringify([m.b, m.f, m.ceu, m.chao, m.modo]); } };
+const _mbAjustesCena = mbAjustesHTML;
+mbAjustesHTML = function () { const m = MB.mundo, h = _mbAjustesCena(); if (mbDoAmigo(m)) return h;
+  return h + `<h3 style="color:#fff">🌤️ Céu</h3><div class="chips">${Object.entries(CEUS_MB).map(([k, x]) => `<button type="button" class="chip pick" data-mbx="ceu" data-v="${k}" aria-pressed="${(m.ceu || "dia") === k}">${x.ic} ${x.nome}</button>`).join("")}</div>
+    <h3 style="color:#fff">🟩 Chão</h3><div class="chips">${Object.entries(CHAOS_MB).map(([k, x]) => `<button type="button" class="chip pick" data-mbx="chao" data-v="${k}" aria-pressed="${(m.chao || "grama") === k}">${x.ic} ${x.nome}</button>`).join("")}</div>`; };
+const _mbLigarCena = mbLigarPainel;
+mbLigarPainel = function () { _mbLigarCena(); $("mb-painel-c").querySelectorAll("[data-mbx]").forEach(b => b.addEventListener("click", () => { const m = MB.mundo; m[b.dataset.mbx] = b.dataset.v; salvar(); mbAplicarCena(); mbPainel(MB.painel, mbAjustesHTML()); })); };
+const _limparMundoCena = limparMundo;
+limparMundo = function (d, autor) { const m = _limparMundoCena(d, autor); if (m && d) { if (CEUS_MB[d.ceu]) m.ceu = d.ceu; if (CHAOS_MB[d.chao]) m.chao = d.chao; } return m; };
+/* ---------- publicar ---------- */
+const PUB_MAX = 60;
+const chavePub = (a, id) => a + "|" + id;
+function mundosPub() { return G.mundosPub = Array.isArray(G.mundosPub) ? G.mundosPub : []; }
+function pubDe(m, nome) { return mundosPub().find(e => e.dono === nome && e.id === m.id); }
+function publicarMundo(m) { const nome = perfil(), l = mundosPub(), velho = pubDe(m, nome);
+  const e = { a: nome, id: m.id, em: Date.now(), v: velho ? velho.v : 0, b: m.b.map(x => x.slice()), f: (m.f || []).map(x => ({ s: x.s, p: x.p.slice(), e: x.e.slice(), r: x.r, c: x.c })), modo: m.modo, tempo: m.tempo, ceu: m.ceu || "dia", chao: m.chao || "grama", dono: nome };
+  G.mundosPub = [e, ...l.filter(x => x !== velho)]; m.pub = true; salvar(); toast(`📢 "${m.nome}" foi publicado! Quem estiver na Praça recebe e ele passa de celular em celular.`); }
+function despublicarMundo(m) { const nome = perfil(), velho = pubDe(m, nome); if (velho) { for (const k of ["b", "f", "modo", "tempo", "ceu", "chao"]) delete velho[k]; velho.x = 1; velho.em = Date.now(); } m.pub = false; salvar(); toast("🔒 Mundo guardado só para você."); }
+function mundosPubIndice() { return mundosPub().slice(0, PUB_MAX).map(e => [e.a, e.id, e.em, e.v || 0, e.x ? 1 : 0]); }
+function mundoPubParaEnviar(e) { return e.x ? { a: e.a, id: e.id, em: e.em, v: e.v || 0, x: 1 } : { a: e.a, id: e.id, em: e.em, v: e.v || 0, b: e.b, f: e.f, modo: e.modo, tempo: e.tempo, ceu: e.ceu, chao: e.chao }; }
+function acharPub(a, id) { return mundosPub().find(e => e.a === a && e.id === id); }
+function receberMundoPub(d) {
+  if (!d || typeof d !== "object") return false; const a = String(d.a || "").replace(/[<>"]/g, "").trim().slice(0, 16), id = String(d.id || "").replace(/[^a-z0-9]/gi, "").slice(0, 20);
+  if (!a || !id) return false; const em = Math.min(Date.now() + 86400000, Math.max(0, Math.round(+d.em || 0))), v = Math.max(0, Math.min(1e6, Math.round(+d.v || 0)));
+  const l = mundosPub(), velho = l.find(e => e.a === a && e.id === id);
+  if (velho && velho.dono) { velho.v = Math.max(velho.v || 0, v); return false; }   // o meu: só a contagem de vistas sobe
+  if (velho && em < velho.em) return false;
+  if (velho && em === velho.em) { if (v > (velho.v || 0)) { velho.v = v; return true; } return false; }
+  let e;
+  if (d.x) e = { a, id, em, v, x: 1 };
+  else { const m = limparMundo({ ...d, nome: "", loja: {} }, { nome: a, codigo: "" }); if (!m || !m.b.length) return false; e = { a, id, em, v: Math.max(v, velho ? velho.v || 0 : 0), b: m.b, f: m.f, modo: m.modo, tempo: m.tempo, ceu: m.ceu || "dia", chao: m.chao || "grama" }; }
+  const resto = l.filter(x => x !== velho); resto.push(e);
+  // guarda até PUB_MAX: os meus primeiro, depois os mais vistos (os apagados ficam só como aviso pequeno)
+  resto.sort((p, q) => (q.dono ? 1 : 0) - (p.dono ? 1 : 0) || (p.x ? 1 : 0) - (q.x ? 1 : 0) || (q.v || 0) - (p.v || 0));
+  G.mundosPub = resto.slice(0, PUB_MAX); return true;
+}
+function pubAtivos(semMeus) { return mundosPub().filter(e => !e.x && e.b && (!semMeus || !e.dono)).sort((p, q) => (q.v || 0) - (p.v || 0) || q.em - p.em); }
+function mundoDoPub(e) { return { id: e.id, nome: e.dono ? (mundosDe(e.dono).find(x => x.id === e.id) || {}).nome || "Meu mundo" : `Mundo de ${e.a}`, b: e.b, f: e.f || [], modo: e.modo, tempo: e.tempo, loja: {}, ceu: e.ceu, chao: e.chao, autor: { nome: e.a, codigo: "" }, pubChave: chavePub(e.a, e.id) }; }
+function jogarPub(e) { if (!e) return; if (!e.dono) { G.mundosVistos = G.mundosVistos || {}; const nome = perfil(), l = G.mundosVistos[nome] = G.mundosVistos[nome] || [], k = chavePub(e.a, e.id);
+    if (!l.includes(k)) { l.push(k); if (l.length > 300) l.shift(); e.v = (e.v || 0) + 1; salvar(); } } mundoAbrir(mundoDoPub(e), "jogar"); }
+acoes.mundoPubJogar = el => { const [a, id] = String(el.dataset.k || "").split("|"); jogarPub(acharPub(a, id)); };
+acoes.mundoPublicar = el => { const m = mundosDe(perfil()).find(x => x.id === el.dataset.id); if (m) publicarMundo(m); MB.perguntaPub = null; render(); };
+acoes.mundoDespublicar = el => { const m = mundosDe(perfil()).find(x => x.id === el.dataset.id); if (m) despublicarMundo(m); MB.perguntaPub = null; render(); };
+acoes.mundoNaoPublicar = () => { MB.perguntaPub = null; toast("🔒 Ok! O mundo fica só com você."); render(); };
+/* quando termina de construir: pergunta se quer publicar */
+const _mundoFecharPub = mundoFechar;
+mundoFechar = function (semTela) {
+  const m = MB.mundo, meu = m && MB.on && !mbDoAmigo(m) && mundosDe(perfil()).includes(m);
+  if (meu) mbGuardar(); const mudou = meu && JSON.stringify([m.b, m.f, m.ceu, m.chao, m.modo]) !== MB.snap;
+  if (meu && !semTela && (mudou || !m.pub)) MB.perguntaPub = m.id;
+  return _mundoFecharPub(semTela);
+};
+const _telaMundosPub = TELAS.mundos;
+TELAS.mundos = () => {
+  let h = _telaMundosPub(); const nome = perfil(), meus = mundosDe(nome);
+  for (const m of meus) { const e = pubDe(m, nome), pub = e && !e.x;
+    const linha = `<div class="row mb-pubrow">${pub ? `<span class="mb-pubtag">📢 Publicado · 👁️ ${e.v || 0}</span><button class="btn small" data-a="mundoPublicar" data-id="${m.id}">🔄 Publicar de novo</button><button class="btn ghost small" data-a="mundoDespublicar" data-id="${m.id}">🔒 Tirar</button>`
+      : `<span class="mb-pubtag mb-priv">🔒 Só você</span><button class="btn small" data-a="mundoPublicar" data-id="${m.id}">📢 Publicar</button>`}</div>`;
+    h = h.replace(`data-a="mundoAbrir" data-id="${m.id}" data-modo="jogar">▶️ Jogar</button></div>`, `data-a="mundoAbrir" data-id="${m.id}" data-modo="jogar">▶️ Jogar</button></div>${linha}`); }
+  const pm = MB.perguntaPub && meus.find(x => x.id === MB.perguntaPub);
+  if (pm) { const ja = pubDe(pm, nome) && !pubDe(pm, nome).x;
+    h = h.replace(`<h1 class="lb-title" style="font-size:34px">Meus mundos</h1>`, `<h1 class="lb-title" style="font-size:34px">Meus mundos</h1><div class="card mb-pergunta"><h3>🎉 Terminou o mundo "${esc(pm.nome)}"?</h3>
+      <p>${ja ? "Ele já está publicado. Quer mandar a versão nova para todo mundo?" : "Se publicar, ele aparece na lista de <b>Mundos publicados</b> de todo mundo, e o mais visto aparece no telão da Praça!"}</p>
+      <div class="row"><button class="btn ok" data-a="mundoPublicar" data-id="${pm.id}">📢 ${ja ? "Publicar a versão nova" : "Publicar"}</button><button class="btn ghost" data-a="mundoNaoPublicar">🔒 ${ja ? "Deixar como está" : "Não publicar, fico com ele"}</button></div></div>`); }
+  const lp = pubAtivos(true).slice(0, 20), info = e => `${(e.b || []).length + (e.f || []).length} peças · ${(MB_MODOS[e.modo] || MB_MODOS.corrida).ic} ${(MB_MODOS[e.modo] || MB_MODOS.corrida).nome}`;
+  const sec = `<h2 class="lb-secao" style="color:#fff;text-align:center">🌎 Mundos publicados</h2>${lp.length ? lp.map((e, i) => `<div class="card" style="background:rgba(11,27,51,.6)"><h3>${i === 0 ? "🏆 " : "🌍 "}Mundo de ${esc(e.a)}</h3><p class="dim" style="font-size:14px">👁️ ${e.v || 0} ${e.v === 1 ? "vista" : "vistas"} · ${info(e)}</p>
+      <div class="row"><button class="btn ok small" data-a="mundoPubJogar" data-k="${esc(chavePub(e.a, e.id))}">▶️ Jogar</button></div></div>`).join("")
+    : `<div class="card" style="background:rgba(11,27,51,.6)"><p class="dim">Ainda não chegou nenhum mundo publicado. Eles chegam quando você encontra gente na 🏙️ Praça.</p></div>`}`;
+  return h.replace(/<\/section>\s*$/, sec + "</section>");
+};
+/* ---------- telão do mundo mais visto na Praça ---------- */
+const TELAO_MUNDO = { x: -12.6, z: 9.6 };
+function pracaMundoTop() { return pubAtivos(false)[0] || null; }
+function texTelaoMundo(e) { return texturaCanvas(512, 320, c => { const gr = c.createLinearGradient(0, 0, 0, 320); gr.addColorStop(0, "#2b1060"); gr.addColorStop(1, "#0b1b33"); c.fillStyle = gr; c.fillRect(0, 0, 512, 320);
+  c.strokeStyle = "#ffd23f"; c.lineWidth = 10; c.strokeRect(5, 5, 502, 310); c.textAlign = "center"; c.fillStyle = "#ffd23f"; c.font = "800 40px Nunito, sans-serif"; c.fillText("🌍 Mundo mais visto", 256, 64);
+  c.fillStyle = "#ffffff"; c.font = "800 46px Nunito, sans-serif"; c.fillText(e ? (e.dono ? "Seu mundo!" : `Mundo de ${e.a}`).slice(0, 22) : "Ainda não tem", 256, 150);
+  c.font = "700 36px Nunito, sans-serif"; c.fillStyle = "#9fe8ff"; c.fillText(e ? `👁️ ${e.v || 0} ${e.v === 1 ? "vista" : "vistas"} · ${(MB_MODOS[e.modo] || MB_MODOS.corrida).ic} ${(MB_MODOS[e.modo] || MB_MODOS.corrida).nome}` : "Publique o seu no Criar Mundo!", 256, 220);
+  c.fillStyle = "#37d99a"; c.font = "800 34px Nunito, sans-serif"; c.fillText(e ? "▶️ Chegue perto para jogar" : "🧱 Mundo → Publicar", 256, 284); }); }
+function montarTelaoMundo() {
+  if (!PRACA.cena || PRACA.telaoMundo) return; const g = new THREE.Group(), e = pracaMundoTop();
+  const mat = new THREE.MeshBasicMaterial({ map: texTelaoMundo(e) }), tela = new THREE.Mesh(new THREE.PlaneGeometry(4, 2.5), mat); tela.position.y = 3.2; g.add(tela);
+  for (const s of [-1, 1]) { const p = new THREE.Mesh(new THREE.BoxGeometry(.25, 4.5, .25), new THREE.MeshLambertMaterial({ color: "#3a2d6b" })); p.position.set(s * 2.15, 2.25, 0); g.add(p); }
+  const portal = new THREE.Mesh(new THREE.TorusGeometry(1.1, .12, 10, 32), new THREE.MeshBasicMaterial({ color: "#7ef9ff" })); portal.position.set(0, 1.2, .6); g.add(portal);
+  const dentro = new THREE.Mesh(new THREE.CircleGeometry(1.05, 32), new THREE.MeshBasicMaterial({ color: "#7a5cff", transparent: true, opacity: .55, side: THREE.DoubleSide })); dentro.position.copy(portal.position); g.add(dentro);
+  g.position.set(TELAO_MUNDO.x, 0, TELAO_MUNDO.z); g.rotation.y = Math.atan2(-TELAO_MUNDO.x, -TELAO_MUNDO.z); PRACA.cena.add(g);
+  PRACA.telaoMundo = { g, mat, portal, dentro, chave: e ? chavePub(e.a, e.id) + e.v : "" };
+}
+function passoTelaoMundo(t) { const T = PRACA.telaoMundo; if (!T) { if (PRACA.modo !== "pesca") montarTelaoMundo(); return; } T.g.visible = PRACA.modo !== "pesca"; T.portal.rotation.z = t; T.dentro.material.opacity = .4 + Math.sin(t * 3) * .15;
+  if ((T.tc = (T.tc || 0) + 1) % 120) return; const e = pracaMundoTop(), ch = e ? chavePub(e.a, e.id) + e.v : ""; if (ch !== T.chave) { T.chave = ch; if (T.mat.map) T.mat.map.dispose(); T.mat.map = texTelaoMundo(e); T.mat.needsUpdate = true; } }
+const _lugaresTelao = lugaresPraca;
+lugaresPraca = function () { const l = _lugaresTelao(); if (PRACA.modo === "pesca" || PRACA.barco || PRACA.kart || PRACA.pesca || PRACA.naRoda) return l; const e = pracaMundoTop();
+  l.push({ x: TELAO_MUNDO.x * .9, z: TELAO_MUNDO.z * .9, r: 2.4, txt: e ? `🌍 Jogar: ${e.dono ? "seu mundo" : "Mundo de " + e.a}` : "🌍 Mundo mais visto", abrir: () => { if (!e) { toast("Ainda não tem mundo publicado. Crie um em 🧱 Mundo e publique!"); return; } fecharPraca(true); jogarPub(e); } }); return l; };
+const _passoPesca2Telao = passoPesca2;
+passoPesca2 = function (dt, t) { _passoPesca2Telao(dt, t); try { passoTelaoMundo(t); } catch (e) { console.warn(e); } };
+{ const _fp = fecharPraca; fecharPraca = function (irLobby) { PRACA.telaoMundo = null; return _fp(irLobby); }; }
+(function () { const st = document.createElement("style"); st.textContent = `
+.mb-paleta .mb-cats{gap:4px}.mb-cat{flex:none;min-width:50px;height:46px;border-radius:12px;border:2px solid #0b1b33;background:#fff;font-size:18px;line-height:1;padding:2px 4px;cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center}
+.mb-cat small,.mb-tipo small{font-size:9px;font-weight:800;color:#0b1b33;margin-top:2px;white-space:nowrap}.mb-cat[aria-pressed="true"]{background:#ffd23f;box-shadow:0 0 10px #ffd23f}.mb-cat:disabled{opacity:.4}
+.mb-paleta .mb-tipo{width:54px;height:50px;display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:20px;line-height:1}
+.mb-pincel{align-items:center;color:#fff;font-size:12px;font-weight:800}.mb-pincel button{border:2px solid #0b1b33;border-radius:10px;background:#fff;color:#0b1b33;padding:4px 8px;font-weight:800;cursor:pointer}.mb-pincel button[aria-pressed="true"]{background:#ffd23f}
+.mb-pubrow{align-items:center;flex-wrap:wrap;gap:6px;margin-top:6px}.mb-pubtag{font-size:13px;font-weight:800;color:#37d99a}.mb-pubtag.mb-priv{color:#c8d3e0}
+.mb-pergunta{background:linear-gradient(135deg,rgba(122,92,255,.85),rgba(47,128,237,.85))!important;color:#fff}.mb-pergunta h3{margin:0 0 6px}`; document.head.appendChild(st); })();
 </script>
 
 <script>
@@ -15709,7 +15941,7 @@ async function entregarMundos() {
   if (AMG.entregandoMundos || !AMG.peer || !AMG.peer.open) return; AMG.entregandoMundos = true;
   try {
     for (const p of [...(G.mundoPend || [])]) { const m = mundosDe(perfil()).find(x => x.id === p.id); if (!m) { G.mundoPend = G.mundoPend.filter(x => x !== p); continue; }
-      const env = { id: m.id, nome: m.nome, b: m.b, f: m.f || [], modo: m.modo, tempo: m.tempo, loja: m.loja || {} };
+      const env = { id: m.id, nome: m.nome, b: m.b, f: m.f || [], modo: m.modo, tempo: m.tempo, loja: m.loja || {}, ceu: m.ceu, chao: m.chao };
       if (await falarComAmigo(p.para, { t: "mundo", m: env })) { G.mundoPend = G.mundoPend.filter(x => x !== p); const a = amigos().find(x => x.codigo === p.para); toast(`📤 Mundo "${m.nome}" entregue para ${a ? a.nome : "o amigo"}!`); } }
     for (const p of [...(G.pagPend || [])]) if (await falarComAmigo(p.para, { t: "pag", id: p.id, v: p.v, k: p.k, mundo: p.mundo })) G.pagPend = G.pagPend.filter(x => x !== p);
     salvar();
@@ -16101,6 +16333,34 @@ function genteHTML() {
   return `<div class="mi-caixa"><p class="lb-sub">👥 Quem está aqui agora</p>${l.map(p => `<div class="pp-item" style="${p.eu ? "outline:2px solid #ffd23f;border-radius:10px" : ""}"><span class="aq-ic">🧍</span><div><b>${esc(p.nome)}</b><small>⭐ Nível ${p.nv} · 🪙 ${p.moedas.toLocaleString("pt-BR")} · 📖 ${p.lv}% do livro</small></div><span></span></div>`).join("")}</div>`;
 }
 if (typeof abrirPraca === "function") { const _apG = abrirPraca; abrirPraca = function () { const r = _apG.apply(this, arguments); const g = $("pr-gente"); if (g && !g.dataset.lista) { g.dataset.lista = "1"; g.style.cursor = "pointer"; g.setAttribute("role", "button"); g.addEventListener("click", () => abrirPainelPraca("👥 Quem está aqui", genteHTML)); } return r; }; }
+
+/* ===================== Mundos publicados (pedido do Andre) =====================
+   Quem publica um mundo no Criar Mundo guarda a cópia em G.mundosPub (fonte/jogo.html, bloco "Construir melhor e Publicar").
+   Na Praça, cada um manda ao dono a lista (t: "mpi": [autor, id, em, vistas, apagado]); o dono responde com o que o outro não tem
+   ("mpw": o mundo inteiro; "mpv": só as vistas) e pede o que ele não tem ("mpq"). Quem recebe confere tudo em receberMundoPub.
+   Assim os mundos passam de celular em celular sem servidor. Até 3 mundos por vez, a cada 10 s. */
+function mpComparar(l, enviarFn) {
+  if (!Array.isArray(l) || typeof mundosPub !== "function") return;
+  const deles = new Map(); for (const x of l.slice(0, 80)) if (Array.isArray(x)) deles.set(String(x[0]).slice(0, 16) + "|" + String(x[1]).slice(0, 20), { em: +x[2] || 0, v: +x[3] || 0 });
+  let mandou = 0, pedir = [];
+  for (const e of mundosPub()) { const o = deles.get(e.a + "|" + e.id);
+    if ((!o || e.em > o.em) && mandou < 3) { enviarFn({ t: "mpw", m: mundoPubParaEnviar(e) }); mandou++; }
+    else if (o && e.em === o.em && (e.v || 0) > o.v) enviarFn({ t: "mpv", a: e.a, id: e.id, em: e.em, v: e.v || 0 }); }
+  for (const [k, o] of deles) { const [a, id] = k.split("|"), meu = acharPub(a, id); if ((!meu || o.em > meu.em) && pedir.length < 3) pedir.push([a, id]);
+    else if (meu && o.em === meu.em && o.v > (meu.v || 0)) receberMundoPub({ a, id, em: o.em, v: o.v, ...(meu.x ? { x: 1 } : { b: meu.b, f: meu.f, modo: meu.modo, tempo: meu.tempo, ceu: meu.ceu, chao: meu.chao }) }); }
+  if (pedir.length) enviarFn({ t: "mpq", l: pedir });
+}
+function mpRecebe(d, enviarFn) {
+  if (!d || typeof mundosPub !== "function") return false;
+  if (d.t === "mpi") { mpComparar(d.l, enviarFn); return true; }
+  if (d.t === "mpw") { if (receberMundoPub(d.m)) { salvar(); if (G.tela === "mundos") reRender(); } return true; }
+  if (d.t === "mpv") { const e = acharPub(String(d.a || ""), String(d.id || "")); if (e && !e.x) receberMundoPub({ ...mundoPubParaEnviar(e), em: +d.em || 0, v: d.v }); salvar(); return true; }
+  if (d.t === "mpq") { if (Array.isArray(d.l)) for (const x of d.l.slice(0, 3)) { const e = Array.isArray(x) && acharPub(String(x[0]), String(x[1])); if (e) enviarFn({ t: "mpw", m: mundoPubParaEnviar(e) }); } return true; }
+  return false;
+}
+{ const _dono = prDonoRecebe; prDonoRecebe = function (conn, d) { if (d && typeof d.t === "string" && d.t.startsWith("mp") && mpRecebe(d, m => enviar(conn, m))) return; return _dono(conn, d); }; }
+{ const _membro = prMembroRecebe; prMembroRecebe = function (d) { if (d && typeof d.t === "string" && d.t.startsWith("mp") && mpRecebe(d, m => { if (PR.hostConn) enviar(PR.hostConn, m); })) return; return _membro(d); }; }
+setInterval(() => { try { if (!PR.dono && PR.hostConn && PR.hostConn.open && typeof mundosPubIndice === "function") enviar(PR.hostConn, { t: "mpi", l: mundosPubIndice() }); } catch {} }, 10000);
 
 render();
 </script>
