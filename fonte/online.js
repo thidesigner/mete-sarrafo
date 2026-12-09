@@ -1541,7 +1541,7 @@ async function entregarMundos() {
   if (AMG.entregandoMundos || !AMG.peer || !AMG.peer.open) return; AMG.entregandoMundos = true;
   try {
     for (const p of [...(G.mundoPend || [])]) { const m = mundosDe(perfil()).find(x => x.id === p.id); if (!m) { G.mundoPend = G.mundoPend.filter(x => x !== p); continue; }
-      const env = { id: m.id, nome: m.nome, b: m.b, f: m.f || [], modo: m.modo, tempo: m.tempo, loja: m.loja || {} };
+      const env = { id: m.id, nome: m.nome, b: m.b, f: m.f || [], modo: m.modo, tempo: m.tempo, loja: m.loja || {}, ceu: m.ceu, chao: m.chao };
       if (await falarComAmigo(p.para, { t: "mundo", m: env })) { G.mundoPend = G.mundoPend.filter(x => x !== p); const a = amigos().find(x => x.codigo === p.para); toast(`📤 Mundo "${m.nome}" entregue para ${a ? a.nome : "o amigo"}!`); } }
     for (const p of [...(G.pagPend || [])]) if (await falarComAmigo(p.para, { t: "pag", id: p.id, v: p.v, k: p.k, mundo: p.mundo })) G.pagPend = G.pagPend.filter(x => x !== p);
     salvar();
@@ -1933,3 +1933,31 @@ function genteHTML() {
   return `<div class="mi-caixa"><p class="lb-sub">👥 Quem está aqui agora</p>${l.map(p => `<div class="pp-item" style="${p.eu ? "outline:2px solid #ffd23f;border-radius:10px" : ""}"><span class="aq-ic">🧍</span><div><b>${esc(p.nome)}</b><small>⭐ Nível ${p.nv} · 🪙 ${p.moedas.toLocaleString("pt-BR")} · 📖 ${p.lv}% do livro</small></div><span></span></div>`).join("")}</div>`;
 }
 if (typeof abrirPraca === "function") { const _apG = abrirPraca; abrirPraca = function () { const r = _apG.apply(this, arguments); const g = $("pr-gente"); if (g && !g.dataset.lista) { g.dataset.lista = "1"; g.style.cursor = "pointer"; g.setAttribute("role", "button"); g.addEventListener("click", () => abrirPainelPraca("👥 Quem está aqui", genteHTML)); } return r; }; }
+
+/* ===================== Mundos publicados (pedido do Andre) =====================
+   Quem publica um mundo no Criar Mundo guarda a cópia em G.mundosPub (fonte/jogo.html, bloco "Construir melhor e Publicar").
+   Na Praça, cada um manda ao dono a lista (t: "mpi": [autor, id, em, vistas, apagado]); o dono responde com o que o outro não tem
+   ("mpw": o mundo inteiro; "mpv": só as vistas) e pede o que ele não tem ("mpq"). Quem recebe confere tudo em receberMundoPub.
+   Assim os mundos passam de celular em celular sem servidor. Até 3 mundos por vez, a cada 10 s. */
+function mpComparar(l, enviarFn) {
+  if (!Array.isArray(l) || typeof mundosPub !== "function") return;
+  const deles = new Map(); for (const x of l.slice(0, 80)) if (Array.isArray(x)) deles.set(String(x[0]).slice(0, 16) + "|" + String(x[1]).slice(0, 20), { em: +x[2] || 0, v: +x[3] || 0 });
+  let mandou = 0, pedir = [];
+  for (const e of mundosPub()) { const o = deles.get(e.a + "|" + e.id);
+    if ((!o || e.em > o.em) && mandou < 3) { enviarFn({ t: "mpw", m: mundoPubParaEnviar(e) }); mandou++; }
+    else if (o && e.em === o.em && (e.v || 0) > o.v) enviarFn({ t: "mpv", a: e.a, id: e.id, em: e.em, v: e.v || 0 }); }
+  for (const [k, o] of deles) { const [a, id] = k.split("|"), meu = acharPub(a, id); if ((!meu || o.em > meu.em) && pedir.length < 3) pedir.push([a, id]);
+    else if (meu && o.em === meu.em && o.v > (meu.v || 0)) receberMundoPub({ a, id, em: o.em, v: o.v, ...(meu.x ? { x: 1 } : { b: meu.b, f: meu.f, modo: meu.modo, tempo: meu.tempo, ceu: meu.ceu, chao: meu.chao }) }); }
+  if (pedir.length) enviarFn({ t: "mpq", l: pedir });
+}
+function mpRecebe(d, enviarFn) {
+  if (!d || typeof mundosPub !== "function") return false;
+  if (d.t === "mpi") { mpComparar(d.l, enviarFn); return true; }
+  if (d.t === "mpw") { if (receberMundoPub(d.m)) { salvar(); if (G.tela === "mundos") reRender(); } return true; }
+  if (d.t === "mpv") { const e = acharPub(String(d.a || ""), String(d.id || "")); if (e && !e.x) receberMundoPub({ ...mundoPubParaEnviar(e), em: +d.em || 0, v: d.v }); salvar(); return true; }
+  if (d.t === "mpq") { if (Array.isArray(d.l)) for (const x of d.l.slice(0, 3)) { const e = Array.isArray(x) && acharPub(String(x[0]), String(x[1])); if (e) enviarFn({ t: "mpw", m: mundoPubParaEnviar(e) }); } return true; }
+  return false;
+}
+{ const _dono = prDonoRecebe; prDonoRecebe = function (conn, d) { if (d && typeof d.t === "string" && d.t.startsWith("mp") && mpRecebe(d, m => enviar(conn, m))) return; return _dono(conn, d); }; }
+{ const _membro = prMembroRecebe; prMembroRecebe = function (d) { if (d && typeof d.t === "string" && d.t.startsWith("mp") && mpRecebe(d, m => { if (PR.hostConn) enviar(PR.hostConn, m); })) return; return _membro(d); }; }
+setInterval(() => { try { if (!PR.dono && PR.hostConn && PR.hostConn.open && typeof mundosPubIndice === "function") enviar(PR.hostConn, { t: "mpi", l: mundosPubIndice() }); } catch {} }, 10000);

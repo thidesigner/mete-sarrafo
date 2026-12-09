@@ -618,3 +618,9 @@ Skin que **não aparece na loja** e não pode ser comprada: só se ganha com um 
 - Pescar perto de amigos dá até +30% de XP.
 - Janela de Novidades quando tem coisa nova.
 - Altitude: o Andre vai mandar a foto para explicar.
+
+## Criar Mundo: construir melhor e publicar (pedido do Andre)
+- Construir ficou mais fácil: barra com abas (Blocos, Especiais, Formas, Prontos), blocos de verdade (grama, madeira, pedra, tijolo, vidro, areia, neve, água, metal), pincel 3x3 e 5x5, construções prontas, desfazer e refazer, céu e chão.
+- Quando termina de construir: escolhe "Publicar" ou "Não publicar" (o mundo fica só com você).
+- Publicado aparece na lista de Mundos publicados de todo mundo (passa de celular em celular pela Praça). O mais visto aparece num telão na Praça.
+- Para quem não conhece, o mundo aparece como "Mundo de Fulano" e sem loja (sem moderador para conferir nomes).

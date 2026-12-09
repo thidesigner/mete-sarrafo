@@ -14,7 +14,7 @@ const { chromium } = require('playwright'); const fs = require('fs'); const T = 
   const A = await abre('A:', 'Andre', 50), r = {};
   await A.click('[data-a="mundos"]'); await A.fill('#mb-nome', 'Mundo Teste'); await A.click('[data-a="mundoNovo"] button'); await A.waitForTimeout(1500);
   // formas: escolhe a rampa e toca na tela
-  await A.click('#mb-paleta [data-f="3"]'); await A.mouse.click(195, 330); await A.waitForTimeout(300);
+  await A.click('#mb-paleta [data-cat="formas"]'); await A.click('#mb-paleta [data-f="3"]'); await A.mouse.click(195, 330); await A.waitForTimeout(300);
   r.forma = await A.evaluate(() => ({ n: MB.formas.length, sel: !!MB.sel, barra: !$("mb-sel").hidden }));
   await A.click('#mb-sel [data-e="0,1"]'); await A.click('#mb-sel [data-e="0,1"]'); await A.click('#mb-sel [data-e="1,1"]'); await A.click('#mb-sel [data-g="1"]'); await A.click('#mb-sel [data-g="1"]'); await A.click('#mb-sel [data-m="1,1"]');
   r.editou = await A.evaluate(() => ({ e: MB.sel.e, r: MB.sel.r, y: MB.sel.p[1] }));
