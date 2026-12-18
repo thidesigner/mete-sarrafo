@@ -2,7 +2,7 @@
 <html lang="pt-BR">
 <head>
 <meta charset="utf-8">
-<meta name="versao-site" content="bfb27cf762">
+<meta name="versao-site" content="09c3c9e17b">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#0f3057">
 <style>:root{padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}body{margin:0;-webkit-text-size-adjust:100%}img{max-width:100%}[hidden]{display:none!important}.faixa-teste{position:fixed;top:0;left:50%;transform:translateX(-50%);z-index:50;background:#ff4d6d;color:#fff;font:800 12px/1 system-ui,sans-serif;letter-spacing:.08em;padding:4px 10px;border-radius:0 0 8px 8px;pointer-events:none}</style>
@@ -15819,6 +15819,285 @@ function lobbyNovo() {
   .mm-ic{font-size:44px}
 }`; document.head.appendChild(st); })();
 
+
+/* ================= Tela inicial 2: Continuar, Menu e Avatar (pedido do Andre, com fotos de outro jogo; desenho e nomes nossos) =================
+   - "Continuar": os últimos jogos que a pessoa jogou, inclusive mundos de outros jogadores (G.recentes[nome], até 12).
+   - Menu ☰: perfil, moedas (sem compra de verdade), amigos, ajustes, tela cheia, ajuda e segurança, criar, trocar jogador.
+   - Avatar: "🛒 Mercado" (o que dá para comprar com moedas do jogo) e "✨ Personalizar" (o que já tem), por categoria,
+     com o bonequinho 3D grande do lado, que gira arrastando. As compras usam as mesmas ações da loja. */
+function recentesDe(n) { G.recentes = G.recentes || {}; return (G.recentes[n] = Array.isArray(G.recentes[n]) ? G.recentes[n] : []); }
+function anotarRecente(x) {
+  try { const n = perfil(), l = recentesDe(n), ch = r => r.k + "|" + (r.a || "") + "|" + (r.id || "");
+    const i = l.findIndex(r => ch(r) === ch(x)); if (i >= 0) l.splice(i, 1);
+    l.unshift({ ...x, em: Date.now() }); l.length = Math.min(l.length, 12); salvar(); } catch (e) {}
+}
+["praca", "pescaria", "esportes"].forEach(k => { const f = acoes[k]; if (f) acoes[k] = function () { anotarRecente({ k }); return f.apply(this, arguments); }; });
+{ const _jogarRec = acoes.jogar; acoes.jogar = function () { anotarRecente({ k: "jogar" }); return _jogarRec.apply(this, arguments); }; }
+{ const _abrirRec = mundoAbrir; mundoAbrir = function (m, modo) {
+    if (m && modo === "jogar") {
+      if (m.pubChave) { const [a, id] = String(m.pubChave).split("|"); if (a && id && !(acharPub(a, id) || {}).dono) anotarRecente({ k: "pub", a, id }); }
+      else if (m.id) anotarRecente({ k: "mundo", id: m.id, n: String(m.nome || "").slice(0, 30), a: m.autor ? String(m.autor.nome || "").slice(0, 20) : "" });
+    }
+    return _abrirRec.apply(this, arguments); }; }
+function recenteInfo(r) {
+  if (MM_JOGOS[r.k]) return { ...MM_JOGOS[r.k] };
+  if (r.k === "jogar") return { t: "Jogo de Pergunta", d: "Forca + queimada", ic: "❓", f: ["🔤", "🏐", "🏆"], c: ["#ff4d6d", "#ffb347"] };
+  if (r.k === "pub") { const e = typeof acharPub === "function" ? acharPub(r.a, r.id) : null; if (!e || e.x) return null;
+    return { t: `Mundo de ${e.a}`, d: `👁 ${e.v || 0} ${e.v === 1 ? "visita" : "visitas"}`, ic: "🌍", f: ["🧱", "⭐", "🏁"], c: ["#4cc9f0", "#4361ee"] }; }
+  if (r.k === "mundo") { const m = typeof mundoPorId === "function" ? mundoPorId(r.id) : null; if (!m) return null;
+    return { t: m.nome || "Mundo", d: m.autor ? `de ${m.autor.nome}` : "Meu mundo", ic: m.autor ? "🎁" : "🏗️", f: ["🧱", "🌳", "🪙"], c: m.autor ? ["#f72585", "#7209b7"] : ["#80ed99", "#2d6a4f"] }; }
+  return null;
+}
+function quandoFoi(t) { const s = (Date.now() - t) / 1000; return s < 3600 ? "agora há pouco" : s < 86400 ? `há ${Math.floor(s / 3600)} h` : s < 172800 ? "ontem" : `há ${Math.floor(s / 86400)} dias`; }
+function mmContinuarHTML() {
+  const l = recentesDe(perfil()).map((r, i) => ({ r, i, j: recenteInfo(r) })).filter(x => x.j);
+  if (!l.length) return "";
+  return `<section class="mm-sec" aria-label="Continuar">
+    <h2 class="mm-h2">Continuar</h2>
+    <div class="mm-linha">${l.map(({ r, i, j }) => `<button type="button" class="mm-card mm-cont" data-a="mmContinuar" data-i="${i}" aria-label="Continuar: ${esc(j.t)}">
+      <span class="mm-thumb" style="background:linear-gradient(135deg,${j.c[0]},${j.c[1]})" aria-hidden="true">${j.f.map((e, k) => `<i class="mm-f mm-f${k}">${e}</i>`).join("")}<b class="mm-ic">${j.ic}</b></span>
+      <span class="mm-ct"><b>${esc(j.t)}</b><small>${esc(j.d)}</small><small class="mm-quando">🕒 ${quandoFoi(r.em)}</small></span></button>`).join("")}</div>
+  </section>`;
+}
+acoes.mmContinuar = el => {
+  const r = recentesDe(perfil())[+el.dataset.i]; if (!r) return;
+  if (r.k === "pub") { const e = acharPub(r.a, r.id); if (e) jogarPub(e); else toast("Esse mundo não está mais aqui"); return; }
+  if (r.k === "mundo") { const m = mundoPorId(r.id); if (m) mundoAbrir(m, "jogar"); else toast("Esse mundo não está mais aqui"); return; }
+  if (acoes[r.k]) acoes[r.k](el);
+};
+/* coloca "Continuar" antes de "Jogos para você" e o ☰ no menu */
+{ const _lobbyNovo2 = lobbyNovo; lobbyNovo = function () {
+    _lobbyNovo2();
+    const sec = $("app").querySelector("section.lobby.mm"); if (!sec || sec.querySelector(".mm-menu-bt")) return;
+    const novos = [];
+    const grade = sec.querySelector(".mm-grade"), alvo = grade && grade.closest(".mm-sec"), cont = mmContinuarHTML();
+    if (alvo && cont) { const d = document.createElement("div"); d.innerHTML = cont; const s = d.firstElementChild; alvo.before(s); novos.push(...s.querySelectorAll("[data-a]")); }
+    const nav = sec.querySelector(".mm-nav");
+    if (nav) { const b = document.createElement("button"); b.type = "button"; b.className = "mm-nv mm-menu-bt"; b.dataset.a = "mmMenu"; b.setAttribute("aria-label", "Menu");
+      b.innerHTML = `<span aria-hidden="true">☰</span><small>Menu</small>`; const logo = nav.querySelector(".mm-logo"); (logo || nav.firstChild) ? (logo || nav.firstChild).after(b) : nav.prepend(b); novos.push(b);
+      const av = nav.querySelector('[data-a="minhasSkins"]'); if (av) { av.dataset.a = "avatar"; } }
+    novos.forEach(el => el.addEventListener("click", e => { const f = acoes[el.dataset.a]; if (f) f(el, e); }));
+    if (MMN.aberto) abrirMenuMM();
+  }; }
+/* ---------- Menu ☰ ---------- */
+const MMN = { aberto: false };
+function menuMMHTML() {
+  const n = perfil(), moedas = G.banco[n] || 0, vit = (G.vitorias || {})[n] || 0;
+  const temAmg = typeof amigos === "function", nb = temAmg && typeof pedidos === "function" ? pedidos().length + (typeof totalNaoLidas === "function" ? totalNaoLidas() : 0) : 0;
+  const cod = temAmg && typeof meuCodigoAmigo === "function" ? meuCodigoAmigo() : "";
+  const it = (a, ic, t, extra = "") => `<button type="button" class="mmn-it" data-a="${a}"><span aria-hidden="true">${ic}</span><b>${t}</b>${extra}</button>`;
+  const cheia = !!document.fullscreenElement;
+  return `<div class="mmn-fundo" data-a="mmMenu"></div>
+  <div class="mmn" role="dialog" aria-label="Menu">
+    <button type="button" class="mmn-perfil" data-a="avatar">${avatarHTML(avatarDe(n), n, " mmn-av")}<span><b>${esc(n)}</b><small>${cod ? "código de amigo: " + esc(cod) : "🏆 " + vit + (vit === 1 ? " vitória" : " vitórias")}</small></span></button>
+    <div class="mmn-moedas"><span><span class="lb-coin" aria-hidden="true">$</span> <b>${fmtM(moedas)}</b> moedas do jogo</span><button type="button" class="mmn-ganhar" data-a="missoes">Ganhar moedas</button></div>
+    ${temAmg ? it("amigos", "👥", "Amigos", nb ? `<i class="lb-badge">${nb}</i>` : "") : ""}
+    ${it("ajustes", "⚙️", "Configurações")}
+    ${document.documentElement.requestFullscreen ? it("mmTelaCheia", "⛶", cheia ? "Sair da tela cheia" : "Tela cheia") : ""}
+    ${it("fundos", "🖼️", "Fundo da tela")}
+    ${it("ajuda", "🛡️", "Ajuda e segurança")}
+    <hr class="mmn-linha">
+    ${it("mundos", "🧱", "Criar mundo")}
+    ${it("estudio", "🎨", "Criar roupas")}
+    ${it("perfil", "🔄", "Trocar de jogador")}
+  </div>`;
+}
+function abrirMenuMM() {
+  const sec = $("app").querySelector("section.lobby.mm"); if (!sec) return;
+  let box = sec.querySelector(".mmn-box"); if (box) box.remove();
+  box = document.createElement("div"); box.className = "mmn-box"; box.innerHTML = menuMMHTML(); sec.append(box);
+  box.querySelectorAll("[data-a]").forEach(el => el.addEventListener("click", e => { const a = el.dataset.a; if (a !== "mmMenu" && a !== "mmTelaCheia") MMN.aberto = false; const f = acoes[a]; if (f) f(el, e); }));
+}
+acoes.mmMenu = () => { MMN.aberto = !MMN.aberto; if (MMN.aberto) abrirMenuMM(); else { const b = document.querySelector(".mmn-box"); if (b) b.remove(); } };
+acoes.mmTelaCheia = () => {
+  const fim = () => { if (MMN.aberto) abrirMenuMM(); };
+  try { if (document.fullscreenElement) document.exitFullscreen().then(fim, fim);
+    else document.documentElement.requestFullscreen().then(() => { try { screen.orientation && screen.orientation.lock && screen.orientation.lock("landscape").catch(() => {}); } catch (e) {} fim(); }, () => toast("Este celular não deixa a tela cheia")); } catch (e) { toast("Este celular não deixa a tela cheia"); }
+};
+/* ---------- Ajuda e segurança ---------- */
+TELAS.ajuda = () => `
+  <section data-fundo="${fundoAtual()}" class="bgf lobby" aria-label="Ajuda e segurança">
+    <div class="lb-top"><button class="lb-pill" data-a="voltarLobby">← Voltar</button></div>
+    <h1 class="lb-title" style="font-size:34px">Ajuda e segurança</h1>
+    <div class="card ajuda-c">
+      <p>🛡️ <b>Nunca conte</b> seu nome completo, escola, endereço, telefone ou senha para ninguém no jogo.</p>
+      <p>💬 O chat do Mega Mundo só tem <b>frases prontas e emojis</b>. Assim ninguém consegue mandar coisa feia.</p>
+      <p>👥 Passe o seu <b>código de amigo</b> só para quem você conhece de verdade.</p>
+      <p>🪙 As moedas são <b>só do jogo</b>. Ninguém pode pedir dinheiro de verdade aqui. Se pedirem, conte para um adulto.</p>
+      <p>📸 O jogo nunca usa a câmera nem o microfone. Foto de perfil é só ícone e cor.</p>
+      <p>🙋 Se alguma coisa te deixar triste ou com medo, <b>pare e chame um adulto</b>.</p>
+    </div>
+    <button class="lb-jogar" data-a="voltarLobby" style="flex:none;min-height:60px;font-size:26px">Entendi</button>
+  </section>`;
+acoes.ajuda = () => ir("ajuda");
+/* ---------- Avatar: Mercado e Personalizar ---------- */
+const AVT = { modo: "pers", cat: "todas", giro: .4, raf: 0, arr: null };
+const AVT_CATS = [["todas", "Todas"], ["skins", "👕 Skins"], ["roupas", "🎨 Roupas"], ["acess", "🎩 Acessórios"], ["rostos", "😀 Rostos"], ["pets", "🐶 Pets"], ["fundos", "🖼️ Fundos"]];
+function avItens(cat, modo) {
+  const n = perfil(), merc = modo === "merc", out = [], inv = (G.inv || {})[n] || {};
+  const preco = v => v ? `<span class="lb-coin" aria-hidden="true">$</span>${v}` : "Grátis";
+  const conf = k => G.lojaConf === k ? "Confirmar?" : null;
+  if (cat === "todas" || cat === "skins") {
+    const usando = skinDe(n), pers = typeof personagemDe === "function" && personagemDe(n);
+    SKINS.filter(s => merc ? !s.secreto && !s.codigo && !s.adm && !temSkin(n, s.k) && naVenda(s) && (!s.variante || (temSkin(n, s.base) && naVenda(skinInfo(s.base)))) : temSkin(n, s.k))
+      .forEach(s => out.push({ prev: `<canvas class="sk-prev" data-skin="${s.k}" aria-hidden="true"></canvas>`, t: s.nome, sub: s.limitada ? "⏳ Edição limitada" : "Skin",
+        bt: merc ? (conf("skin:" + s.k) || preco(s.preco)) : (!pers && usando === s.k ? "✔ Usando" : "Vestir"), on: !merc && !pers && usando === s.k,
+        a: merc ? `data-a="comprarSkin" data-s="${s.k}"` : `data-a="avVestir" data-s="${s.k}"`, falta: merc && (G.banco[n] || 0) < s.preco }));
+  }
+  if (cat === "todas" || cat === "roupas" || cat === "acess") {
+    for (const t of cat === "todas" ? ["r", "a"] : [cat === "roupas" ? "r" : "a"]) {
+      const uso = t === "r" ? inv.roupaUso : inv.acessUso;
+      const lista = merc ? (t === "r" ? ROUPAS_SITE.lista : acessCat()).filter(x => !temCriacao(n, x.id))
+        : [...criacoes().filter(c => c.t === t && c.dono === n && (t === "a" || c.est === "aprovada" || c.est === "rascunho" || c.est === "fila" || c.est === "enviada" || c.est === "recusada")), ...(t === "r" ? ROUPAS_SITE.lista : acessCat()).filter(x => (inv[t === "r" ? "roupasComp" : "acessComp"] || []).includes(x.id))];
+      const vistos = new Set();
+      lista.forEach(x => { if (vistos.has(x.id)) return; vistos.add(x.id);
+        const nomeX = t === "r" ? x.n : (AC_NOMES[x.n] || "Acessório");
+        out.push({ prev: `<canvas class="es-foto" data-id="${esc(x.id)}" aria-hidden="true"></canvas>`, t: nomeX, sub: merc ? `de ${x.a || "alguém"}` : (t === "r" ? "Roupa" : "Acessório"),
+          bt: merc ? preco(x.pr) : uso === x.id ? "✔ Usando" : "Vestir", on: !merc && uso === x.id,
+          a: merc ? `data-a="esComprar" data-id="${esc(x.id)}" data-t="${t}"` : uso === x.id ? `data-a="esTirar" data-t="${t}"` : `data-a="esUsar" data-id="${esc(x.id)}" data-t="${t}"`, falta: merc && (G.banco[n] || 0) < x.pr }); });
+    }
+  }
+  if (cat === "todas" || cat === "rostos") {
+    const atual = rostoDe(n);
+    [...(merc ? [] : [["padrao", "🙂", "Padrão", ROSTO_PADRAO]]), ...ROSTOS_PRONTOS].filter(r => merc ? !rostoTemTudo(n, r[3]) : rostoTemTudo(n, r[3]))
+      .forEach(r => out.push({ prev: `<canvas class="av-rosto" data-c="${r[3]}" aria-hidden="true"></canvas>`, t: r[2], sub: "Rosto",
+        bt: merc ? "Ver peças" : atual === r[3] ? "✔ Usando" : "Usar", on: !merc && atual === r[3], a: merc ? `data-a="rostos"` : `data-a="avRosto" data-c="${r[3]}"` }));
+  }
+  if (cat === "todas" || cat === "pets") {
+    const meu = petDe(n);
+    PETS.filter(x => merc ? !temPet(n, x.k) && naVenda(x) && x.preco > 0 && !x.missao && !x.boss && !x.secreto : temPet(n, x.k))
+      .forEach(x => out.push({ prev: `<canvas class="pet-prev" data-pet="${x.k}" aria-hidden="true"></canvas>`, t: x.nome, sub: x.limitada ? "⏳ Pet limitado" : "Pet",
+        bt: merc ? (conf("pet:" + x.k) || preco(x.preco)) : meu === x.k ? "✔ Com você" : "Levar", on: !merc && meu === x.k, a: `data-a="comprarPet" data-k="${x.k}"`, falta: merc && (G.banco[n] || 0) < x.preco }));
+  }
+  if (cat === "todas" || cat === "fundos") {
+    FUNDOS.filter(([k]) => merc ? !temFundo(n, k) && fundoNaVenda(k) && PRECO_FUNDO[k] : temFundo(n, k))
+      .forEach(([k, t]) => out.push({ prev: `<span class="fd-prev bgf av-fd" data-fundo="${k}"></span>`, t, sub: "Fundo",
+        bt: merc ? (conf("fundo:" + k) || preco(PRECO_FUNDO[k])) : fundoAtual() === k ? "✔ Usando" : "Usar", on: !merc && fundoAtual() === k, a: `data-a="comprarFundo" data-f="${k}"`, falta: merc && (G.banco[n] || 0) < PRECO_FUNDO[k] }));
+  }
+  return out;
+}
+TELAS.avatar = () => {
+  const n = perfil(), itens = avItens(AVT.cat, AVT.modo);
+  depoisFn = avDepois;
+  return `
+  <section class="lobby av-tela" aria-label="Avatar">
+    <div class="av-esq">
+      <div class="av-topo">
+        <button class="lb-pill" data-a="voltarLobby" aria-label="Voltar">←</button>
+        <div class="av-modos" role="tablist">
+          <button type="button" role="tab" class="av-modo${AVT.modo === "merc" ? " on" : ""}" aria-selected="${AVT.modo === "merc"}" data-a="avModo" data-k="merc">🛒 Mercado</button>
+          <button type="button" role="tab" class="av-modo${AVT.modo === "pers" ? " on" : ""}" aria-selected="${AVT.modo === "pers"}" data-a="avModo" data-k="pers">✨ Personalizar</button>
+        </div>
+        <div class="lb-pill lb-moedas av-moedas"><span class="lb-coin" aria-hidden="true">$</span><b>${fmtM(G.banco[n] || 0)}</b></div>
+      </div>
+      <div class="av-cats">${AVT_CATS.map(([k, t]) => `<button type="button" class="av-cat${AVT.cat === k ? " on" : ""}" data-a="avCat" data-k="${k}">${t}</button>`).join("")}</div>
+      <div class="av-grade">${itens.length ? itens.map(x => `<button type="button" class="av-item${x.on ? " on" : ""}${x.falta ? " falta" : ""}" ${x.a}>
+          <span class="av-prev">${x.prev}</span><b>${esc(x.t)}</b><small>${esc(x.sub)}</small><span class="av-bt">${x.bt}</span></button>`).join("")
+        : `<p class="av-vazio">${AVT.modo === "merc" ? "Você já tem tudo daqui! 🎉" : "Nada aqui ainda. Veja no 🛒 Mercado."}</p>`}</div>
+      <div class="av-mais"><button type="button" class="lb-pill" data-a="estudio">🎨 Criar roupa</button><button type="button" class="lb-pill" data-a="rostos">😀 Montar rosto</button><button type="button" class="lb-pill" data-a="loja">🛍️ Loja completa</button></div>
+    </div>
+    <div class="av-dir">
+      <canvas id="av-cv" aria-label="Seu bonequinho. Arraste para girar."></canvas>
+      <div class="av-giro"><button type="button" class="lb-pill" data-a="avGiro" data-v="-1" aria-label="Girar para a esquerda">↺</button><b>${esc(n)}</b><button type="button" class="lb-pill" data-a="avGiro" data-v="1" aria-label="Girar para a direita">↻</button></div>
+    </div>
+  </section>`;
+};
+function avBoneco() {
+  const n = perfil();
+  const p = vestir({ i: -1, nome: "", humano: true, cor: A_CORES[0], pele: A_PELE[0], vidas: 0, x: 0, y: 0, passo: 0, flash: 0 }, skinDe(n));
+  p.ficha = typeof personagemDe === "function" ? personagemDe(n) : null; p.pet = petDe(n); p.rosto = rostoDe(n);
+  p.roupa = typeof roupaUsoDe === "function" ? roupaUsoDe(n) : null; p.acess = typeof acessUsoDe === "function" ? acessUsoDe(n) : null;
+  return p;
+}
+function avDepois() {
+  try { desenharPrevSkins(); } catch (e) {}
+  try { desenharPrevPets(); } catch (e) {}
+  try { esFotos(); } catch (e) {}
+  document.querySelectorAll("canvas.av-rosto").forEach(cv => { cv.width = cv.height = 128; try { desenharRosto(cv.getContext("2d"), cv.dataset.c, true); } catch (e) {} });
+  cancelAnimationFrame(AVT.raf); BL3.chave = "";
+  const p = avBoneco(), cv = $("av-cv"); if (!cv) return;
+  cv.addEventListener("pointerdown", e => { AVT.arr = e.clientX; cv.setPointerCapture(e.pointerId); });
+  cv.addEventListener("pointermove", e => { if (AVT.arr == null) return; AVT.giro += (e.clientX - AVT.arr) * .012; AVT.arr = e.clientX; });
+  const solta = () => { AVT.arr = null; }; cv.addEventListener("pointerup", solta); cv.addEventListener("pointercancel", solta);
+  const quadro = ts => {
+    if (G.tela !== "avatar" || !document.body.contains(cv)) return;
+    const w = cv.clientWidth, h = cv.clientHeight; if (w && (cv.width !== w || cv.height !== h)) { cv.width = w; cv.height = h; }
+    const c = cv.getContext("2d"); c.clearRect(0, 0, cv.width, cv.height);
+    const t = ts / 1000, s = Math.min(cv.width, cv.height * 1.05);
+    const g = c.createRadialGradient(cv.width / 2, cv.height * .86, 4, cv.width / 2, cv.height * .86, s * .4); g.addColorStop(0, "rgba(255,210,63,.45)"); g.addColorStop(1, "rgba(255,210,63,0)");
+    c.fillStyle = g; c.beginPath(); c.ellipse(cv.width / 2, cv.height * .86, s * .4, s * .08, 0, 0, Math.PI * 2); c.fill();
+    let ok = false;
+    try { if (typeof bl3Iniciar === "function" && bl3Iniciar()) {
+      const m = bl3Modelo(p, true), gr = m.g || m.raiz; gr.rotation.y = AVT.giro; gr.position.y = Math.sin(t * 2.2) * .012;
+      if (m.bracoD && !p.ficha) m.bracoD.rotation.z = Math.sin(t * 1.3) * .05; if (m.bracoE && !p.ficha) m.bracoE.rotation.z = -Math.sin(t * 1.3) * .05;
+      gr.traverse(o => { if (o.userData && o.userData.gira) o.rotation.y = t * 2; if (o.userData && o.userData.abana) o.rotation.z = Math.sin(t * 4) * .2; });
+      BL3.r.render(BL3.cena, BL3.cam); c.drawImage(BL3.r.domElement, (cv.width - s) / 2, cv.height - s * .98, s, s); ok = true; } } catch (e) {}
+    if (!ok) { c.save(); const k = s / 200; c.translate((cv.width - s) / 2, cv.height - s); c.scale(k, k); try { desenharBoneco2(c, p, 0); } catch (e) {} c.restore(); }
+    AVT.raf = requestAnimationFrame(quadro);
+  };
+  AVT.raf = requestAnimationFrame(quadro);
+}
+Object.assign(acoes, {
+  avatar() { AVT.cat = "todas"; ir("avatar"); },
+  avModo(el) { AVT.modo = el.dataset.k; render(); },
+  avCat(el) { AVT.cat = el.dataset.k; render(); },
+  avGiro(el) { AVT.giro += +el.dataset.v * Math.PI / 4; },
+  avVestir(el) { const n = perfil(); usarSkin(n, el.dataset.s); if (typeof usarPersonagem === "function") usarPersonagem(n, null); salvarPlacar(); bip(760, .05); render(); },
+  avRosto(el) { const n = perfil(), c = el.dataset.c; if (!rostoTemTudo(n, c)) return; G.inv[n] = G.inv[n] || { vidas: 0 }; G.inv[n].rosto = c; salvar(); bip(760, .05); render(); },
+});
+/* as ações da loja e do Estúdio voltam para a tela em que a pessoa estava; aqui só garante que o Avatar fica na tela */
+if (typeof TELAS_COM_MUSICA !== "undefined") TELAS_COM_MUSICA.push("avatar", "ajuda");
+(() => { const st = document.createElement("style"); st.textContent = `
+.mm-linha{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(150px,170px);gap:12px;overflow-x:auto;padding-bottom:6px;scrollbar-width:thin}
+.mm-cont .mm-thumb{aspect-ratio:1}.mm-quando{color:#8f99a8!important}
+.mmn-box{position:absolute;inset:0;z-index:20}
+.mmn-fundo{position:absolute;inset:0;background:rgba(0,0,0,.55)}
+.mmn{position:absolute;left:0;top:0;bottom:0;width:min(320px,86%);background:#1d2028;border-right:1px solid #353b47;padding:14px;display:flex;flex-direction:column;gap:6px;overflow-y:auto;animation:mmnEntra .18s ease-out}
+@keyframes mmnEntra{from{transform:translateX(-100%)}}
+.mmn-perfil{display:flex;align-items:center;gap:10px;background:#262a33;border:2px solid #4a90ff;border-radius:14px;padding:10px;color:#fff;cursor:pointer;font:inherit;text-align:left}
+.mmn-perfil span{display:flex;flex-direction:column;min-width:0}.mmn-perfil b{font-size:18px}.mmn-perfil small{color:#b8c0cc;font-weight:700}
+.mmn-perfil .lb-avatar.mmn-av{width:50px;height:50px;border-radius:50%;font-size:24px}
+.mmn-moedas{display:flex;align-items:center;justify-content:space-between;gap:8px;border:1px solid #353b47;border-radius:12px;padding:10px;color:#fff;font-weight:700;margin-bottom:4px;flex-wrap:wrap}
+.mmn-ganhar{border:0;border-radius:10px;background:#353b47;color:#fff;font:inherit;font-weight:800;padding:8px 10px;cursor:pointer}
+.mmn-it{display:flex;align-items:center;gap:12px;border:0;background:none;color:#fff;font:inherit;font-size:17px;padding:10px 8px;border-radius:10px;cursor:pointer;text-align:left;position:relative}
+.mmn-it:hover,.mmn-it:focus-visible{background:#262a33}.mmn-it>span{font-size:22px;width:28px;text-align:center}.mmn-it .lb-badge{position:static;margin-left:auto}
+.mmn-linha{border:0;border-top:1px solid #353b47;margin:4px 0;width:100%}
+.ajuda-c{background:rgba(11,27,51,.75);color:#fff}.ajuda-c p{margin:0 0 10px}
+.lobby.av-tela{background:#16181d;flex-direction:row;padding:0;gap:0;border-color:#0b1b33}
+.av-tela::before{display:none}
+.av-esq{flex:1 1 60%;min-width:0;display:flex;flex-direction:column;gap:8px;padding:10px 12px;overflow-y:auto}
+.av-dir{flex:1 1 40%;min-width:220px;background:radial-gradient(circle at 50% 75%,#3a4258,#232733 70%);display:flex;flex-direction:column;align-items:center;justify-content:flex-end;padding:10px;position:relative}
+#av-cv{width:100%;flex:1;min-height:260px;touch-action:none;cursor:grab}
+.av-giro{display:flex;align-items:center;gap:12px;color:#fff;font-size:18px}
+.av-topo{display:flex;align-items:center;gap:8px}
+.av-tela .lb-pill{background:#262a33;border-color:#353b47}
+.av-modos{display:flex;background:#262a33;border-radius:999px;padding:3px;flex:1;justify-content:center;max-width:340px;margin:0 auto}
+.av-modo{flex:1;border:0;border-radius:999px;background:none;color:#b8c0cc;font:inherit;font-weight:800;padding:8px 10px;cursor:pointer;white-space:nowrap}
+.av-modo.on{background:#4a90ff;color:#fff}
+.av-cats{display:flex;gap:6px;overflow-x:auto;padding-bottom:2px;scrollbar-width:none}
+.av-cat{flex:none;border:0;background:none;color:#b8c0cc;font:inherit;font-weight:800;padding:6px 10px;border-radius:10px;cursor:pointer;border-bottom:3px solid transparent}
+.av-cat.on{color:#fff;border-bottom-color:#4a90ff}
+.av-grade{display:grid;grid-template-columns:repeat(auto-fill,minmax(112px,1fr));gap:10px}
+.av-item{display:flex;flex-direction:column;align-items:stretch;gap:2px;background:#1d2028;border:2px solid transparent;border-radius:12px;padding:6px;color:#fff;cursor:pointer;font:inherit;text-align:left}
+.av-item:hover,.av-item:focus-visible{border-color:#4a90ff}.av-item.on{border-color:#37d99a}
+.av-prev{display:block;aspect-ratio:1;background:#262a33;border-radius:9px;overflow:hidden;position:relative}
+.av-prev canvas,.av-prev .av-fd{width:100%!important;height:100%!important;display:block;object-fit:contain}
+.av-prev .av-rosto{padding:12%;box-sizing:border-box}
+.av-item b{font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.av-item small{font-size:11px;color:#8f99a8;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.av-bt{font-size:13px;font-weight:800;color:#ffd23f;display:flex;align-items:center;gap:3px}.av-item.on .av-bt{color:#37d99a}.av-item.falta .av-bt{color:#8f99a8}
+.av-vazio{color:#b8c0cc;grid-column:1/-1;text-align:center;padding:30px 0}
+.av-mais{display:flex;gap:6px;flex-wrap:wrap}.av-mais .lb-pill{min-height:40px;font-size:14px}
+@media (max-width:560px){
+  .lobby.av-tela{flex-direction:column-reverse;justify-content:flex-end}
+  .av-dir{min-height:0;flex:none;height:250px}#av-cv{min-height:0}
+  .av-esq{overflow:visible}
+  .av-grade{grid-template-columns:repeat(3,1fr);gap:8px}
+  .av-moedas{display:none}
+}
+@media (min-width:561px){ body.mm-tela .app{max-width:1200px} .lobby.av-tela{height:100dvh;min-height:0;border-radius:0;border-width:0} }
+`; document.head.appendChild(st); })();
+{ const _renderAv = render; render = function () { _renderAv(); document.body.classList.toggle("mm-tela", !!$("app").querySelector("section.lobby.mm, section.av-tela")); if (G.tela !== "lobby") MMN.aberto = false; }; }
+
 </script>
 
 <script>
@@ -16790,6 +17069,8 @@ const FRASES = [
   // frases novas entram só aqui no fim (pela rede vai o número)
   "Bora pescar? 🎣", "Peguei um chefe! 👑", "Me espera no Porto! ⚓", "Vem na Ilha no Céu! ☁️", "Olha meu peixe! 🐟", "Me segue! 🏃",
   "Pega-pega?", "Que legal! 🤩", "Bom dia! ☀️", "Boa noite! 🌙", "Socorro! 😱", "Vamos de barco? ⛵",
+  "Me espera no barco! 🚤", "Quer trocar peixe? 🔁", "Bora jogar futebol? ⚽", "Olha o meu mundo! 🌍", "Me ajuda? 🙏", "Vem na minha barraca! 🏪",
+  "Bora no skate? 🛹", "Sim! 👍", "Não 👎", "Obrigado! 😊", "Desculpa! 😅", "Espera aí! ✋",
 ];
 const chats = () => (G.chat = G.chat || {});
 const conversa = c => (chats()[c] = chats()[c] || []);
@@ -17898,6 +18179,268 @@ setInterval(acessEspalhar, 10000);
   const rp = String(d.rp || ""); if (rp && ROUPAS_SITE.lista.some(x => x.id === rp)) i.rp = rp;
   const ac = acValido(d.ac); if (ac) i.ac = ac;
   return i; }; }
+
+/* ===================== Denunciar e bloquear (pedido do Andre, com fotos de outro jogo) =====================
+   🚩 Denunciar: escolhe o motivo numa lista (sem texto livre). A denúncia vai pela rede para o celular do ADM
+      (o mesmo do Painel de ADM que recebe as roupas, ADM_ROUPAS_ID, t: "den") e espera em G.denPend até chegar.
+      Vai só: apelido de quem denunciou, o que foi denunciado (apelido, mundo ou acessório), o motivo, onde
+      e as últimas frases prontas que a pessoa falou (números de FRASES). Nada de foto, áudio ou texto livre.
+   🚫 Bloquear: vale só neste celular (G.bloq). Jogador bloqueado some da Praça e não fala com você; amigo bloqueado
+      sai da lista e as mensagens e pedidos dele são ignorados; mundo e acessório bloqueados somem das listas.
+   No ADM: aba "🚩 Denúncias" com tudo o que chegou (G.denAdm). */
+const DEN_MOTIVOS = ["🤬 Falou coisa feia", "😠 Está me incomodando", "🏷️ Nome feio", "🕵️ Pediu meus dados (nome, escola, telefone)", "🎨 Criou coisa feia (mundo, roupa ou acessório)", "💸 Pediu dinheiro de verdade", "😢 Foi malvado comigo", "❓ Outra coisa"];
+const DEN_TIPOS = { jogador: "🧍 Jogador", amigo: "👥 Amigo", mundo: "🌍 Mundo", acess: "🎩 Acessório", roupa: "👕 Roupa" };
+const DEN = { falas: {}, alvo: null, motivo: -1, bloquear: true };
+const bloqueios = () => (G.bloq = Array.isArray(G.bloq) ? G.bloq : []);
+function bloqueado(t, k) { k = String(k || "").toLowerCase(); return !!k && bloqueios().some(b => b.t === t && String(b.k).toLowerCase() === k); }
+function bloquear(t, k, n) {
+  if (!k || bloqueado(t, k)) return; G.bloq = [{ t, k: String(k).slice(0, 40), n: String(n || k).slice(0, 30), em: Date.now() }, ...bloqueios()].slice(0, 100);
+  if (t === "amigo") { G.amigos = amigos().filter(a => a.codigo !== k); G.amigoPedidos = pedidos().filter(p => p.codigo !== k); }
+  if (t === "acess") G.acessCat = acessCat().filter(a => a.id !== k);
+  salvar();
+}
+function desbloquear(i) { const l = bloqueios(); if (l[i]) { l.splice(i, 1); salvar(); } }
+/* quem fala na Praça: guarda as últimas frases de cada um (para ir junto na denúncia) e não mostra quem foi bloqueado */
+{ const _mostrarFalaDen = mostrarFala; mostrarFala = function (id, d, eu) {
+    if (!eu) { const o = PRACA.outros.get(String(id)), n = o && o.info && o.info.nome; if (n) {
+      if (bloqueado("nome", n)) return;
+      const l = DEN.falas[n] = DEN.falas[n] || []; if (Number.isInteger(d.f)) { l.push(d.f); if (l.length > 5) l.shift(); } } }
+    return _mostrarFalaDen.apply(this, arguments); }; }
+/* bloqueados somem da Praça; e guarda quem esteve perto há pouco (para a tela de denúncia) */
+setInterval(() => { try {
+  if (typeof PRACA === "undefined" || !PRACA.on || !PRACA.outros) return;
+  G.denVistos = Array.isArray(G.denVistos) ? G.denVistos : [];
+  for (const o of PRACA.outros.values()) { const n = o && o.info && o.info.nome; if (!n) continue;
+    if (o.m && o.m.g) o.m.g.visible = !bloqueado("nome", n);
+    const i = G.denVistos.findIndex(v => v.n === n); if (i >= 0) G.denVistos.splice(i, 1); G.denVistos.unshift({ n, em: Date.now() }); }
+  G.denVistos = G.denVistos.filter(v => Date.now() - v.em < 3 * 86400000).slice(0, 20);
+} catch {} }, 1000);
+/* amigo bloqueado: ignora tudo que vem dele */
+{ const _amigoRecebeDen = amigoRecebe; amigoRecebe = (conn, d) => { const de = limparCodigoAmigo(d && d.de); if (de && bloqueado("amigo", de)) return; return _amigoRecebeDen(conn, d); }; }
+/* mundo e acessório bloqueados somem das listas */
+if (typeof pubAtivos === "function") { const _pubAtivosDen = pubAtivos; pubAtivos = function () { return _pubAtivosDen.apply(this, arguments).filter(e => !bloqueado("mundo", e.a + "|" + e.id) && !bloqueado("nome", e.a)); }; }
+{ const _acessGuardarDen = acessGuardar; acessGuardar = function (a) { if (a && bloqueado("acess", a.id)) return false; return _acessGuardarDen(a); }; }
+/* ---------- janela de denúncia ---------- */
+function abrirDenuncia(alvo) {
+  DEN.alvo = alvo; DEN.motivo = -1; DEN.bloquear = alvo.tipo !== "roupa";
+  let box = $("den-box"); if (!box) { box = document.createElement("div"); box.id = "den-box"; box.className = "den-box"; document.body.append(box); }
+  desenharDenuncia();
+}
+function desenharDenuncia() {
+  const box = $("den-box"), a = DEN.alvo; if (!box || !a) return;
+  const hoje = denunciasHoje();
+  box.innerHTML = `<div class="den" role="dialog" aria-label="Denunciar">
+    <h2>🚩 Denunciar</h2>
+    <p class="den-alvo">${DEN_TIPOS[a.tipo] || ""}: <b>${esc(a.nome)}</b></p>
+    ${hoje >= 10 ? `<p class="den-aviso">Você já mandou 10 denúncias hoje. Amanhã dá para mandar mais. Se for urgente, chame um adulto agora.</p>` : `
+    <p class="den-sub">O que aconteceu?</p>
+    <div class="den-motivos">${DEN_MOTIVOS.map((m, i) => `<button type="button" class="den-mot${DEN.motivo === i ? " on" : ""}" data-den="mot" data-i="${i}" aria-pressed="${DEN.motivo === i}">${m}</button>`).join("")}</div>
+    ${a.tipo !== "roupa" ? `<label class="den-bloq"><input type="checkbox" data-den="bloq" ${DEN.bloquear ? "checked" : ""}> 🚫 Bloquear também (${a.tipo === "mundo" ? "o mundo some da sua lista" : a.tipo === "acess" ? "o acessório some da loja" : "você não vê nem ouve mais essa pessoa"})</label>` : ""}`}
+    <p class="den-dica">A denúncia vai para o ADM. Ninguém fica sabendo que foi você. Se alguém te deixar triste ou com medo, conte também para um adulto.</p>
+    <div class="den-bts">${hoje < 10 ? `<button type="button" class="den-ok" data-den="enviar" ${DEN.motivo < 0 ? "disabled" : ""}>Mandar denúncia</button>` : ""}<button type="button" class="den-nao" data-den="fechar">Cancelar</button></div>
+  </div>`;
+  box.querySelectorAll("[data-den]").forEach(el => el.addEventListener(el.type === "checkbox" ? "change" : "click", e => {
+    const k = el.dataset.den; e.stopPropagation();
+    if (k === "mot") { DEN.motivo = +el.dataset.i; desenharDenuncia(); }
+    else if (k === "bloq") DEN.bloquear = el.checked;
+    else if (k === "fechar") fecharDenuncia();
+    else if (k === "enviar") mandarDenuncia();
+  }));
+}
+function fecharDenuncia() { const b = $("den-box"); if (b) b.remove(); DEN.alvo = null; }
+function denunciasHoje() { const d = new Date().toDateString(); return (G.denuncias || []).filter(x => new Date(x.em).toDateString() === d).length; }
+function mandarDenuncia() {
+  const a = DEN.alvo; if (!a || DEN.motivo < 0 || denunciasHoje() >= 10) return;
+  const fr = a.tipo === "amigo" ? conversa(a.ref).filter(m => m.ele && Number.isInteger(m.f)).slice(-5).map(m => m.f) : (DEN.falas[a.nome] || []).slice(-5);
+  const d = { id: "d" + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), em: Date.now(), de: perfil(), tipo: a.tipo, nome: String(a.nome).slice(0, 30), ref: String(a.ref || "").slice(0, 40), m: DEN.motivo, onde: String(a.onde || "").slice(0, 30), fr };
+  G.denuncias = [{ ...d, est: "esperando" }, ...(G.denuncias || [])].slice(0, 30);
+  G.denPend = [...(G.denPend || []), d].slice(-30);
+  if (DEN.bloquear && a.tipo !== "roupa") bloquear(a.tipo === "jogador" ? "nome" : a.tipo, a.tipo === "jogador" ? a.nome : a.ref, a.nome);
+  salvar(); fecharDenuncia();
+  toast(DEN.bloquear && a.tipo !== "roupa" ? "🚩 Denúncia mandada e 🚫 bloqueado. Obrigado por avisar!" : "🚩 Denúncia mandada. Obrigado por avisar!");
+  if (G.admAparelho === true) denGuardarAdm(d); else entregarDenuncias();
+  if (G.tela !== "praca") reRender();
+}
+let denEntregando = false;
+async function entregarDenuncias() {
+  if (denEntregando || !(G.denPend || []).length || typeof falarComPeer !== "function") return; denEntregando = true;
+  try { for (const d of [...G.denPend]) {
+    let ok = false; await falarComPeer(ADM_ROUPAS_ID, { t: "den", d }, r => { if (r && r.t === "denOk" && r.id === d.id) ok = true; });
+    if (ok) { G.denPend = (G.denPend || []).filter(x => x.id !== d.id); const m = (G.denuncias || []).find(x => x.id === d.id); if (m) m.est = "entregue"; salvar(); if (G.tela === "denunciar") reRender(); }
+  } } finally { denEntregando = false; }
+}
+setInterval(entregarDenuncias, 20000); setTimeout(entregarDenuncias, 4000);
+function denLimpa(d) {
+  if (!d || typeof d !== "object") return null;
+  const m = Math.round(+d.m); if (!(m >= 0 && m < DEN_MOTIVOS.length) || !DEN_TIPOS[d.tipo]) return null;
+  return { id: String(d.id || "").replace(/[^a-z0-9]/gi, "").slice(0, 20), em: Math.min(Date.now(), +d.em || Date.now()), de: limparNomeAmigo(d.de) || "?", tipo: d.tipo, nome: limparNomeAmigo(d.nome) || "?",
+    ref: String(d.ref || "").slice(0, 40), m, onde: String(d.onde || "").replace(/[^\p{L}\p{N} ]/gu, "").slice(0, 30), fr: (Array.isArray(d.fr) ? d.fr : []).filter(f => Number.isInteger(f) && FRASES[f]).slice(0, 5) };
+}
+function denGuardarAdm(d) {
+  const x = denLimpa(d); if (!x || !x.id) return false;
+  G.denAdm = Array.isArray(G.denAdm) ? G.denAdm : []; if (G.denAdm.some(y => y.id === x.id)) return true;
+  G.denAdm = [x, ...G.denAdm].slice(0, 60); salvar(); toast(`🚩 Chegou uma denúncia: ${x.nome}`); if (G.tela === "adm") reRender(); return true;
+}
+/* o celular do ADM recebe as denúncias pelo mesmo id das roupas */
+function denOuvirAdm(p) { if (!p || p._den) return; p._den = 1; p.on("connection", conn => conn.on("data", d => { if (d && d.t === "den") { if (denGuardarAdm(d.d)) enviar(conn, { t: "denOk", id: String((d.d || {}).id || "") }); } })); }
+{ const _rpLigarFilaAdmDen = rpLigarFilaAdm; rpLigarFilaAdm = function () { const r = _rpLigarFilaAdmDen.apply(this, arguments); denOuvirAdm(EST.adm); return r; }; }
+denOuvirAdm(EST.adm);
+/* ---------- botões nos lugares ---------- */
+genteHTML = function () {
+  const eu = { nome: perfil(), nv: nivelPesca(perfil()), moedas: Math.floor(G.banco[perfil()] || 0), lv: livroPct(), eu: true };
+  const l = [eu, ...[...PRACA.outros.entries()].filter(([, o]) => o && o.info).map(([id, o]) => ({ id, nome: o.info.nome, nv: o.info.nv || 0, moedas: o.info.moedas || 0, lv: o.info.lv || 0 }))].sort((a, b) => b.nv - a.nv);
+  return `<div class="mi-caixa"><p class="lb-sub">👥 Quem está aqui agora</p>${l.map(p => { const bl = !p.eu && bloqueado("nome", p.nome);
+    return `<div class="pp-item" style="${p.eu ? "outline:2px solid #ffd23f;border-radius:10px" : bl ? "opacity:.55" : ""}"><span class="aq-ic">${bl ? "🚫" : "🧍"}</span><div><b>${esc(p.nome)}</b><small>⭐ Nível ${p.nv} · 🪙 ${p.moedas.toLocaleString("pt-BR")} · 📖 ${p.lv}% do livro</small></div>
+      ${p.eu ? "<span></span>" : `<div class="pp-col"><button type="button" class="lb-comprar lb-comprar-p den-pq" data-a="denAbrir" data-tipo="jogador" data-n="${esc(p.nome)}" data-r="${esc(p.id)}" data-onde="${PRACA.modo === "pesca" ? "Pescaria" : "Praça"}" aria-label="Denunciar ${esc(p.nome)}">🚩</button>${bl ? `<button type="button" class="lb-comprar lb-comprar-p den-pq" data-a="denDesbloquearNome" data-n="${esc(p.nome)}">Desbloquear</button>` : ""}</div>`}</div>`; }).join("")}
+    <p class="lb-sub" style="font-size:13px">🚩 denuncia para o ADM. Quem você bloqueia some daqui e não fala mais com você.</p></div>`;
+};
+{ const _telaConversaDen = TELAS.conversa; TELAS.conversa = () => { const h = _telaConversaDen(), a = amigos().find(x => x.codigo === AMG.com); if (!a || !h) return h;
+    return h.replace(/<\/section>\s*$/, `<div class="den-linha"><button type="button" class="lb-pill" data-a="denAbrir" data-tipo="amigo" data-n="${esc(a.nome)}" data-r="${esc(a.codigo)}" data-onde="Conversa">🚩 Denunciar</button><button type="button" class="lb-pill" data-a="denBloquearAmigo" data-c="${esc(a.codigo)}">${AMG.bloqConf === a.codigo ? "Bloquear mesmo?" : "🚫 Bloquear"}</button></div></section>`); }; }
+if (TELAS.mundos) { const _telaMundosDen = TELAS.mundos; TELAS.mundos = () => _telaMundosDen().replace(/(<button class="btn ok small" data-a="mundoPubJogar" data-k="([^"]*)">▶️ Jogar<\/button>)/g, (s, b, k) => { const [a] = String(k).split("|");
+    return `${b}<button class="btn ghost small" data-a="denAbrir" data-tipo="mundo" data-n="Mundo de ${a}" data-r="${k}" data-onde="Mundos publicados" aria-label="Denunciar este mundo">🚩</button>`; }); }
+Object.assign(acoes, {
+  denAbrir(el) { abrirDenuncia({ tipo: el.dataset.tipo, nome: el.dataset.n, ref: el.dataset.r, onde: el.dataset.onde }); },
+  denDesbloquearNome(el) { const i = bloqueios().findIndex(b => b.t === "nome" && b.k.toLowerCase() === String(el.dataset.n).toLowerCase()); desbloquear(i); toast("Desbloqueado"); },
+  denBloquearAmigo(el) { const c = el.dataset.c, a = amigos().find(x => x.codigo === c); if (!a) return;
+    if (AMG.bloqConf !== c) { AMG.bloqConf = c; reRender(); setTimeout(() => { if (AMG.bloqConf === c) { AMG.bloqConf = null; reRender(); } }, 3000); return; }
+    AMG.bloqConf = null; bloquear("amigo", c, a.nome); toast(`🚫 ${a.nome} foi bloqueado`); ir("amigos"); },
+  denDesbloquear(el) { desbloquear(+el.dataset.i); reRender(); },
+  denunciar() { ir("denunciar"); },
+});
+/* ---------- tela "Denunciar ou bloquear" (pelo Menu ☰) ---------- */
+TELAS.denunciar = () => {
+  const vistos = (G.denVistos || []).filter(v => v.n !== perfil()), am = amigos(), mundos = typeof pubAtivos === "function" ? pubAtivos(true).slice(0, 15) : [], ac = acessCat().slice(0, 15);
+  const linha = (tipo, n, r, onde, sub) => `<div class="pp-item"><span class="aq-ic">${(DEN_TIPOS[tipo] || "🚩").split(" ")[0]}</span><div><b>${esc(n)}</b>${sub ? `<small>${esc(sub)}</small>` : ""}</div><button type="button" class="lb-comprar lb-comprar-p" data-a="denAbrir" data-tipo="${tipo}" data-n="${esc(n)}" data-r="${esc(r)}" data-onde="${esc(onde)}">🚩 Denunciar</button></div>`;
+  const bl = bloqueios(), minhas = G.denuncias || [];
+  return `
+  <section data-fundo="${fundoAtual()}" class="bgf lobby" aria-label="Denunciar ou bloquear">
+    <div class="lb-top"><button class="lb-pill" data-a="voltarLobby">← Voltar</button></div>
+    <h1 class="lb-title" style="font-size:32px">🚩 Denunciar ou bloquear</h1>
+    <div class="card den-card"><p>Alguém foi chato, falou coisa feia ou pediu seus dados? Escolha a pessoa (ou o mundo) e conte o que aconteceu. A denúncia vai para o ADM e ninguém fica sabendo que foi você.</p>
+      <p>Dá para denunciar também na Praça (toque no 👥 número de pessoas) e na conversa com um amigo.</p></div>
+    <div class="card den-card"><h3>🧍 Quem você viu na Praça</h3>${vistos.length ? vistos.map(v => linha("jogador", v.n, "", "Praça", "visto " + quandoFoi(v.em))).join("") : `<p class="dim">Ninguém ainda.</p>`}</div>
+    ${am.length ? `<div class="card den-card"><h3>👥 Amigos</h3>${am.map(a => linha("amigo", a.nome, a.codigo, "Amigos", "")).join("")}</div>` : ""}
+    ${mundos.length ? `<div class="card den-card"><h3>🌍 Mundos publicados</h3>${mundos.map(e => linha("mundo", "Mundo de " + e.a, e.a + "|" + e.id, "Mundos publicados", `👁 ${e.v || 0} vistas`)).join("")}</div>` : ""}
+    ${ac.length ? `<div class="card den-card"><h3>🎩 Acessórios da loja</h3>${ac.map(x => linha("acess", (AC_NOMES[x.n] || "Acessório") + " de " + x.a, x.id, "Loja dos jogadores", "")).join("")}</div>` : ""}
+    <div class="card den-card"><h3>🚫 Bloqueados neste celular</h3>${bl.length ? bl.map((b, i) => `<div class="pp-item"><span class="aq-ic">🚫</span><div><b>${esc(b.n)}</b><small>${b.t === "nome" ? "jogador" : b.t === "amigo" ? "amigo" : b.t === "mundo" ? "mundo" : "acessório"}</small></div><button type="button" class="lb-comprar lb-comprar-p" data-a="denDesbloquear" data-i="${i}">Desbloquear</button></div>`).join("") : `<p class="dim">Ninguém bloqueado.</p>`}</div>
+    ${minhas.length ? `<div class="card den-card"><h3>📨 Suas denúncias</h3>${minhas.slice(0, 10).map(d => `<div class="pp-item"><span class="aq-ic">🚩</span><div><b>${esc(d.nome)}</b><small>${esc(DEN_MOTIVOS[d.m] || "")} · ${d.est === "entregue" ? "✔ o ADM recebeu" : "⏳ esperando o ADM ficar online"}</small></div><span></span></div>`).join("")}</div>` : ""}
+  </section>`;
+};
+TELAS_COM_MUSICA.push("denunciar");
+/* Menu ☰ e Ajuda ganham o "Denunciar" */
+if (typeof menuMMHTML === "function") { const _menuDen = menuMMHTML; menuMMHTML = function () { return _menuDen().replace('<button type="button" class="mmn-it" data-a="ajuda">', '<button type="button" class="mmn-it" data-a="denunciar"><span aria-hidden="true">🚩</span><b>Denunciar ou bloquear</b></button><button type="button" class="mmn-it" data-a="ajuda">'); }; }
+if (TELAS.ajuda) { const _ajudaDen = TELAS.ajuda; TELAS.ajuda = () => _ajudaDen().replace('<p>🙋 Se alguma', '<p>🚩 Alguém foi chato? Use <b>Denunciar ou bloquear</b> no menu ☰, no 👥 da Praça ou na conversa. Bloqueado, a pessoa some e não fala mais com você.</p>\n      <p>🙋 Se alguma'); }
+/* ---------- ADM: aba Denúncias ---------- */
+if (TELAS.adm) { const _admDen = TELAS.adm; TELAS.adm = () => {
+    let h = _admDen(); if (!h) return h; const l = Array.isArray(G.denAdm) ? G.denAdm : [];
+    h = h.replace(/(data-aba="roupas"[^>]*>[^<]*<\/button>)/, `$1<button type="button" role="tab" class="ed-aba" data-a="admAba" data-aba="den" aria-selected="${ADM.aba === "den"}">🚩 Denúncias${l.length ? " (" + l.length + ")" : ""}</button>`);
+    if (ADM.aba === "den") h = h.replace('<div class="card adm" style="background:rgba(11,27,51,.6)"></div>', `<div class="card adm" style="background:rgba(11,27,51,.6)">${admDenHTML()}</div>`);
+    return h; }; }
+function admDenHTML() {
+  const l = Array.isArray(G.denAdm) ? G.denAdm : [];
+  return `<h3>🚩 Denúncias</h3><p class="dim" style="font-size:14px">Chegam neste celular (o mesmo que recebe as roupas) quando os dois estão com o jogo aberto. Bloquear aqui vale só neste celular. Para tirar um mundo ou um acessório de todo mundo, peça ao Claude no chat.</p>
+  ${l.length ? l.map((d, i) => `<div class="den-adm"><b>${DEN_TIPOS[d.tipo] || ""}: ${esc(d.nome)}</b><small>${new Date(d.em).toLocaleString("pt-BR")} · ${esc(d.onde || "")} · denunciado por ${esc(d.de)}</small>
+    <div>${esc(DEN_MOTIVOS[d.m] || "")}</div>${d.fr.length ? `<div class="dim" style="font-size:13px">💬 Últimas frases: ${d.fr.map(f => "“" + esc(FRASES[f]) + "”").join(", ")}</div>` : ""}
+    <div class="row"><button class="btn small ok" data-a="admDenVisto" data-i="${i}">✔ Visto</button>${d.tipo !== "roupa" ? `<button class="btn small" data-a="admDenBloq" data-i="${i}">🚫 Bloquear aqui</button>` : ""}</div></div>`).join("") : `<p class="dim">Nenhuma denúncia. 🎉</p>`}`;
+}
+Object.assign(acoes, {
+  admDenVisto(el) { const l = G.denAdm || []; l.splice(+el.dataset.i, 1); salvar(); reRender(); },
+  admDenBloq(el) { const d = (G.denAdm || [])[+el.dataset.i]; if (!d) return; bloquear(d.tipo === "jogador" ? "nome" : d.tipo, d.tipo === "jogador" ? d.nome : d.ref, d.nome); toast("🚫 Bloqueado neste celular"); reRender(); },
+});
+(() => { const st = document.createElement("style"); st.textContent = `
+.den-box{position:fixed;inset:0;z-index:3000;background:rgba(5,10,25,.7);display:grid;place-items:center;padding:16px}
+.den{background:#1d2028;color:#fff;border:2px solid #ff4d6d;border-radius:18px;padding:16px;width:min(440px,100%);max-height:calc(100dvh - 32px);overflow-y:auto;display:flex;flex-direction:column;gap:8px}
+.den h2{margin:0;font-size:24px}.den-alvo{margin:0}.den-sub{margin:4px 0 0;font-weight:800}
+.den-motivos{display:grid;gap:6px}
+.den-mot{text-align:left;border:2px solid #353b47;background:#262a33;color:#fff;border-radius:12px;padding:10px;font:inherit;cursor:pointer}
+.den-mot.on{border-color:#ff4d6d;background:#3a2030}
+.den-bloq{display:flex;gap:8px;align-items:center;font-weight:700;font-size:15px}.den-bloq input{width:22px;height:22px}
+.den-dica{font-size:13px;color:#b8c0cc;margin:0}.den-aviso{background:#3a2030;border-radius:10px;padding:10px}
+.den-bts{display:flex;gap:8px}.den-bts button{flex:1;border:0;border-radius:12px;padding:12px;font:inherit;font-weight:800;cursor:pointer}
+.den-ok{background:#ff4d6d;color:#fff}.den-ok:disabled{opacity:.45;cursor:default}.den-nao{background:#353b47;color:#fff}
+.den-linha{display:flex;gap:8px;justify-content:center;flex-wrap:wrap}
+.den-card{background:rgba(11,27,51,.7);color:#fff}.den-card h3{margin:0 0 6px}
+.den-pq{min-width:44px}
+.den-adm{border-top:1px solid rgba(255,255,255,.15);padding:8px 0;display:flex;flex-direction:column;gap:4px}.den-adm small{opacity:.8}
+`; document.head.appendChild(st); })();
+
+/* ===================== Pessoas: adicionar amizade, denunciar e bloquear (pedido do Andre, com foto de outro jogo) =====================
+   Na lista 👥 da Praça e da Pescaria, cada pessoa tem ➕ Amizade, 🚩 Denunciar e 🚫 Bloquear.
+   O pedido de amizade vai pela rede da Praça (t: "feira", acao "amz", levando o meu código de amigo só para aquela pessoa).
+   Quem recebe vê o pedido em Amigos (com Aceitar e Recusar); aceitando, responde pela Praça ("amzOk", com o código dele)
+   e também pelo jeito normal dos amigos. Pedido de quem você bloqueou é ignorado. Um pedido por pessoa a cada 60 s. */
+const PSA = { pedi: {}, bloqConf: null };   // pedi[nome minúsculo] = quando pedi
+const pedidoNome = n => String(n || "").toLowerCase();
+function amigoPeloNome(n) { const k = pedidoNome(n); return amigos().find(a => pedidoNome(a.nome) === k); }
+function pedirAmizadePraca(id, nome) {
+  if (amigoPeloNome(nome)) { toast("Vocês já são amigos"); return; }
+  const k = pedidoNome(nome); if (PSA.pedi[k] && Date.now() - PSA.pedi[k] < 60000) { toast("Pedido já enviado. Espere a resposta."); return; }
+  if (!feiraEnviar(String(id), { acao: "amz", c: meuCodigoAmigo(), av: avatarDe(perfil()) })) { toast("Não deu para mandar agora"); return; }
+  PSA.pedi[k] = Date.now(); toast(`➕ Pedido de amizade enviado para ${limparNomeAmigo(nome)}`); if (typeof ligarAmigos === "function") ligarAmigos();
+}
+{ const _feiraRecebeAmz = feiraRecebe;
+  feiraRecebe = function (d) {
+    if (d && (d.acao === "amz" || d.acao === "amzOk")) {
+      const de = String(d.de || ""), quem = nomeNaPraca(de), c = limparCodigoAmigo(d.c);
+      if (c.length !== 6 || c === meuCodigoAmigo() || bloqueado("nome", quem) || bloqueado("amigo", c)) return;
+      if (d.acao === "amz") {
+        if (ehAmigo(c)) { feiraEnviar(de, { acao: "amzOk", c: meuCodigoAmigo() }); return; }
+        const av = d.av && typeof d.av === "object" && avValido(d.av.i) && AV_CORES.includes(d.av.cor) ? { i: d.av.i, cor: d.av.cor } : null;
+        G.amigoPedidos = [{ codigo: c, nome: limparNomeAmigo(quem) || "Alguém", em: Date.now(), av, pr: de }, ...pedidos().filter(p => p.codigo !== c)].slice(0, 10); salvar();
+        toast(`➕ ${quem} quer ser seu amigo`, "Ver", () => { if (typeof fecharPraca === "function" && PRACA.on) fecharPraca(false); ir("amigos"); }); bip(880, .08);
+        if (typeof atualizarPainelPraca === "function") try { atualizarPainelPraca(); } catch {}
+        return;
+      }
+      const k = pedidoNome(quem); if (!PSA.pedi[k]) return;   // só aceita resposta de quem eu pedi
+      delete PSA.pedi[k]; if (guardarAmigo(c, quem)) { toast(`🎉 ${quem} agora é seu amigo!`); if (typeof sfxVitoria === "function") sfxVitoria(); }
+      if (typeof atualizarPainelPraca === "function") try { atualizarPainelPraca(); } catch {}
+      return;
+    }
+    return _feiraRecebeAmz(d);
+  };
+}
+/* aceitar um pedido que veio da Praça também responde pela Praça (se a pessoa ainda está lá) */
+{ const _aceitarAmz = acoes.aceitarAmigo;
+  acoes.aceitarAmigo = function (el) { const p = pedidos().find(x => x.codigo === el.dataset.c); const r = _aceitarAmz.apply(this, arguments);
+    if (p && p.pr && PRACA.on) feiraEnviar(p.pr, { acao: "amzOk", c: meuCodigoAmigo() }); return r; }; }
+/* resposta "aceito" pelo jeito normal, de alguém que eu pedi na Praça */
+{ const _amigoRecebeAmz = amigoRecebe;
+  amigoRecebe = function (conn, d) {
+    if (d && d.t === "aceito") { const c = limparCodigoAmigo(d.de), k = pedidoNome(limparNomeAmigo(d.nome)); if (c.length === 6 && !ehAmigo(c) && PSA.pedi[k] && !bloqueado("amigo", c)) { delete PSA.pedi[k]; AMG.esperandoAceite = c; } }
+    return _amigoRecebeAmz(conn, d);
+  };
+}
+/* a lista de pessoas ganha os três botões */
+genteHTML = function () {
+  const eu = { nome: perfil(), nv: nivelPesca(perfil()), moedas: Math.floor(G.banco[perfil()] || 0), lv: livroPct(), eu: true };
+  const l = [eu, ...[...PRACA.outros.entries()].filter(([, o]) => o && o.info).map(([id, o]) => ({ id, nome: o.info.nome, nv: o.info.nv || 0, moedas: o.info.moedas || 0, lv: o.info.lv || 0 }))].sort((a, b) => b.nv - a.nv);
+  const onde = PRACA.modo === "pesca" ? "Pescaria" : "Praça";
+  return `<div class="mi-caixa"><p class="lb-sub">👥 Pessoas aqui agora (${l.length})</p>${l.map(p => {
+    if (p.eu) return `<div class="ps-pessoa ps-eu"><span class="aq-ic">🧍</span><div class="ps-info"><b>${esc(p.nome)} (você)</b><small>⭐ Nível ${p.nv} · 🪙 ${p.moedas.toLocaleString("pt-BR")} · 📖 ${p.lv}%</small></div></div>`;
+    const bl = bloqueado("nome", p.nome), am = amigoPeloNome(p.nome), pedi = PSA.pedi[pedidoNome(p.nome)] && Date.now() - PSA.pedi[pedidoNome(p.nome)] < 600000, n = esc(p.nome);
+    const amz = bl ? "" : am ? `<span class="ps-tag">✔ Amigo</span>` : pedi ? `<span class="ps-tag ps-esp">⏳ Pedido enviado</span>` : `<button type="button" class="ps-bt ps-amz" data-a="psAmizade" data-r="${esc(p.id)}" data-n="${n}">➕ Amizade</button>`;
+    return `<div class="ps-pessoa${bl ? " ps-bloq" : ""}"><span class="aq-ic">${bl ? "🚫" : "🧍"}</span><div class="ps-info"><b>${n}</b><small>⭐ Nível ${p.nv} · 🪙 ${p.moedas.toLocaleString("pt-BR")} · 📖 ${p.lv}%</small></div>
+      <div class="ps-bts">${amz}<button type="button" class="ps-bt ps-ic" data-a="denAbrir" data-tipo="jogador" data-n="${n}" data-r="${esc(p.id)}" data-onde="${onde}" aria-label="Denunciar ${n}" title="Denunciar">🚩</button>${bl
+        ? `<button type="button" class="ps-bt" data-a="denDesbloquearNome" data-n="${n}">Desbloquear</button>`
+        : `<button type="button" class="ps-bt ps-ic${PSA.bloqConf === p.nome ? " ps-conf" : ""}" data-a="psBloquear" data-n="${n}" aria-label="Bloquear ${n}" title="Bloquear">${PSA.bloqConf === p.nome ? "Bloquear?" : "🚫"}</button>`}</div></div>`; }).join("")}
+    <p class="lb-sub" style="font-size:13px">➕ pede amizade · 🚩 denuncia para o ADM · 🚫 bloqueia (some daqui e não fala mais com você). Só adicione quem você conhece.</p></div>`;
+};
+Object.assign(acoes, {
+  psAmizade(el) { pedirAmizadePraca(el.dataset.r, el.dataset.n); if (typeof atualizarPainelPraca === "function") try { atualizarPainelPraca(); } catch {} },
+  psBloquear(el) { const n = el.dataset.n;
+    if (PSA.bloqConf !== n) { PSA.bloqConf = n; setTimeout(() => { if (PSA.bloqConf === n) { PSA.bloqConf = null; try { atualizarPainelPraca(); } catch {} } }, 3000); }
+    else { PSA.bloqConf = null; bloquear("nome", n, n); toast(`🚫 ${n} foi bloqueado`); }
+    if (typeof atualizarPainelPraca === "function") try { atualizarPainelPraca(); } catch {} },
+});
+{ const st = document.createElement("style"); st.textContent = `
+.ps-pessoa{display:flex;align-items:center;gap:10px;padding:9px 10px;margin:6px 0;border-radius:12px;background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.1)}
+.ps-pessoa.ps-eu{outline:2px solid #ffd23f}.ps-pessoa.ps-bloq{opacity:.6}
+.ps-info{flex:1 1 auto;min-width:0;display:flex;flex-direction:column}.ps-info b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.ps-info small{opacity:.8;font-size:12px}
+.ps-bts{display:flex;gap:6px;align-items:center;flex:0 0 auto;flex-wrap:wrap;justify-content:flex-end}
+.ps-bt{min-height:38px;min-width:38px;padding:4px 10px;border-radius:10px;border:2px solid rgba(255,255,255,.35);background:rgba(255,255,255,.12);color:#fff;font:700 13px system-ui,sans-serif;cursor:pointer}
+.ps-bt.ps-ic{font-size:17px;padding:4px 6px}.ps-bt.ps-amz{border-color:#fff;background:transparent}.ps-bt.ps-conf{background:#ff5d73;border-color:#ff5d73;font-size:13px}
+.ps-tag{font:700 12px system-ui,sans-serif;color:#37d99a;padding:0 4px}.ps-tag.ps-esp{color:#ffd23f}
+@media (max-width:420px){.ps-pessoa{flex-wrap:wrap}.ps-bts{width:100%}}`; document.head.appendChild(st); }
 
 render();
 </script>
