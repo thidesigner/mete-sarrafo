@@ -659,3 +659,11 @@ Pedido do Andre: quem cria o mundo inventa o jogo da forma dele (exemplo: algué
 - Depois (mais fotos do Andre): fila **Continuar** com os últimos jogos, inclusive mundos de outros jogadores (mostra quantas visitas o mundo tem); **Menu ☰** com perfil, moedas, amigos, configurações, tela cheia, ajuda e segurança, criar e trocar de jogador; tela **Avatar** com 🛒 Mercado e ✨ Personalizar por categoria e o bonequinho grande que gira.
 - Chat livre com verificação de rosto: não dá. O jogo não tem servidor para conferir, teria que usar a câmera e mandar dados para fora. O chat fica só com frases prontas e emojis (regra do pai). Se o pai quiser mudar, é ele quem decide.
 
+
+## Denunciar e bloquear (18/12/2026)
+
+- Pedido do Andre (com fotos de outro jogo): "forma de denunciar".
+- 🚩 Denunciar: na lista de pessoas da Praça e da Pescaria (toque no 👥), na conversa com um amigo, ao lado dos mundos publicados e no menu ☰ ("Denunciar ou bloquear"). Escolhe um motivo pronto (falou coisa feia, pediu dados, pediu dinheiro de verdade, etc.). Sem texto livre.
+- A denúncia vai para o celular do ADM (o mesmo que recebe as roupas para aprovar), com as últimas frases que a pessoa falou. Ninguém fica sabendo quem denunciou. Até 10 por dia.
+- 🚫 Bloquear: a pessoa some da sua tela na Praça, as falas dela não aparecem, o amigo sai da lista e não manda mais mensagem. Vale só no seu celular e dá para desbloquear.
+- Nenhuma regra do jogo mudou.

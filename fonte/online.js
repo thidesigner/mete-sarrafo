@@ -2074,3 +2074,187 @@ setInterval(acessEspalhar, 10000);
   const rp = String(d.rp || ""); if (rp && ROUPAS_SITE.lista.some(x => x.id === rp)) i.rp = rp;
   const ac = acValido(d.ac); if (ac) i.ac = ac;
   return i; }; }
+
+/* ===================== Denunciar e bloquear (pedido do Andre, com fotos de outro jogo) =====================
+   🚩 Denunciar: escolhe o motivo numa lista (sem texto livre). A denúncia vai pela rede para o celular do ADM
+      (o mesmo do Painel de ADM que recebe as roupas, ADM_ROUPAS_ID, t: "den") e espera em G.denPend até chegar.
+      Vai só: apelido de quem denunciou, o que foi denunciado (apelido, mundo ou acessório), o motivo, onde
+      e as últimas frases prontas que a pessoa falou (números de FRASES). Nada de foto, áudio ou texto livre.
+   🚫 Bloquear: vale só neste celular (G.bloq). Jogador bloqueado some da Praça e não fala com você; amigo bloqueado
+      sai da lista e as mensagens e pedidos dele são ignorados; mundo e acessório bloqueados somem das listas.
+   No ADM: aba "🚩 Denúncias" com tudo o que chegou (G.denAdm). */
+const DEN_MOTIVOS = ["🤬 Falou coisa feia", "😠 Está me incomodando", "🏷️ Nome feio", "🕵️ Pediu meus dados (nome, escola, telefone)", "🎨 Criou coisa feia (mundo, roupa ou acessório)", "💸 Pediu dinheiro de verdade", "😢 Foi malvado comigo", "❓ Outra coisa"];
+const DEN_TIPOS = { jogador: "🧍 Jogador", amigo: "👥 Amigo", mundo: "🌍 Mundo", acess: "🎩 Acessório", roupa: "👕 Roupa" };
+const DEN = { falas: {}, alvo: null, motivo: -1, bloquear: true };
+const bloqueios = () => (G.bloq = Array.isArray(G.bloq) ? G.bloq : []);
+function bloqueado(t, k) { k = String(k || "").toLowerCase(); return !!k && bloqueios().some(b => b.t === t && String(b.k).toLowerCase() === k); }
+function bloquear(t, k, n) {
+  if (!k || bloqueado(t, k)) return; G.bloq = [{ t, k: String(k).slice(0, 40), n: String(n || k).slice(0, 30), em: Date.now() }, ...bloqueios()].slice(0, 100);
+  if (t === "amigo") { G.amigos = amigos().filter(a => a.codigo !== k); G.amigoPedidos = pedidos().filter(p => p.codigo !== k); }
+  if (t === "acess") G.acessCat = acessCat().filter(a => a.id !== k);
+  salvar();
+}
+function desbloquear(i) { const l = bloqueios(); if (l[i]) { l.splice(i, 1); salvar(); } }
+/* quem fala na Praça: guarda as últimas frases de cada um (para ir junto na denúncia) e não mostra quem foi bloqueado */
+{ const _mostrarFalaDen = mostrarFala; mostrarFala = function (id, d, eu) {
+    if (!eu) { const o = PRACA.outros.get(String(id)), n = o && o.info && o.info.nome; if (n) {
+      if (bloqueado("nome", n)) return;
+      const l = DEN.falas[n] = DEN.falas[n] || []; if (Number.isInteger(d.f)) { l.push(d.f); if (l.length > 5) l.shift(); } } }
+    return _mostrarFalaDen.apply(this, arguments); }; }
+/* bloqueados somem da Praça; e guarda quem esteve perto há pouco (para a tela de denúncia) */
+setInterval(() => { try {
+  if (typeof PRACA === "undefined" || !PRACA.on || !PRACA.outros) return;
+  G.denVistos = Array.isArray(G.denVistos) ? G.denVistos : [];
+  for (const o of PRACA.outros.values()) { const n = o && o.info && o.info.nome; if (!n) continue;
+    if (o.m && o.m.g) o.m.g.visible = !bloqueado("nome", n);
+    const i = G.denVistos.findIndex(v => v.n === n); if (i >= 0) G.denVistos.splice(i, 1); G.denVistos.unshift({ n, em: Date.now() }); }
+  G.denVistos = G.denVistos.filter(v => Date.now() - v.em < 3 * 86400000).slice(0, 20);
+} catch {} }, 1000);
+/* amigo bloqueado: ignora tudo que vem dele */
+{ const _amigoRecebeDen = amigoRecebe; amigoRecebe = (conn, d) => { const de = limparCodigoAmigo(d && d.de); if (de && bloqueado("amigo", de)) return; return _amigoRecebeDen(conn, d); }; }
+/* mundo e acessório bloqueados somem das listas */
+if (typeof pubAtivos === "function") { const _pubAtivosDen = pubAtivos; pubAtivos = function () { return _pubAtivosDen.apply(this, arguments).filter(e => !bloqueado("mundo", e.a + "|" + e.id) && !bloqueado("nome", e.a)); }; }
+{ const _acessGuardarDen = acessGuardar; acessGuardar = function (a) { if (a && bloqueado("acess", a.id)) return false; return _acessGuardarDen(a); }; }
+/* ---------- janela de denúncia ---------- */
+function abrirDenuncia(alvo) {
+  DEN.alvo = alvo; DEN.motivo = -1; DEN.bloquear = alvo.tipo !== "roupa";
+  let box = $("den-box"); if (!box) { box = document.createElement("div"); box.id = "den-box"; box.className = "den-box"; document.body.append(box); }
+  desenharDenuncia();
+}
+function desenharDenuncia() {
+  const box = $("den-box"), a = DEN.alvo; if (!box || !a) return;
+  const hoje = denunciasHoje();
+  box.innerHTML = `<div class="den" role="dialog" aria-label="Denunciar">
+    <h2>🚩 Denunciar</h2>
+    <p class="den-alvo">${DEN_TIPOS[a.tipo] || ""}: <b>${esc(a.nome)}</b></p>
+    ${hoje >= 10 ? `<p class="den-aviso">Você já mandou 10 denúncias hoje. Amanhã dá para mandar mais. Se for urgente, chame um adulto agora.</p>` : `
+    <p class="den-sub">O que aconteceu?</p>
+    <div class="den-motivos">${DEN_MOTIVOS.map((m, i) => `<button type="button" class="den-mot${DEN.motivo === i ? " on" : ""}" data-den="mot" data-i="${i}" aria-pressed="${DEN.motivo === i}">${m}</button>`).join("")}</div>
+    ${a.tipo !== "roupa" ? `<label class="den-bloq"><input type="checkbox" data-den="bloq" ${DEN.bloquear ? "checked" : ""}> 🚫 Bloquear também (${a.tipo === "mundo" ? "o mundo some da sua lista" : a.tipo === "acess" ? "o acessório some da loja" : "você não vê nem ouve mais essa pessoa"})</label>` : ""}`}
+    <p class="den-dica">A denúncia vai para o ADM. Ninguém fica sabendo que foi você. Se alguém te deixar triste ou com medo, conte também para um adulto.</p>
+    <div class="den-bts">${hoje < 10 ? `<button type="button" class="den-ok" data-den="enviar" ${DEN.motivo < 0 ? "disabled" : ""}>Mandar denúncia</button>` : ""}<button type="button" class="den-nao" data-den="fechar">Cancelar</button></div>
+  </div>`;
+  box.querySelectorAll("[data-den]").forEach(el => el.addEventListener(el.type === "checkbox" ? "change" : "click", e => {
+    const k = el.dataset.den; e.stopPropagation();
+    if (k === "mot") { DEN.motivo = +el.dataset.i; desenharDenuncia(); }
+    else if (k === "bloq") DEN.bloquear = el.checked;
+    else if (k === "fechar") fecharDenuncia();
+    else if (k === "enviar") mandarDenuncia();
+  }));
+}
+function fecharDenuncia() { const b = $("den-box"); if (b) b.remove(); DEN.alvo = null; }
+function denunciasHoje() { const d = new Date().toDateString(); return (G.denuncias || []).filter(x => new Date(x.em).toDateString() === d).length; }
+function mandarDenuncia() {
+  const a = DEN.alvo; if (!a || DEN.motivo < 0 || denunciasHoje() >= 10) return;
+  const fr = a.tipo === "amigo" ? conversa(a.ref).filter(m => m.ele && Number.isInteger(m.f)).slice(-5).map(m => m.f) : (DEN.falas[a.nome] || []).slice(-5);
+  const d = { id: "d" + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), em: Date.now(), de: perfil(), tipo: a.tipo, nome: String(a.nome).slice(0, 30), ref: String(a.ref || "").slice(0, 40), m: DEN.motivo, onde: String(a.onde || "").slice(0, 30), fr };
+  G.denuncias = [{ ...d, est: "esperando" }, ...(G.denuncias || [])].slice(0, 30);
+  G.denPend = [...(G.denPend || []), d].slice(-30);
+  if (DEN.bloquear && a.tipo !== "roupa") bloquear(a.tipo === "jogador" ? "nome" : a.tipo, a.tipo === "jogador" ? a.nome : a.ref, a.nome);
+  salvar(); fecharDenuncia();
+  toast(DEN.bloquear && a.tipo !== "roupa" ? "🚩 Denúncia mandada e 🚫 bloqueado. Obrigado por avisar!" : "🚩 Denúncia mandada. Obrigado por avisar!");
+  if (G.admAparelho === true) denGuardarAdm(d); else entregarDenuncias();
+  if (G.tela !== "praca") reRender();
+}
+let denEntregando = false;
+async function entregarDenuncias() {
+  if (denEntregando || !(G.denPend || []).length || typeof falarComPeer !== "function") return; denEntregando = true;
+  try { for (const d of [...G.denPend]) {
+    let ok = false; await falarComPeer(ADM_ROUPAS_ID, { t: "den", d }, r => { if (r && r.t === "denOk" && r.id === d.id) ok = true; });
+    if (ok) { G.denPend = (G.denPend || []).filter(x => x.id !== d.id); const m = (G.denuncias || []).find(x => x.id === d.id); if (m) m.est = "entregue"; salvar(); if (G.tela === "denunciar") reRender(); }
+  } } finally { denEntregando = false; }
+}
+setInterval(entregarDenuncias, 20000); setTimeout(entregarDenuncias, 4000);
+function denLimpa(d) {
+  if (!d || typeof d !== "object") return null;
+  const m = Math.round(+d.m); if (!(m >= 0 && m < DEN_MOTIVOS.length) || !DEN_TIPOS[d.tipo]) return null;
+  return { id: String(d.id || "").replace(/[^a-z0-9]/gi, "").slice(0, 20), em: Math.min(Date.now(), +d.em || Date.now()), de: limparNomeAmigo(d.de) || "?", tipo: d.tipo, nome: limparNomeAmigo(d.nome) || "?",
+    ref: String(d.ref || "").slice(0, 40), m, onde: String(d.onde || "").replace(/[^\p{L}\p{N} ]/gu, "").slice(0, 30), fr: (Array.isArray(d.fr) ? d.fr : []).filter(f => Number.isInteger(f) && FRASES[f]).slice(0, 5) };
+}
+function denGuardarAdm(d) {
+  const x = denLimpa(d); if (!x || !x.id) return false;
+  G.denAdm = Array.isArray(G.denAdm) ? G.denAdm : []; if (G.denAdm.some(y => y.id === x.id)) return true;
+  G.denAdm = [x, ...G.denAdm].slice(0, 60); salvar(); toast(`🚩 Chegou uma denúncia: ${x.nome}`); if (G.tela === "adm") reRender(); return true;
+}
+/* o celular do ADM recebe as denúncias pelo mesmo id das roupas */
+function denOuvirAdm(p) { if (!p || p._den) return; p._den = 1; p.on("connection", conn => conn.on("data", d => { if (d && d.t === "den") { if (denGuardarAdm(d.d)) enviar(conn, { t: "denOk", id: String((d.d || {}).id || "") }); } })); }
+{ const _rpLigarFilaAdmDen = rpLigarFilaAdm; rpLigarFilaAdm = function () { const r = _rpLigarFilaAdmDen.apply(this, arguments); denOuvirAdm(EST.adm); return r; }; }
+denOuvirAdm(EST.adm);
+/* ---------- botões nos lugares ---------- */
+genteHTML = function () {
+  const eu = { nome: perfil(), nv: nivelPesca(perfil()), moedas: Math.floor(G.banco[perfil()] || 0), lv: livroPct(), eu: true };
+  const l = [eu, ...[...PRACA.outros.entries()].filter(([, o]) => o && o.info).map(([id, o]) => ({ id, nome: o.info.nome, nv: o.info.nv || 0, moedas: o.info.moedas || 0, lv: o.info.lv || 0 }))].sort((a, b) => b.nv - a.nv);
+  return `<div class="mi-caixa"><p class="lb-sub">👥 Quem está aqui agora</p>${l.map(p => { const bl = !p.eu && bloqueado("nome", p.nome);
+    return `<div class="pp-item" style="${p.eu ? "outline:2px solid #ffd23f;border-radius:10px" : bl ? "opacity:.55" : ""}"><span class="aq-ic">${bl ? "🚫" : "🧍"}</span><div><b>${esc(p.nome)}</b><small>⭐ Nível ${p.nv} · 🪙 ${p.moedas.toLocaleString("pt-BR")} · 📖 ${p.lv}% do livro</small></div>
+      ${p.eu ? "<span></span>" : `<div class="pp-col"><button type="button" class="lb-comprar lb-comprar-p den-pq" data-a="denAbrir" data-tipo="jogador" data-n="${esc(p.nome)}" data-r="${esc(p.id)}" data-onde="${PRACA.modo === "pesca" ? "Pescaria" : "Praça"}" aria-label="Denunciar ${esc(p.nome)}">🚩</button>${bl ? `<button type="button" class="lb-comprar lb-comprar-p den-pq" data-a="denDesbloquearNome" data-n="${esc(p.nome)}">Desbloquear</button>` : ""}</div>`}</div>`; }).join("")}
+    <p class="lb-sub" style="font-size:13px">🚩 denuncia para o ADM. Quem você bloqueia some daqui e não fala mais com você.</p></div>`;
+};
+{ const _telaConversaDen = TELAS.conversa; TELAS.conversa = () => { const h = _telaConversaDen(), a = amigos().find(x => x.codigo === AMG.com); if (!a || !h) return h;
+    return h.replace(/<\/section>\s*$/, `<div class="den-linha"><button type="button" class="lb-pill" data-a="denAbrir" data-tipo="amigo" data-n="${esc(a.nome)}" data-r="${esc(a.codigo)}" data-onde="Conversa">🚩 Denunciar</button><button type="button" class="lb-pill" data-a="denBloquearAmigo" data-c="${esc(a.codigo)}">${AMG.bloqConf === a.codigo ? "Bloquear mesmo?" : "🚫 Bloquear"}</button></div></section>`); }; }
+if (TELAS.mundos) { const _telaMundosDen = TELAS.mundos; TELAS.mundos = () => _telaMundosDen().replace(/(<button class="btn ok small" data-a="mundoPubJogar" data-k="([^"]*)">▶️ Jogar<\/button>)/g, (s, b, k) => { const [a] = String(k).split("|");
+    return `${b}<button class="btn ghost small" data-a="denAbrir" data-tipo="mundo" data-n="Mundo de ${a}" data-r="${k}" data-onde="Mundos publicados" aria-label="Denunciar este mundo">🚩</button>`; }); }
+Object.assign(acoes, {
+  denAbrir(el) { abrirDenuncia({ tipo: el.dataset.tipo, nome: el.dataset.n, ref: el.dataset.r, onde: el.dataset.onde }); },
+  denDesbloquearNome(el) { const i = bloqueios().findIndex(b => b.t === "nome" && b.k.toLowerCase() === String(el.dataset.n).toLowerCase()); desbloquear(i); toast("Desbloqueado"); },
+  denBloquearAmigo(el) { const c = el.dataset.c, a = amigos().find(x => x.codigo === c); if (!a) return;
+    if (AMG.bloqConf !== c) { AMG.bloqConf = c; reRender(); setTimeout(() => { if (AMG.bloqConf === c) { AMG.bloqConf = null; reRender(); } }, 3000); return; }
+    AMG.bloqConf = null; bloquear("amigo", c, a.nome); toast(`🚫 ${a.nome} foi bloqueado`); ir("amigos"); },
+  denDesbloquear(el) { desbloquear(+el.dataset.i); reRender(); },
+  denunciar() { ir("denunciar"); },
+});
+/* ---------- tela "Denunciar ou bloquear" (pelo Menu ☰) ---------- */
+TELAS.denunciar = () => {
+  const vistos = (G.denVistos || []).filter(v => v.n !== perfil()), am = amigos(), mundos = typeof pubAtivos === "function" ? pubAtivos(true).slice(0, 15) : [], ac = acessCat().slice(0, 15);
+  const linha = (tipo, n, r, onde, sub) => `<div class="pp-item"><span class="aq-ic">${(DEN_TIPOS[tipo] || "🚩").split(" ")[0]}</span><div><b>${esc(n)}</b>${sub ? `<small>${esc(sub)}</small>` : ""}</div><button type="button" class="lb-comprar lb-comprar-p" data-a="denAbrir" data-tipo="${tipo}" data-n="${esc(n)}" data-r="${esc(r)}" data-onde="${esc(onde)}">🚩 Denunciar</button></div>`;
+  const bl = bloqueios(), minhas = G.denuncias || [];
+  return `
+  <section data-fundo="${fundoAtual()}" class="bgf lobby" aria-label="Denunciar ou bloquear">
+    <div class="lb-top"><button class="lb-pill" data-a="voltarLobby">← Voltar</button></div>
+    <h1 class="lb-title" style="font-size:32px">🚩 Denunciar ou bloquear</h1>
+    <div class="card den-card"><p>Alguém foi chato, falou coisa feia ou pediu seus dados? Escolha a pessoa (ou o mundo) e conte o que aconteceu. A denúncia vai para o ADM e ninguém fica sabendo que foi você.</p>
+      <p>Dá para denunciar também na Praça (toque no 👥 número de pessoas) e na conversa com um amigo.</p></div>
+    <div class="card den-card"><h3>🧍 Quem você viu na Praça</h3>${vistos.length ? vistos.map(v => linha("jogador", v.n, "", "Praça", "visto " + quandoFoi(v.em))).join("") : `<p class="dim">Ninguém ainda.</p>`}</div>
+    ${am.length ? `<div class="card den-card"><h3>👥 Amigos</h3>${am.map(a => linha("amigo", a.nome, a.codigo, "Amigos", "")).join("")}</div>` : ""}
+    ${mundos.length ? `<div class="card den-card"><h3>🌍 Mundos publicados</h3>${mundos.map(e => linha("mundo", "Mundo de " + e.a, e.a + "|" + e.id, "Mundos publicados", `👁 ${e.v || 0} vistas`)).join("")}</div>` : ""}
+    ${ac.length ? `<div class="card den-card"><h3>🎩 Acessórios da loja</h3>${ac.map(x => linha("acess", (AC_NOMES[x.n] || "Acessório") + " de " + x.a, x.id, "Loja dos jogadores", "")).join("")}</div>` : ""}
+    <div class="card den-card"><h3>🚫 Bloqueados neste celular</h3>${bl.length ? bl.map((b, i) => `<div class="pp-item"><span class="aq-ic">🚫</span><div><b>${esc(b.n)}</b><small>${b.t === "nome" ? "jogador" : b.t === "amigo" ? "amigo" : b.t === "mundo" ? "mundo" : "acessório"}</small></div><button type="button" class="lb-comprar lb-comprar-p" data-a="denDesbloquear" data-i="${i}">Desbloquear</button></div>`).join("") : `<p class="dim">Ninguém bloqueado.</p>`}</div>
+    ${minhas.length ? `<div class="card den-card"><h3>📨 Suas denúncias</h3>${minhas.slice(0, 10).map(d => `<div class="pp-item"><span class="aq-ic">🚩</span><div><b>${esc(d.nome)}</b><small>${esc(DEN_MOTIVOS[d.m] || "")} · ${d.est === "entregue" ? "✔ o ADM recebeu" : "⏳ esperando o ADM ficar online"}</small></div><span></span></div>`).join("")}</div>` : ""}
+  </section>`;
+};
+TELAS_COM_MUSICA.push("denunciar");
+/* Menu ☰ e Ajuda ganham o "Denunciar" */
+if (typeof menuMMHTML === "function") { const _menuDen = menuMMHTML; menuMMHTML = function () { return _menuDen().replace('<button type="button" class="mmn-it" data-a="ajuda">', '<button type="button" class="mmn-it" data-a="denunciar"><span aria-hidden="true">🚩</span><b>Denunciar ou bloquear</b></button><button type="button" class="mmn-it" data-a="ajuda">'); }; }
+if (TELAS.ajuda) { const _ajudaDen = TELAS.ajuda; TELAS.ajuda = () => _ajudaDen().replace('<p>🙋 Se alguma', '<p>🚩 Alguém foi chato? Use <b>Denunciar ou bloquear</b> no menu ☰, no 👥 da Praça ou na conversa. Bloqueado, a pessoa some e não fala mais com você.</p>\n      <p>🙋 Se alguma'); }
+/* ---------- ADM: aba Denúncias ---------- */
+if (TELAS.adm) { const _admDen = TELAS.adm; TELAS.adm = () => {
+    let h = _admDen(); if (!h) return h; const l = Array.isArray(G.denAdm) ? G.denAdm : [];
+    h = h.replace(/(data-aba="roupas"[^>]*>[^<]*<\/button>)/, `$1<button type="button" role="tab" class="ed-aba" data-a="admAba" data-aba="den" aria-selected="${ADM.aba === "den"}">🚩 Denúncias${l.length ? " (" + l.length + ")" : ""}</button>`);
+    if (ADM.aba === "den") h = h.replace('<div class="card adm" style="background:rgba(11,27,51,.6)"></div>', `<div class="card adm" style="background:rgba(11,27,51,.6)">${admDenHTML()}</div>`);
+    return h; }; }
+function admDenHTML() {
+  const l = Array.isArray(G.denAdm) ? G.denAdm : [];
+  return `<h3>🚩 Denúncias</h3><p class="dim" style="font-size:14px">Chegam neste celular (o mesmo que recebe as roupas) quando os dois estão com o jogo aberto. Bloquear aqui vale só neste celular. Para tirar um mundo ou um acessório de todo mundo, peça ao Claude no chat.</p>
+  ${l.length ? l.map((d, i) => `<div class="den-adm"><b>${DEN_TIPOS[d.tipo] || ""}: ${esc(d.nome)}</b><small>${new Date(d.em).toLocaleString("pt-BR")} · ${esc(d.onde || "")} · denunciado por ${esc(d.de)}</small>
+    <div>${esc(DEN_MOTIVOS[d.m] || "")}</div>${d.fr.length ? `<div class="dim" style="font-size:13px">💬 Últimas frases: ${d.fr.map(f => "“" + esc(FRASES[f]) + "”").join(", ")}</div>` : ""}
+    <div class="row"><button class="btn small ok" data-a="admDenVisto" data-i="${i}">✔ Visto</button>${d.tipo !== "roupa" ? `<button class="btn small" data-a="admDenBloq" data-i="${i}">🚫 Bloquear aqui</button>` : ""}</div></div>`).join("") : `<p class="dim">Nenhuma denúncia. 🎉</p>`}`;
+}
+Object.assign(acoes, {
+  admDenVisto(el) { const l = G.denAdm || []; l.splice(+el.dataset.i, 1); salvar(); reRender(); },
+  admDenBloq(el) { const d = (G.denAdm || [])[+el.dataset.i]; if (!d) return; bloquear(d.tipo === "jogador" ? "nome" : d.tipo, d.tipo === "jogador" ? d.nome : d.ref, d.nome); toast("🚫 Bloqueado neste celular"); reRender(); },
+});
+(() => { const st = document.createElement("style"); st.textContent = `
+.den-box{position:fixed;inset:0;z-index:3000;background:rgba(5,10,25,.7);display:grid;place-items:center;padding:16px}
+.den{background:#1d2028;color:#fff;border:2px solid #ff4d6d;border-radius:18px;padding:16px;width:min(440px,100%);max-height:calc(100dvh - 32px);overflow-y:auto;display:flex;flex-direction:column;gap:8px}
+.den h2{margin:0;font-size:24px}.den-alvo{margin:0}.den-sub{margin:4px 0 0;font-weight:800}
+.den-motivos{display:grid;gap:6px}
+.den-mot{text-align:left;border:2px solid #353b47;background:#262a33;color:#fff;border-radius:12px;padding:10px;font:inherit;cursor:pointer}
+.den-mot.on{border-color:#ff4d6d;background:#3a2030}
+.den-bloq{display:flex;gap:8px;align-items:center;font-weight:700;font-size:15px}.den-bloq input{width:22px;height:22px}
+.den-dica{font-size:13px;color:#b8c0cc;margin:0}.den-aviso{background:#3a2030;border-radius:10px;padding:10px}
+.den-bts{display:flex;gap:8px}.den-bts button{flex:1;border:0;border-radius:12px;padding:12px;font:inherit;font-weight:800;cursor:pointer}
+.den-ok{background:#ff4d6d;color:#fff}.den-ok:disabled{opacity:.45;cursor:default}.den-nao{background:#353b47;color:#fff}
+.den-linha{display:flex;gap:8px;justify-content:center;flex-wrap:wrap}
+.den-card{background:rgba(11,27,51,.7);color:#fff}.den-card h3{margin:0 0 6px}
+.den-pq{min-width:44px}
+.den-adm{border-top:1px solid rgba(255,255,255,.15);padding:8px 0;display:flex;flex-direction:column;gap:4px}.den-adm small{opacity:.8}
+`; document.head.appendChild(st); })();
