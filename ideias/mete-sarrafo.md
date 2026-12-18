@@ -635,3 +635,12 @@ O Andre escolheu o nome **Mega Mundo**, porque o jogo ficou muito maior que só 
 - Rosto personalizado: monta olhos, boca, sobrancelha e enfeite, ou escolhe um pronto. Não é só fofo: tem legal, bravo, sério, maluco, robô, vampiro e monstro. Algumas peças custam moedas do jogo.
 - Construção: setas para mover, mudar o tamanho e girar (como no Studio), grade, duplicar, 18 objetos (móveis, porta, janela, carro, palmeira...), céu, nuvens e sombras.
 - Ainda em aberto: "coisas criadas por outros jogadores" para usar no personagem (roupas e acessórios feitos pelos amigos).
+
+## Estúdio: roupas e acessórios criados pelos jogadores (18/12/2026)
+
+Pedido do Andre: criar roupas "tipo o do Roblox". O pai concordou que as roupas desenhadas passem pela aprovação dele antes de irem para os outros.
+- Roupa: pintar o molde (frente, costas, mangas, calça) em quadradinhos; o bonequinho 3D aparece vestido na hora.
+- Roupa desenhada só vai para a loja de todo mundo depois que o ADM aprova (aba 👕 Roupas do Painel de ADM).
+- Acessório montado com peças vai direto para a loja (o nome é escolhido de uma lista, sem texto livre).
+- Quem compra paga com moedas do jogo e quem criou ganha as moedas.
+- Ideia nova em aberto: no Criar Mundo, escolher outros tipos de jogo (lutinha, pique-esconde e mais). Falta combinar as regras com o Andre.

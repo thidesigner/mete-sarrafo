@@ -1964,3 +1964,113 @@ setInterval(() => { try { if (!PR.dono && PR.hostConn && PR.hostConn.open && typ
 
 /* rosto personalizado na Praça: só aceita um código conhecido (rostoValido em fonte/jogo.html) */
 { const _prInfoLimpaRo = prInfoLimpa; prInfoLimpa = function (d) { const i = _prInfoLimpaRo(d); if (i && d && typeof rostoValido === "function" && rostoValido(d.ro)) i.ro = d.ro; return i; }; }
+
+/* ===================== Estúdio: roupas e acessórios dos jogadores (fonte/jogo.html, bloco "Estúdio") =====================
+   👕 Roupa mandada para aprovar: fica em G.criacoes com est "fila" e vai para o celular do ADM (id fixo ADM_ROUPAS_ID, só ligado
+      no aparelho onde o Painel de ADM foi aberto, G.admAparelho). Ele responde "rpRecebi" e a roupa vira "enviada".
+      Aprovada, entra no roupas.json do site; recusada, o ADM avisa a loja de quem criou ("rpNao").
+   🛒 Venda: quem compra paga na hora e manda "venda" para a loja de quem criou (LOJA_ID(G.lojaId)); quem criou soma uma vez só
+      (G.pagRecebidos). Fica esperando (G.vendasPend) até os dois estarem com o jogo aberto.
+   🎩 Acessórios publicados passam de celular em celular na Praça: "aci" (lista de ids) e "acw" (o acessório), conferidos por acValido. */
+const ADM_ROUPAS_ID = PREFIXO + "adm-roupas", LOJA_ID = lj => PREFIXO + "loja-" + lj;
+const EST = { adm: null, loja: null };
+function falarComPeer(id, msg, aoResponder) {
+  return new Promise(ok => {
+    if (!AMG.peer || !AMG.peer.open) { ok(false); return; }
+    let feito = false; const fim = v => { if (!feito) { feito = true; clearTimeout(t); if (AMG.peer && AMG.peer.off) AMG.peer.off("error", verErro); ok(v); } };
+    const t = setTimeout(() => fim(false), 8000);
+    const conn = AMG.peer.connect(id, { reliable: true, serialization: "json" });
+    conn.on("open", () => { enviar(conn, msg); conn.on("data", d => { try { if (aoResponder) aoResponder(d); } catch {} fim(true); }); setTimeout(() => { try { conn.close(); } catch {} fim(!aoResponder); }, 3000); });
+    conn.on("error", () => fim(false));
+    function verErro(e) { if (e.type === "peer-unavailable" && (e.message || "").includes(id)) fim(false); }
+    AMG.peer.on("error", verErro);
+  });
+}
+function rpLigarFilaAdm() {   // o celular do pai recebe as roupas para aprovar
+  if (typeof Peer === "undefined") return;
+  if (G.admAparelho !== true) { if (EST.adm) { try { EST.adm.destroy(); } catch {} EST.adm = null; } return; }
+  if (EST.adm) return;
+  const p = new Peer(ADM_ROUPAS_ID, { debug: 0 }); EST.adm = p;
+  p.on("connection", conn => conn.on("data", d => {
+    if (!d || d.t !== "rpFila") return; const r = roupaValida(d.r); if (!r) return;
+    const fila = roupasFila(); if (!fila.some(x => x.id === r.id && x.px === r.px) && !ROUPAS_SITE.lista.some(x => x.id === r.id && x.px === r.px)) {
+      G.roupasFila = [...fila.filter(x => x.id !== r.id), r].slice(-40); salvar(); toast(`👕 ${r.a} mandou a roupa "${r.n}" para aprovar`); if (G.tela === "adm") reRenderEst(); }
+    enviar(conn, { t: "rpRecebi", id: r.id });
+  }));
+  p.on("error", e => { if (e.type === "unavailable-id") { EST.adm = null; try { p.destroy(); } catch {} } });
+  p.on("disconnected", () => { try { p.reconnect(); } catch {} });
+}
+function rpLigarLoja() {   // a loja de quem criou: recebe os pagamentos e as respostas do ADM
+  if (typeof Peer === "undefined" || EST.loja || !criacoes().length) return;
+  const p = new Peer(LOJA_ID(lojaIdMeu()), { debug: 0 }); EST.loja = p;
+  p.on("connection", conn => conn.on("data", d => {
+    if (!d || typeof d !== "object") return;
+    const c = criacoes().find(x => x.id === String(d.id || ""));
+    if (d.t === "venda" && c) {
+      const pid = String(d.pid || "").slice(0, 30), v = Math.max(0, Math.min(200, Math.round(+d.v || 0))); G.pagRecebidos = G.pagRecebidos || [];
+      if (pid && v && !G.pagRecebidos.includes(pid)) { G.pagRecebidos = [pid, ...G.pagRecebidos].slice(0, 300);
+        G.banco[c.dono] = Math.round(((G.banco[c.dono] || 0) + v) * 10) / 10; salvar();
+        toast(`🛒 Alguém comprou ${c.t === "r" ? "a sua roupa \"" + c.n + "\"" : "o seu acessório " + (AC_NOMES[c.n] || "")}: +${v} moedas para ${c.dono}!`); bip(880, .08); }
+      enviar(conn, { t: "ok", pid }); return;
+    }
+    if (d.t === "rpNao" && c && c.t === "r" && c.est !== "aprovada") { c.est = "recusada"; salvar(); toast(`❌ O ADM não aprovou a roupa "${c.n}". Você pode mudar e mandar de novo.`); if (G.tela === "estudio") reRenderEst(); enviar(conn, { t: "ok" }); }
+  }));
+  p.on("error", e => { if (e.type === "unavailable-id") { EST.loja = null; try { p.destroy(); } catch {} } });
+  p.on("disconnected", () => { try { p.reconnect(); } catch {} });
+}
+let rpEntregando = false;
+async function rpEntregarFila() {
+  if (rpEntregando) return; rpEntregando = true;
+  try { rpLigarLoja();
+    for (const c of criacoes().filter(x => x.t === "r" && x.est === "fila")) {
+      await falarComPeer(ADM_ROUPAS_ID, { t: "rpFila", r: roupaParaRede(c) }, d => { if (d && d.t === "rpRecebi" && d.id === c.id) { c.est = "enviada"; salvar(); if (G.tela === "estudio") reRenderEst(); } });
+    }
+  } finally { rpEntregando = false; }
+}
+async function rpEntregarVendas() {
+  for (const v of [...(G.vendasPend || [])]) {
+    let ok = false; await falarComPeer(LOJA_ID(v.lj), { t: "venda", id: v.id, v: v.v, pid: v.pid }, d => { if (d && d.t === "ok") ok = true; });
+    if (ok) { G.vendasPend = (G.vendasPend || []).filter(x => x.pid !== v.pid); salvar(); }
+  }
+}
+async function rpEntregarAvisos() {
+  for (const a of [...(G.rpAvisosPend || [])]) {
+    let ok = false; await falarComPeer(LOJA_ID(a.lj), { t: "rpNao", id: a.id }, d => { if (d && d.t === "ok") ok = true; });
+    if (ok) { G.rpAvisosPend = (G.rpAvisosPend || []).filter(x => x !== a); salvar(); }
+  }
+}
+setTimeout(() => { rpLigarFilaAdm(); rpLigarLoja(); }, 3000);
+setInterval(() => {
+  if (document.hidden) return; rpLigarFilaAdm(); rpLigarLoja();
+  if (criacoes().some(x => x.est === "fila")) rpEntregarFila();
+  if ((G.vendasPend || []).length) rpEntregarVendas();
+  if ((G.rpAvisosPend || []).length) rpEntregarAvisos();
+}, 20000);
+/* acessórios publicados passando na Praça */
+function acessPubIndice() { return [...criacoes().filter(c => c.t === "a" && c.est === "pub"), ...acessCat()].slice(0, 80).map(a => [a.id, a.em || 0]); }
+function acessPorIdPub(id) { const c = criacoes().find(x => x.id === id && x.t === "a" && x.est === "pub"); return c ? acParaRede({ ...c, a: c.dono }) : acessCat().find(x => x.id === id); }
+function acessGuardar(a) {
+  const x = acValido(a); if (!x || x.lj === lojaIdMeu()) return false;
+  const l = acessCat(), i = l.findIndex(y => y.id === x.id); if (i >= 0 && l[i].em >= x.em) return false;
+  if (i >= 0) l.splice(i, 1); l.unshift(x); G.acessCat = l.slice(0, 80); return true;
+}
+function acRecebe(d, enviarFn) {
+  if (d.t === "aci" && Array.isArray(d.l)) {
+    const deles = new Map(d.l.slice(0, 80).filter(Array.isArray).map(x => [String(x[0]).slice(0, 20), +x[1] || 0])); let mandou = 0; const pedir = [];
+    for (const [id, em] of acessPubIndice()) { const o = deles.get(id); if ((o === undefined || em > o) && mandou < 4) { const a = acessPorIdPub(id); if (a) { enviarFn({ t: "acw", a }); mandou++; } } }
+    for (const [id, em] of deles) { const meu = acessPubIndice().find(x => x[0] === id); if ((!meu || em > meu[1]) && pedir.length < 4) pedir.push(id); }
+    if (pedir.length) enviarFn({ t: "acq", l: pedir }); return true;
+  }
+  if (d.t === "acw") { if (acessGuardar(d.a)) { salvar(); if (G.tela === "estudio") reRenderEst(); } return true; }
+  if (d.t === "acq" && Array.isArray(d.l)) { for (const id of d.l.slice(0, 4)) { const a = acessPorIdPub(String(id)); if (a) enviarFn({ t: "acw", a }); } return true; }
+  return false;
+}
+{ const _donoAc = prDonoRecebe; prDonoRecebe = function (conn, d) { if (d && typeof d.t === "string" && /^ac[wiq]$/.test(d.t) && acRecebe(d, m => enviar(conn, m))) return; return _donoAc(conn, d); }; }
+{ const _membroAc = prMembroRecebe; prMembroRecebe = function (d) { if (d && typeof d.t === "string" && /^ac[wiq]$/.test(d.t) && acRecebe(d, m => { if (PR.hostConn) enviar(PR.hostConn, m); })) return; return _membroAc(d); }; }
+function acessEspalhar() { try { if (!PR.dono && PR.hostConn && PR.hostConn.open) enviar(PR.hostConn, { t: "aci", l: acessPubIndice() }); } catch {} }
+setInterval(acessEspalhar, 10000);
+/* na Praça: a roupa só vai se o ADM já aprovou (está no roupas.json); o acessório é conferido peça por peça */
+{ const _prInfoLimpaEst = prInfoLimpa; prInfoLimpa = function (d) { const i = _prInfoLimpaEst(d); if (!i || !d) return i;
+  const rp = String(d.rp || ""); if (rp && ROUPAS_SITE.lista.some(x => x.id === rp)) i.rp = rp;
+  const ac = acValido(d.ac); if (ac) i.ac = ac;
+  return i; }; }
