@@ -643,4 +643,11 @@ Pedido do Andre: criar roupas "tipo o do Roblox". O pai concordou que as roupas 
 - Roupa desenhada só vai para a loja de todo mundo depois que o ADM aprova (aba 👕 Roupas do Painel de ADM).
 - Acessório montado com peças vai direto para a loja (o nome é escolhido de uma lista, sem texto livre).
 - Quem compra paga com moedas do jogo e quem criou ganha as moedas.
-- Ideia nova em aberto: no Criar Mundo, escolher outros tipos de jogo (lutinha, pique-esconde e mais). Falta combinar as regras com o Andre.
+
+## Criar Mundo do seu jeito (18/12/2026)
+
+Pedido do Andre: quem cria o mundo inventa o jogo da forma dele (exemplo: alguém quer um jogo de super poderes e monta do jeito dele).
+- Peças de jogo: inimigos (lutinha com soco 👊), botão, porta mágica, portal, coração e 5 poderes novos.
+- Regras QUANDO → ENTÃO escolhidas em listas (sem digitar), por exemplo "QUANDO apertar o botão vermelho → ENTÃO ganhar o poder Gigante".
+- Tipos de jogo novos: Lutinha, Fuja dos monstros (parecido com pega-pega) e Do meu jeito (as regras decidem quem ganha).
+- Em aberto: lutinha e pique-esconde com amigos ao mesmo tempo (hoje é contra os robôs); desenhar o próprio inimigo (precisaria da aprovação do pai, como as roupas).

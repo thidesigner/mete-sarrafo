@@ -2,7 +2,7 @@
 <html lang="pt-BR">
 <head>
 <meta charset="utf-8">
-<meta name="versao-site" content="64ce5cee3d">
+<meta name="versao-site" content="9e4ded39cb">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#0f3057">
 <style>:root{padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}body{margin:0;-webkit-text-size-adjust:100%}img{max-width:100%}[hidden]{display:none!important}.faixa-teste{position:fixed;top:0;left:50%;transform:translateX(-50%);z-index:50;background:#ff4d6d;color:#fff;font:800 12px/1 system-ui,sans-serif;letter-spacing:.08em;padding:4px 10px;border-radius:0 0 8px 8px;pointer-events:none}</style>
@@ -14937,6 +14937,238 @@ function texChaoMB(ch, k) { return texturaCanvas(128, 128, g => { g.fillStyle = 
 .mb-sel .mb-sel-top{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.mb-sel-dica{font-size:12px;font-weight:700;color:#ffd23f}
 .mb-sel .mb-ferr button{flex:1;font-weight:800;white-space:nowrap;font-size:13px;padding:6px 4px}.mb-sel button[aria-pressed="true"]{background:#ffd23f!important;color:#0b1b33!important;box-shadow:0 0 8px #ffd23f}
 .mb-sel .mb-linha span{color:#fff;font-weight:800;font-size:12px;align-self:center}`; document.head.appendChild(st); })();
+/* ===================== Do seu jeito: lutinha, regras QUANDO → ENTÃO e mais poderes (pedido do Andre: "a pessoa cria o jogo da forma dela") =====================
+   Aba 🎮 Jogo na barra de construir: 👾 Inimigo (robô que corre atrás de você; leva soco 👊), 🔘 Botão, 🚪 Porta mágica (abre e fecha pelo botão da
+   mesma cor), 🌀 Portal (leva para o outro portal da mesma cor), ❤️ Coração e 5 poderes novos (Gigante, Invisível, Pulo duplo, Soco forte, Ímã).
+   ⚙️ Ajustes: vidas (m.vida), inimigos (m.ini velocidade, m.ihp vida), tipos de jogo novos (Lutinha, Fuja dos monstros, Do meu jeito) e as
+   regras m.regras = [[quando, valor, então, valor]] (até 16; MB_QUANDO e MB_ENTAO; peça nova só no FIM das listas, o mundo guarda o número).
+   Mensagens das regras só de frases prontas (MB_FRASES), porque os mundos vão para outros celulares. Tudo conferido em mbExtrasLimpos. */
+const MB_JOGO = [["inimigo", "👾", "Inimigo"], ["botao", "🔘", "Botão", 1], ["porta", "🚪", "Porta mágica", 1], ["portal", "🌀", "Portal", 1], ["coracao", "❤️", "Coração"]];
+for (const [k, ic, nome, cor] of MB_JOGO) if (!MB_TIPOS.some(t => t.k === k)) MB_TIPOS.push({ k, ic, nome, jogo: true, cor: !!cor });
+const MB_POD_NOVOS = { gigante: { ic: "🦖", nome: "Gigante", seg: 8 }, invis: { ic: "👻", nome: "Invisível", seg: 8 }, duplo: { ic: "🪽", nome: "Pulo duplo", seg: 12 }, soco: { ic: "🥊", nome: "Soco forte", seg: 10 }, ima: { ic: "🧲", nome: "Ímã de moedas", seg: 10 } };
+for (const [k, p] of Object.entries(MB_POD_NOVOS)) { MB_PODERES[k] = p; if (!MB_TIPOS.some(t => t.k === "p_" + k)) MB_TIPOS.push({ k: "p_" + k, ic: p.ic, nome: "Poder " + p.nome, pega: true, jogo: true }); }
+Object.assign(MB_MODOS, { luta: { ic: "🥊", nome: "Lutinha", dica: "Derrote todos os 👾 com o soco 👊." }, fuga: { ic: "🏃", nome: "Fuja dos monstros", dica: "Não deixe os 👾 te pegarem até o tempo acabar." },
+  meu: { ic: "🧩", nome: "Do meu jeito", dica: "As suas regras (QUANDO → ENTÃO) decidem como se ganha e como se perde." } });
+{ const esp = MB_CATS.find(c => c.k === "especiais"); if (esp) esp.itens = () => MB_TIPOS.map((t, i) => i).filter(i => !MB_TIPOS[i].mat && !MB_TIPOS[i].jogo && MB_TIPOS[i].k !== "bloco"); }
+if (!MB_CATS.some(c => c.k === "jogo")) MB_CATS.splice(2, 0, { k: "jogo", ic: "🎮", nome: "Jogo", itens: () => MB_TIPOS.map((t, i) => i).filter(i => MB_TIPOS[i].jogo) });
+const MB_FRASES = ["Muito bem!", "Cuidado!", "A porta abriu!", "Corra!", "Você achou o segredo!", "Agora é a luta final!", "Pegue as moedas!", "Quase lá!", "Os monstros chegaram!", "Você é demais!", "Procure o botão!", "Bem-vindo ao meu mundo!"];
+const MB_QUANDO = [["começar o jogo"], ["apertar o botão", "cor"], ["pegar moedas", [1, 3, 5, 10, 20]], ["derrotar inimigos", [1, 3, 5, 10]], ["passar segundos", [10, 20, 30, 60, 90]], ["chegar no 🏆"], ["acabar as vidas"], ["pegar um poder"]];
+const MB_ENTAO = [["ganhar o poder", "poder"], ["abrir as portas", "cor"], ["fechar as portas", "cor"], ["ganhar 1 vida ❤️"], ["perder 1 vida 💔"], ["voltar para a largada"], ["aparecer inimigos 👾", [1, 3, 5]], ["ganhar o jogo 🏆"], ["perder o jogo"], ["mostrar a mensagem", "frase"], ["ganhar pontos ⭐", [1, 5, 10, 50]]];
+const mbPodLista = () => Object.keys(MB_PODERES);
+function mbValoresDe(tipo) { return tipo === "cor" ? MB_CORES.map((c, i) => i) : tipo === "poder" ? mbPodLista().map((k, i) => i) : tipo === "frase" ? MB_FRASES.map((f, i) => i) : Array.isArray(tipo) ? tipo : null; }
+function mbValorTxt(tipo, v) {
+  if (tipo === "cor") return `<i class="mb-bolinha" style="background:${MB_CORES[v]}"></i>`; if (tipo === "poder") { const p = MB_PODERES[mbPodLista()[v]]; return p ? p.ic + " " + p.nome : "?"; }
+  if (tipo === "frase") return "“" + esc(MB_FRASES[v] || "") + "”"; return String(v);
+}
+function regraTxt(r) { const q = MB_QUANDO[r[0]], e = MB_ENTAO[r[2]]; if (!q || !e) return "";
+  return `<b>QUANDO</b> ${q[0]}${q[1] ? " " + mbValorTxt(q[1], r[1]) : ""} → <b>ENTÃO</b> ${e[0]}${e[1] ? " " + mbValorTxt(e[1], r[3]) : ""}`; }
+function mbExtrasLimpos(d) {
+  const o = {}; if (!d || typeof d !== "object") return o;
+  if (Array.isArray(d.regras)) o.regras = d.regras.slice(0, 16).filter(r => Array.isArray(r) && r.length === 4 && MB_QUANDO[r[0]] && MB_ENTAO[r[2]]).map(r => r.map(v => Math.round(+v) || 0))
+    .filter(r => { const vq = mbValoresDe(MB_QUANDO[r[0]][1]), ve = mbValoresDe(MB_ENTAO[r[2]][1]); return (!vq || vq.includes(r[1])) && (!ve || ve.includes(r[3])); });
+  if ([0, 1, 3, 5].includes(+d.vida)) o.vida = +d.vida; if ([1, 2, 3].includes(+d.ini)) o.ini = +d.ini; if ([1, 3, 5].includes(+d.ihp)) o.ihp = +d.ihp;
+  return o;
+}
+{ const _lmJ = limparMundo; limparMundo = function (d, autor) { const m = _lmJ(d, autor); if (m && d) Object.assign(m, mbExtrasLimpos(d)); return m; }; }
+{ const _envJ = mundoPubParaEnviar; mundoPubParaEnviar = function (e) { const o = _envJ(e); if (!e.x) Object.assign(o, mbExtrasLimpos(e)); return o; }; }
+{ const _recJ = receberMundoPub; receberMundoPub = function (d) { const r = _recJ(d); try { if (r && d && !d.x && (d.regras || d.vida !== undefined)) { const e = acharPub(String(d.a || "").replace(/[<>"]/g, "").trim().slice(0, 16), String(d.id || "").replace(/[^a-z0-9]/gi, "").slice(0, 20)); if (e && !e.dono) Object.assign(e, mbExtrasLimpos(d)); } } catch {} return r; }; }
+{ const _pubJ = publicarMundo; publicarMundo = function (m) { const r = _pubJ(m); const e = pubDe(m, perfil()); if (e) Object.assign(e, mbExtrasLimpos(m)); salvar(); return r; }; }
+{ const _doPubJ = mundoDoPub; mundoDoPub = function (e) { return Object.assign(_doPubJ(e), mbExtrasLimpos(e)); }; }
+/* ---------- desenho das peças novas ---------- */
+function mbInimigoModelo(paraBloco) {
+  const p = { i: -1, nome: "", humano: false, cor: "#7b3fe4", pele: "#c8d3e0", vidas: 0, x: 0, y: 0, passo: 0, flash: 0 };
+  const m = modeloBoneco3D(p), g = new THREE.Group(); g.add(m.g);
+  m.g.traverse(o => { if (o.material && o.material.color && o.material.isMeshBasicMaterial && o.material.color.getHexString() === "2bb5c9") { o.material = o.material.clone(); o.material.color.set("#ff2a3d"); } });
+  const chifre = new THREE.Mesh(new THREE.ConeGeometry(.06, .18, 6), new THREE.MeshLambertMaterial({ color: "#ff2a3d" }));
+  const c1 = chifre.clone(); c1.position.set(-.12, 1.48, 0); c1.rotation.z = .4; const c2 = chifre.clone(); c2.position.set(.12, 1.48, 0); c2.rotation.z = -.4; g.add(c1, c2);
+  if (!paraBloco) { const bar = new THREE.Sprite(new THREE.SpriteMaterial({ color: "#37d99a", depthTest: false })); bar.scale.set(.8, .08, 1); bar.position.y = 1.9; g.add(bar); m.bar = bar; }
+  return Object.assign(m, { raiz: g });
+}
+{ const _meshJ = mbMesh;
+  mbMesh = function (x, y, z, t, c) {
+    const T = MB_TIPOS[t] && MB_TIPOS[t].k; if (!MB_TIPOS[t] || !MB_TIPOS[t].jogo || MB_TIPOS[t].pega) return _meshJ(x, y, z, t, c);
+    let m;
+    if (T === "inimigo") { m = mbInimigoModelo(true).raiz; m.scale.setScalar(.75); m.position.set(x, y, z); }
+    else if (T === "botao") { m = new THREE.Group(); const base = new THREE.Mesh(new THREE.CylinderGeometry(.45, .5, .12, 20), new THREE.MeshLambertMaterial({ color: "#3a3a48" })); base.position.y = .06; m.add(base);
+      const bt = new THREE.Mesh(new THREE.CylinderGeometry(.32, .34, .16, 20), new THREE.MeshLambertMaterial({ color: MB_CORES[c], emissive: MB_CORES[c], emissiveIntensity: .25 })); bt.position.y = .18; m.add(bt); m.userData.botao = bt; m.position.set(x, y, z); }
+    else if (T === "porta") { const cor = MB_CORES[c]; m = new THREE.Mesh(new THREE.BoxGeometry(1, 1, 1), new THREE.MeshLambertMaterial({ transparent: true, opacity: .88,
+        map: texturaCanvas(64, 64, g => { g.fillStyle = cor; g.fillRect(0, 0, 64, 64); g.fillStyle = "rgba(0,0,0,.25)"; g.fillRect(8, 6, 48, 52); g.fillStyle = cor; g.fillRect(12, 10, 40, 44); g.fillStyle = "#ffd23f"; g.beginPath(); g.arc(44, 34, 4, 0, 7); g.fill(); }) }));
+      m.position.set(x, y + .5, z); }
+    else if (T === "portal") { m = new THREE.Group(); const anel = new THREE.Mesh(new THREE.TorusGeometry(.42, .07, 10, 28), new THREE.MeshLambertMaterial({ color: MB_CORES[c], emissive: MB_CORES[c], emissiveIntensity: .4 })); m.add(anel);
+      const disco = new THREE.Mesh(new THREE.CircleGeometry(.38, 24), new THREE.MeshBasicMaterial({ color: MB_CORES[c], transparent: true, opacity: .45, side: THREE.DoubleSide })); m.add(disco); m.userData.gira = disco; m.position.set(x, y + .55, z); }
+    else if (T === "coracao") { m = new THREE.Group(); const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: texTexto("❤️", "#000", "rgba(0,0,0,0)", 128, 128, 96), transparent: true })); sp.scale.set(.75, .75, 1); m.add(sp); m.position.set(x, y + .5, z); }
+    m.userData.bloco = [x, y, z]; MB.cena.add(m); return m;
+  }; }
+{ const _solJ = mbSolido; mbSolido = function (x, y, z) { const b = _solJ(x, y, z); if (!b) return b; const T = MB_TIPOS[b.t];
+  if (T.jogo && T.k !== "porta") return null; if (T.k === "porta" && MB.modo === "jogar" && MB.jogo && MB.jogo.abertas && MB.jogo.abertas[b.c]) return null; return b; }; }
+/* cor dos botões, portas e portais na barra */
+{ const _palJ = mbPaleta; mbPaleta = function () { _palJ(); const p = $("mb-paleta"); if (!p || MB.apagar || MB.oculta || MB.cat !== "jogo" || MB.forma >= 0 || !MB_TIPOS[MB.tipo] || !MB_TIPOS[MB.tipo].cor) return;
+  const d = p.querySelector(".mb-dica"), linha = document.createElement("div"); linha.className = "mb-linha";
+  linha.innerHTML = MB_CORES.slice(0, 8).map((c, i) => `<button type="button" class="mb-cor" data-cj="${i}" aria-pressed="${MB.cor === i}" style="background:${c}" aria-label="Cor ${i + 1}"></button>`).join("");
+  linha.querySelectorAll("[data-cj]").forEach(b => b.addEventListener("click", () => { MB.cor = +b.dataset.cj; mbPaleta(); }));
+  p.insertBefore(linha, d); if (d) d.textContent = MB_TIPOS[MB.tipo].k === "portal" ? "Ponha 2 portais da mesma cor: um leva para o outro." : "O botão abre e fecha as portas da mesma cor (ou faz o que as suas regras mandarem)."; }; }
+/* ---------- ajustes: vidas, inimigos e regras ---------- */
+{ const _ajJ = mbAjustesHTML;
+  mbAjustesHTML = function () {
+    const m = MB.mundo, h = _ajJ(), regras = m.regras || [];
+    const lista = regras.length ? `<ol class="mb-regras">${regras.map((r, i) => `<li>${regraTxt(r)}${mbDoAmigo(m) ? "" : ` <button type="button" class="chip" data-mr="del" data-v="${i}" aria-label="Apagar regra">🗑️</button>`}</li>`).join("")}</ol>` : `<p class="pr-sub" style="font-size:14px">Nenhuma regra ainda.</p>`;
+    if (mbDoAmigo(m)) return h + (regras.length ? `<h3 style="color:#fff">🧩 Regras deste mundo</h3>${lista}` : "");
+    const chips = (k, ops, atual) => `<div class="chips">${ops.map(([v, t]) => `<button type="button" class="chip pick" data-mr="${k}" data-v="${v}" aria-pressed="${atual === v}">${t}</button>`).join("")}</div>`;
+    let nova = "";
+    const N = MB.nr;
+    if (N) {
+      const q = MB_QUANDO[N.q], e = MB_ENTAO[N.e], vq = q && mbValoresDe(q[1]), ve = e && mbValoresDe(e[1]);
+      nova = `<div class="mb-nova"><p style="color:#ffd23f;margin:4px 0"><b>QUANDO…</b></p><div class="chips">${MB_QUANDO.map((x, i) => `<button type="button" class="chip pick" data-mr="q" data-v="${i}" aria-pressed="${N.q === i}">${x[0]}</button>`).join("")}</div>
+        ${vq ? `<div class="chips">${vq.map(v => `<button type="button" class="chip pick" data-mr="qv" data-v="${v}" aria-pressed="${N.qv === v}">${mbValorTxt(q[1], v)}</button>`).join("")}</div>` : ""}
+        ${N.q != null && (!vq || N.qv != null) ? `<p style="color:#37d99a;margin:8px 0 4px"><b>ENTÃO…</b></p><div class="chips">${MB_ENTAO.map((x, i) => `<button type="button" class="chip pick" data-mr="e" data-v="${i}" aria-pressed="${N.e === i}">${x[0]}</button>`).join("")}</div>` : ""}
+        ${ve ? `<div class="chips">${ve.map(v => `<button type="button" class="chip pick" data-mr="ev" data-v="${v}" aria-pressed="${N.ev === v}">${mbValorTxt(e[1], v)}</button>`).join("")}</div>` : ""}
+        <div class="chips">${N.q != null && N.e != null && (!vq || N.qv != null) && (!ve || N.ev != null) ? `<button type="button" class="chip pick" data-mr="add" aria-pressed="true">✔ Pôr a regra</button>` : ""}<button type="button" class="chip" data-mr="cancela">Cancelar</button></div></div>`;
+    } else nova = regras.length < 16 ? `<button type="button" class="chip pick" data-mr="nova" aria-pressed="true">➕ Nova regra</button>` : "";
+    return h + `<h3 style="color:#fff">❤️ Vidas</h3>${chips("vida", [[0, "Sem vidas"], [1, "❤️ 1"], [3, "❤️ 3"], [5, "❤️ 5"]], m.vida || 0)}
+      <p class="pr-sub" style="font-size:14px">Sem vidas: quem leva um golpe volta para a largada.</p>
+      <h3 style="color:#fff">👾 Inimigos</h3>${chips("ini", [[1, "🐢 Lentos"], [2, "🏃 Normais"], [3, "⚡ Rápidos"]], m.ini || 2)}${chips("ihp", [[1, "1 soco"], [3, "3 socos"], [5, "5 socos"]], m.ihp || 3)}
+      ${m.modo === "fuga" ? `<h3 style="color:#fff">⏱️ Tempo</h3>${[30, 60, 90, 120].map(t => `<button type="button" class="chip pick" data-mb="tempo" data-v="${t}" aria-pressed="${m.tempo === t}">${t} s</button>`).join("")}` : ""}
+      <h3 style="color:#fff">🧩 Regras: QUANDO → ENTÃO</h3><p class="pr-sub" style="font-size:14px">Invente o seu jogo! Exemplo: QUANDO apertar o botão 🔴 → ENTÃO ganhar o poder 🦖 Gigante.</p>${lista}${nova}`;
+  }; }
+{ const _ligJ = mbLigarPainel;
+  mbLigarPainel = function () { _ligJ();
+    $("mb-painel-c").querySelectorAll("[data-mr]").forEach(b => b.addEventListener("click", () => {
+      const m = MB.mundo, a = b.dataset.mr, v = +b.dataset.v; m.regras = m.regras || [];
+      if (a === "vida" || a === "ini" || a === "ihp") m[a] = v;
+      else if (a === "del") m.regras.splice(v, 1);
+      else if (a === "nova") MB.nr = { q: null, qv: null, e: null, ev: null };
+      else if (a === "cancela") MB.nr = null;
+      else if (MB.nr && (a === "q" || a === "e")) { MB.nr[a] = v; MB.nr[a + "v"] = null; }
+      else if (MB.nr && (a === "qv" || a === "ev")) MB.nr[a] = v;
+      else if (a === "add" && MB.nr) { const N = MB.nr; m.regras.push([N.q, N.qv || 0, N.e, N.ev || 0]); m.regras = mbExtrasLimpos(m).regras || []; MB.nr = null; bip(880, .06); }
+      salvar(); const c = $("mb-painel-c"), y = c.scrollTop; mbPainel(MB.painel, mbAjustesHTML()); $("mb-painel-c").scrollTop = y;
+    }));
+  }; }
+/* ---------- jogar: vidas, inimigos, soco, botões, portas, portais e regras ---------- */
+function mbLimparInimigos() { for (const e of MB.inims || []) if (e.m && MB.cena) MB.cena.remove(e.m.raiz); MB.inims = []; }
+function mbNovoInimigo(x, y, z) {
+  if ((MB.inims || []).length >= 40) return; const m = mbInimigoModelo(false); m.raiz.position.set(x, y, z); MB.cena.add(m.raiz);
+  const hp = (MB.mundo && MB.mundo.ihp) || 3; MB.inims.push({ x, y, z, vy: 0, hp, max: hp, m, vivo: true, r: 0, passo: 0, morre: 0, bate: 0 });
+}
+{ const _modoJ = mbMudarModo;
+  mbMudarModo = function (modo) {
+    mbLimparInimigos(); MB.nr = null; _modoJ(modo);
+    const jogar = modo === "jogar", m = MB.mundo, J = MB.jogo, soco = $("mb-soco");
+    if (MB.eu) MB.eu.m.g.scale.setScalar(1);
+    for (const b of MB.blocos.values()) { const T = MB_TIPOS[b.t].k; if (T === "inimigo") { b.m.visible = !jogar; if (jogar) mbNovoInimigo(b.p[0], b.p[1], b.p[2]); } }
+    if (jogar && J) { Object.assign(J, { vmax: m.vida || 0, vidas: m.vida || 0, pts: 0, derrot: 0, abertas: {}, inv: 0, socoCd: 0, feitas: {}, botCd: {}, portCd: 0, totalIni: MB.inims.length, boom: [] }); mbEvento(0); }
+    mbSocoVis();
+  }; }
+function mbSocoVis() { const s = $("mb-soco"), m = MB.mundo; if (s && m) s.hidden = MB.modo !== "jogar" || !((MB.inims || []).length || m.modo === "luta" || (m.regras || []).some(r => r[2] === 6)); }
+{ const _abrirJ = mundoAbrir; mundoAbrir = function (m, modo) {
+  const r = _abrirJ(m, modo); const box = $("mundo"); if (box && !$("mb-soco")) { const b = document.createElement("button"); b.type = "button"; b.id = "mb-soco"; b.className = "pr-pular mb-soco"; b.textContent = "👊"; b.setAttribute("aria-label", "Soco"); b.hidden = true;
+    b.addEventListener("pointerdown", e => { e.preventDefault(); mbSoco(); }); box.appendChild(b); mbSocoVis(); }
+  return r; }; }
+addEventListener("keydown", e => { if (MB.on && MB.modo === "jogar" && (e.key === "f" || e.key === "F") && !/INPUT|TEXTAREA/.test((e.target || {}).tagName || "")) mbSoco(); });
+function mbAplicarPortas() { const J = MB.jogo; for (const b of MB.blocos.values()) if (MB_TIPOS[b.t].k === "porta") b.m.visible = !(J && J.abertas[b.c]); }
+function mbBoom(x, y, z, txt) { const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: texTexto(txt || "💥", "#000", "rgba(0,0,0,0)", 128, 128, 96), transparent: true, depthTest: false })); sp.position.set(x, y, z); sp.scale.set(.9, .9, 1); MB.cena.add(sp); (MB.jogo.boom = MB.jogo.boom || []).push({ sp, t: .35 }); }
+function mbSoco() {
+  const J = MB.jogo, eu = MB.eu; if (MB.modo !== "jogar" || !J || J.fim || J.socoCd > 0) return; J.socoCd = .35; bip(240, .05);
+  const pod = J.pod || {}, forte = pod.soco > 0 || pod.gigante > 0, alc = forte ? 2.6 : 1.8, dano = forte ? 3 : 1, fx = -Math.sin(eu.r), fz = -Math.cos(eu.r);
+  mbBoom(eu.x + fx * .9, eu.y + 1.1, eu.z + fz * .9, "👊");
+  for (const e of MB.inims) { if (!e.vivo) continue; const dx = e.x - eu.x, dz = e.z - eu.z, d = Math.hypot(dx, dz); if (d > alc || Math.abs(e.y - eu.y) > 1.6) continue;
+    if (d > .9 && (dx * fx + dz * fz) / d < .2) continue;
+    e.hp -= dano; e.bate = .2; e.x += fx * 1.4; e.z += fz * 1.4; e.vy = 4; mbBoom(e.x, e.y + 1.2, e.z); bip(160, .08);
+    if (e.hp <= 0) { e.vivo = false; e.morre = .5; J.derrot++; J.pts += 5; bip(520, .1); } }
+}
+function mbMachucar() {
+  const J = MB.jogo, eu = MB.eu, m = MB.mundo; if (J.inv > 0 || J.fim) return; J.inv = 1.3; bip(150, .15); if (navigator.vibrate) try { navigator.vibrate(60); } catch {}
+  if (J.vmax > 0) { J.vidas--; if (J.vidas <= 0) { J.vidas = 0; const temRegra = (m.regras || []).some(r => r[0] === 6); mbEvento(6); if (!J.fim && !temRegra) mbFim(false, "💔 Acabaram as vidas!"); } }
+  else if (m.modo === "fuga") mbFim(false, "👾 Te pegaram!");
+  else mbVoltar("👾 Te pegou! Voltou para a largada.");
+}
+function mbEvento(q, v) {   // aconteceu algo: roda as regras que combinam
+  const J = MB.jogo, m = MB.mundo; if (!J || J.fim || (J.prof || 0) > 2) return;
+  J.prof = (J.prof || 0) + 1;
+  try { (m.regras || []).forEach((r, i) => {
+    if (r[0] !== q) return;
+    if (q === 1 && r[1] !== v) return;
+    if ((q === 2 || q === 3 || q === 4) && v < r[1]) return;
+    if (q !== 1 && q !== 7) { if (J.feitas[i]) return; J.feitas[i] = 1; }
+    mbRegraFazer(r[2], r[3]);
+  }); } finally { J.prof--; }
+}
+function mbRegraFazer(e, v) {
+  const J = MB.jogo, eu = MB.eu; if (!J || J.fim) return;
+  if (e === 0) { const k = mbPodLista()[v]; if (k) { mbDarPoder(k); toast(`${MB_PODERES[k].ic} ${MB_PODERES[k].nome}!`); } }
+  else if (e === 1 || e === 2) { J.abertas[v] = e === 1; mbAplicarPortas(); bip(e === 1 ? 700 : 400, .08); }
+  else if (e === 3) { J.vidas = Math.min(9, J.vidas + 1); J.vmax = Math.max(J.vmax, 1); bip(1000, .06); }
+  else if (e === 4) { J.inv = 0; mbMachucar(); }
+  else if (e === 5) mbVoltar("↩️ Voltou para a largada.");
+  else if (e === 6) { for (let k = 0; k < v; k++) { const a = Math.random() * 7, d = 4 + Math.random() * 3; mbNovoInimigo(Math.max(-19, Math.min(19, eu.x + Math.cos(a) * d)), eu.y + 1, Math.max(-19, Math.min(19, eu.z + Math.sin(a) * d))); }
+    J.totalIni = MB.inims.length; const s = $("mb-soco"); if (s) s.hidden = false; toast("👾 Os inimigos chegaram!"); }
+  else if (e === 7) mbFim(true); else if (e === 8) mbFim(false, "Fim de jogo!");
+  else if (e === 9) toast(MB_FRASES[v] || ""); else if (e === 10) { J.pts += v; bip(1100, .05); }
+}
+{ const _darJ = mbDarPoder; mbDarPoder = function (k) { _darJ(k); mbEvento(7); }; }
+{ const _pularJ = mbPular; mbPular = function () { const eu = MB.eu, J = MB.jogo;
+  if (MB.modo === "jogar" && eu && !eu.noChao && J && !J.fim && J.pod && J.pod.duplo > 0 && !J.duplou) { J.duplou = true; eu.vy = 8; bip(780, .05); return; }
+  return _pularJ(); }; }
+{ const _regJ = mbRegras;
+  mbRegras = function (dt) {
+    const J = MB.jogo, eu = MB.eu, m = MB.mundo, antesMoedas = J.moedas;
+    _regJ(dt); if (J.fim) return;
+    const pod = J.pod || {}; J.inv = Math.max(0, J.inv - dt); J.socoCd = Math.max(0, J.socoCd - dt); J.portCd = Math.max(0, J.portCd - dt); for (const c in J.botCd) J.botCd[c] -= dt;
+    if (eu.noChao) J.duplou = false;
+    const esc = pod.gigante > 0 ? 2 : 1, g = eu.m.g; g.scale.setScalar(g.scale.x + (esc - g.scale.x) * Math.min(1, dt * 6));
+    g.visible = !(pod.invis > 0 && Math.floor(performance.now() / 120) % 2 === 0) && !(J.inv > 0 && Math.floor(performance.now() / 90) % 2 === 0);
+    // ímã de moedas
+    if (pod.ima > 0) for (const b of MB.blocos.values()) if (MB_TIPOS[b.t].k === "moeda" && b.m.visible && Math.hypot(b.p[0] - eu.x, b.p[2] - eu.z) < 5 && Math.abs(b.p[1] - eu.y) < 4) {
+      b.m.visible = false; J.moedas++; bip(1200, .04); if (m.modo === "moedas" && J.moedas >= J.total && J.total) return mbFim(true); }
+    if (J.moedas !== antesMoedas) mbEvento(2, J.moedas);
+    // peças de jogo
+    const pe = eu.noChao ? MB.blocos.get(mbChave(Math.round(eu.x), Math.round(eu.y) - 1, Math.round(eu.z))) : null;
+    if (pe && MB_TIPOS[pe.t].k === "chegada") mbEvento(5);
+    for (const b of MB.blocos.values()) { const T = MB_TIPOS[b.t].k; if (!MB_TIPOS[b.t].jogo || MB_TIPOS[b.t].pega) continue;
+      const perto = Math.abs(eu.x - b.p[0]) < .7 && Math.abs(eu.z - b.p[2]) < .7 && eu.y > b.p[1] - .6 && eu.y < b.p[1] + 1;
+      if (T === "portal" && b.m.userData.gira) b.m.userData.gira.rotation.z += dt * 3;
+      if (!perto) continue;
+      if (T === "coracao" && b.m.visible) { b.m.visible = false; J.vidas = Math.min(9, J.vidas + 1); J.vmax = Math.max(J.vmax, 1); toast("❤️ +1 vida!"); bip(1000, .06); }
+      if (T === "botao" && !(J.botCd[b.c] > 0)) { J.botCd[b.c] = 1.2; const bt = b.m.userData.botao; if (bt) { bt.position.y = .1; setTimeout(() => { bt.position.y = .18; }, 300); } bip(620, .06);
+        const temRegra = (m.regras || []).some(r => r[0] === 1 && r[1] === b.c); mbEvento(1, b.c); if (!temRegra) { J.abertas[b.c] = !J.abertas[b.c]; mbAplicarPortas(); toast(J.abertas[b.c] ? "🚪 As portas abriram!" : "🚪 As portas fecharam!"); } }
+      if (T === "portal" && J.portCd <= 0) { const outros = [...MB.blocos.values()].filter(x => MB_TIPOS[x.t].k === "portal" && x.c === b.c); const i = outros.indexOf(b), dest = outros.length > 1 ? outros[(i + 1) % outros.length] : null;
+        if (dest) { J.portCd = 1.6; eu.x = dest.p[0]; eu.z = dest.p[2]; eu.y = dest.p[1] + .05; eu.vy = 0; bip(1300, .1); } }
+    }
+    // inimigos
+    const vel = [0, 1.6, 2.6, 3.8][m.ini || 2];
+    for (const e of MB.inims) {
+      if (!e.vivo) { e.morre -= dt; e.m.raiz.scale.setScalar(Math.max(.01, e.morre * 2)); e.m.raiz.rotation.z += dt * 8; if (e.morre <= 0 && e.m.raiz.parent) MB.cena.remove(e.m.raiz); continue; }
+      const dx = eu.x - e.x, dz = eu.z - e.z, d = Math.hypot(dx, dz), ve = !(pod.invis > 0) && d < 13;
+      let anda = false;
+      if (ve && d > .6) { const nx = e.x + dx / d * vel * dt, nz = e.z + dz / d * vel * dt; if (!mbBate(nx, e.y, e.z)) e.x = nx; if (!mbBate(e.x, e.y, nz)) e.z = nz; e.r = Math.atan2(-dx, -dz); anda = true; }
+      const ch = mbChaoEm(e.x, e.z, e.y); e.vy -= 20 * dt; e.y += e.vy * dt; if (e.y <= ch) { e.y = ch; e.vy = 0; }
+      if (e.y < -5) { e.vivo = false; e.morre = .01; continue; }
+      e.passo += anda ? dt * 9 : 0; const s = anda ? Math.sin(e.passo) * .7 : 0; e.m.pernaE.rotation.x = s; e.m.pernaD.rotation.x = -s; e.m.bracoE.rotation.x = -1.3 + s * .3; e.m.bracoD.rotation.x = -1.3 - s * .3;
+      e.m.raiz.position.set(e.x, e.y, e.z); e.m.g.rotation.y = e.r; e.bate = Math.max(0, e.bate - dt);
+      e.m.raiz.traverse(o => { if (o.isMesh && o.material && o.material.emissive && !o.material.isMeshBasicMaterial) o.material.emissive.set(e.bate > 0 ? "#aa0000" : "#000000"); });
+      if (e.m.bar) { e.m.bar.scale.x = .8 * e.hp / e.max; e.m.bar.material.color.set(e.hp / e.max > .5 ? "#37d99a" : "#ff4d6d"); }
+      if (d < .85 * esc && Math.abs(e.y - eu.y) < 1.4) { if (pod.gigante > 0) { e.vivo = false; e.morre = .5; J.derrot++; J.pts += 5; mbBoom(e.x, e.y + 1, e.z); bip(520, .1); }
+        else if (pod.escudo > 0) { e.x -= dx / (d || 1) * 1.5; e.z -= dz / (d || 1) * 1.5; } else mbMachucar(); }
+    }
+    if (J.derrot) mbEvento(3, J.derrot);
+    mbEvento(4, J.t);
+    J.boom = (J.boom || []).filter(b => { b.t -= dt; b.sp.position.y += dt; if (b.t > 0) return true; MB.cena.remove(b.sp); return false; });
+    if (J.fim) return;
+    const vivos = MB.inims.filter(e => e.vivo).length;
+    if (m.modo === "luta" && J.totalIni && !vivos) return mbFim(true);
+    if (m.modo === "fuga" && J.t >= m.tempo) return mbFim(true);
+    const hud = $("mb-hud"); if (!hud) return;
+    let t = m.modo === "luta" ? `🥊 👾 ${vivos} de ${J.totalIni}` : m.modo === "fuga" ? `🏃 Aguente: ${Math.ceil(Math.max(0, m.tempo - J.t))} s` : m.modo === "meu" ? `🧩 ⏱️ ${Math.floor(J.t)} s` : hud.textContent;
+    if (J.vmax > 0) t += " · " + (J.vidas <= 5 ? "❤️".repeat(J.vidas) + "🖤".repeat(Math.max(0, Math.min(5, J.vmax) - J.vidas)) : "❤️×" + J.vidas);
+    if (J.pts) t += ` · ⭐ ${J.pts}`; if (["luta", "fuga", "meu"].includes(m.modo) && J.total) t += ` · 🪙 ${J.moedas}/${J.total}`;
+    if (hud.textContent !== t) hud.textContent = t;
+  }; }
+{ const _fimJ = mbFim; mbFim = function (ganhou, motivo) { if (MB.jogo && MB.jogo.fim) return; _fimJ(ganhou, motivo); const J = MB.jogo, f = $("mb-fim");
+  if (f && J && (J.derrot || J.pts)) { const p = document.createElement("p"); p.textContent = `👾 Derrotou ${J.derrot || 0} · ⭐ ${J.pts || 0} pontos`; const h = f.querySelector("h2"); if (h) h.after(p); } }; }
+(function () { const st = document.createElement("style"); st.textContent = `
+.mb-soco{bottom:140px!important;background:#ff4d6d!important;font-size:26px}.mb-regras{color:#fff;padding-left:20px;margin:6px 0}.mb-regras li{margin:6px 0;line-height:1.35}
+.mb-nova{background:rgba(255,255,255,.08);border:2px dashed #ffd23f;border-radius:14px;padding:8px;margin-top:6px}.mb-bolinha{display:inline-block;width:16px;height:16px;border-radius:50%;border:2px solid #0b1b33;vertical-align:middle}`; document.head.appendChild(st); })();
+
 /* ===================== Estúdio: roupas e acessórios criados pelos jogadores (pedido do Andre: "tipo o do Roblox") =====================
    👕 Roupa: pinta o molde em quadradinhos (frente, costas, mangas, calça frente e costas; RP_PARTES) e vê o bonequinho 3D vestido.
       Guardada como texto: um caractere por quadradinho ("." = sem tinta, "0"–"v" = cor de RP_CORES; cores novas só no FIM da lista).
