@@ -651,3 +651,9 @@ Pedido do Andre: quem cria o mundo inventa o jogo da forma dele (exemplo: algué
 - Regras QUANDO → ENTÃO escolhidas em listas (sem digitar), por exemplo "QUANDO apertar o botão vermelho → ENTÃO ganhar o poder Gigante".
 - Tipos de jogo novos: Lutinha, Fuja dos monstros (parecido com pega-pega) e Do meu jeito (as regras decidem quem ganha).
 - Em aberto: lutinha e pique-esconde com amigos ao mesmo tempo (hoje é contra os robôs); desenhar o próprio inimigo (precisaria da aprovação do pai, como as roupas).
+
+## Tela inicial nova (18/12/2026)
+
+- Pedido do Andre (com a foto de outro jogo): "deixa a tela desse jeito". Fundo escuro, barra do lado com Início, Avatar, Estúdio, Amigos, Loja e Missões; amigos em bolinhas com a bolinha verde de online; o bonequinho; o Jogo de Pergunta em destaque com Modo e Jogar; e os outros jogos em cartões grandes (Praça, Pescaria, Esportes, Criar Mundo, Criar personagem, Loja, Missões, Fundos, Regras). Desenho e nomes nossos.
+- Nenhuma regra mudou: são os mesmos botões em outro lugar.
+

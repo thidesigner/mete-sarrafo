@@ -15603,4 +15603,185 @@ Object.assign(acoes, {
 .es-salvar{display:flex;flex-direction:column;gap:8px;align-items:center;margin-top:12px;color:#fff}.es-salvar input{font:inherit;padding:6px 10px;border-radius:10px;border:2px solid #0b1b33}
 .es-ed .chips{justify-content:center}.es-ed .dim{color:#dfe8f5}`; document.head.appendChild(st); })();
 
+
+/* ================= Tela inicial nova (pedido do Andre: "deixa a tela desse jeito", com a foto de outro jogo; desenho nosso) =================
+   Depois que a tela inicial é montada (com todos os acréscimos, inclusive os do modo online), os mesmos botões mudam de lugar:
+   barra do lado, topo com o nome do jogo, amigos em bolinhas e os jogos em cartões grandes. Como os botões são os mesmos,
+   tudo que já funcionava continua funcionando. */
+const MM_JOGOS = {
+  praca: { t: "Praça Central", d: "Ande, brinque e encontre amigos", ic: "⛲", f: ["🎡", "🌳", "🎈"], c: ["#3dd9ff", "#2f6fed"] },
+  pescaria: { t: "Pescaria", d: "Ilhas, barcos e peixes raros", ic: "🎣", f: ["🐟", "⛵", "🐙"], c: ["#2ec4e6", "#0a5c9e"] },
+  esportes: { t: "Esportes", d: "Futebol e basquete com poderes", ic: "⚽", f: ["🏀", "🥅", "⚡"], c: ["#37d99a", "#137a50"] },
+  mundos: { t: "Criar Mundo", d: "Construa e invente o seu jogo", ic: "🧱", f: ["🏰", "👾", "🌀"], c: ["#b07cff", "#5126c9"] },
+  personagens: { t: "Criar personagem", d: "Monte o seu com peças", ic: "🧸", f: ["✨", "🎨", "🖨️"], c: ["#ffd23f", "#e8730c"] },
+  loja: { t: "Loja", d: "Skins, pets, emojis e mais", ic: "🛍️", f: ["👕", "🐶", "💎"], c: ["#ff7eb6", "#c2185b"] },
+  missoes: { t: "Missões", d: "Presente do dia e desafios", ic: "🎯", f: ["🎁", "🪙", "⭐"], c: ["#ff8a5c", "#c0392b"] },
+  fundos: { t: "Fundos", d: "Mude o fundo do jogo", ic: "🖼️", f: ["🌈", "🌌", "🏝️"], c: ["#7ee8fa", "#5b6cf0"] },
+  mais: { t: "Regras e ideias", d: "Como jogar e sugestões", ic: "📜", f: ["💡", "📝", "❓"], c: ["#c9d6e8", "#5d6d85"] }
+};
+const MM_ORDEM = ["praca", "pescaria", "esportes", "mundos", "personagens", "loja", "missoes", "fundos", "mais"];
+function mmCartao(k, badge) {
+  const j = MM_JOGOS[k] || { t: k, d: "", ic: "🎮", f: [], c: ["#5d6d85", "#2b3a52"] };
+  return `<button type="button" class="mm-card" data-a="${k}" aria-label="${esc(j.t)}">
+    <span class="mm-thumb" style="background:linear-gradient(135deg,${j.c[0]},${j.c[1]})" aria-hidden="true">
+      ${j.f.map((e, i) => `<i class="mm-f mm-f${i}">${e}</i>`).join("")}<b class="mm-ic">${j.ic}</b>
+    </span>${badge || ""}
+    <span class="mm-ct"><b>${esc(j.t)}</b><small>${esc(j.d)}</small></span>
+  </button>`;
+}
+function mmAmigosHTML() {
+  if (typeof amigos !== "function" || typeof AMG === "undefined") return "";
+  const lista = [...amigos()].sort((a, b) => (AMG.online[b.codigo] ? 1 : 0) - (AMG.online[a.codigo] ? 1 : 0) || a.nome.localeCompare(b.nome));
+  const ped = typeof pedidos === "function" ? pedidos().length : 0;
+  return `<section class="mm-sec" aria-label="Amigos">
+    <h2 class="mm-h2">Amigos (${lista.length})${ped ? ` <i class="lb-badge mm-ped">${ped} pedido${ped > 1 ? "s" : ""}</i>` : ""}</h2>
+    <div class="mm-amigos">
+      <button type="button" class="mm-amg mm-add" data-a="amigos" aria-label="Adicionar amigo"><span class="mm-bola">👤<b>+</b></span><small>Adicionar</small></button>
+      ${lista.map(a => { const on = AMG.online[a.codigo], nl = typeof naoLidas === "function" ? naoLidas(a.codigo) : 0;
+        return `<button type="button" class="mm-amg" data-a="abrirConversa" data-c="${esc(a.codigo)}" aria-label="${esc(a.nome)}${on ? ", online" : ""}">
+          <span class="mm-bola">${avatarHTML(a.av, a.nome, " mm-av")}${on ? `<i class="mm-on" aria-hidden="true"></i>` : ""}${nl ? `<i class="lb-badge mm-nl">${nl}</i>` : ""}</span><small>${esc(a.nome)}</small></button>`; }).join("")}
+    </div>
+  </section>`;
+}
+function mmNav(temAmigos) {
+  const it = (a, ic, t, extra = "") => `<button type="button" class="mm-nv" data-a="${a}" aria-label="${t}"><span aria-hidden="true">${ic}</span><small>${t}</small>${extra}</button>`;
+  const nome = perfil();
+  const nb = typeof pedidos === "function" ? pedidos().length + (typeof totalNaoLidas === "function" ? totalNaoLidas() : 0) : 0;
+  return `<nav class="mm-nav" aria-label="Menu">
+    <button type="button" class="mm-nv mm-logo" data-a="mmTopo" aria-label="Início"><span aria-hidden="true">MM</span></button>
+    ${it("mmTopo", "🏠", "Início")}
+    ${it("minhasSkins", `<span class="mm-navav">${avatarHTML(avatarDe(nome), nome)}</span>`, "Avatar")}
+    ${it("estudio", "🎨", "Estúdio")}
+    ${temAmigos ? it("amigos", "💬", "Amigos", nb ? `<i class="lb-badge">${nb}</i>` : "") : ""}
+    ${it("loja", "🛍️", "Loja")}
+    ${it("missoes", "🎯", "Missões", temAlgoPraPegar(nome) ? `<i class="lb-badge">!</i>` : "")}
+  </nav>`;
+}
+acoes.mmTopo = () => { const m = document.querySelector(".mm-main"); if (m) m.scrollTo({ top: 0, behavior: "smooth" }); window.scrollTo({ top: 0, behavior: "smooth" }); };
+function lobbyNovo() {
+  const sec = $("app").querySelector("section.lobby");
+  if (!sec || sec.classList.contains("mm") || G.tela !== "lobby") return;
+  const q = s => sec.querySelector(s);
+  const topo = q(".lb-top"), titulo = q(".lb-title"), stage = q(".lb-stage"), baixo = q(".lb-bottom");
+  if (!topo || !titulo || !stage || !baixo) return;
+  const faixas = [];
+  for (let el = topo.nextElementSibling; el && el !== titulo; el = el.nextElementSibling) faixas.push(el);
+  const conts = [...sec.querySelectorAll(":scope > .lb-cont")];
+  const botoes = [...stage.querySelectorAll(".lb-side .lb-btn")];
+  const boneco = q(".lb-boneco"), extrasBoneco = [...stage.querySelectorAll(":scope > .lb-rosto, :scope > .lb-estudio")], nomeEl = q(".lb-nome");
+  const temAmigos = botoes.some(b => b.dataset.a === "amigos");
+  const novo = document.createElement("div");
+  novo.innerHTML = `${mmNav(temAmigos)}
+    <div class="mm-main">
+      <div class="mm-topo"></div>
+      <div class="mm-faixas"></div>
+      ${mmAmigosHTML()}
+      <section class="mm-sec mm-destaque" aria-label="Jogo de Pergunta">
+        <div class="mm-eu"></div>
+        <div class="mm-jogo">
+          <span class="mm-thumb mm-thumb-g" aria-hidden="true"><i class="mm-f mm-f0">🔤</i><i class="mm-f mm-f1">🏐</i><i class="mm-f mm-f2">🏆</i><b class="mm-ic">❓</b></span>
+          <div class="mm-jt"><b>Jogo de Pergunta</b><small>Forca misturada com queimada</small></div>
+          <div class="mm-jbts"></div>
+        </div>
+      </section>
+      <section class="mm-sec" aria-label="Jogos para você">
+        <h2 class="mm-h2">Jogos para você</h2>
+        <div class="mm-grade"></div>
+      </section>
+    </div>`;
+  const nq = s => novo.querySelector(s);
+  // topo: nome do jogo (o mesmo título, os 5 toques continuam valendo) + perfil, moedas e botões
+  titulo.classList.add("mm-titulo"); titulo.innerHTML = "Mega Mundo";
+  nq(".mm-topo").append(titulo, topo);
+  faixas.forEach(f => nq(".mm-faixas").append(f));
+  // bonequinho
+  const eu = nq(".mm-eu");
+  if (boneco) eu.append(boneco);
+  if (extrasBoneco.length) { const d = document.createElement("div"); d.className = "mm-eubts"; extrasBoneco.forEach(b => d.append(b)); eu.append(d); }
+  if (nomeEl) eu.append(nomeEl);
+  // jogar
+  const jb = nq(".mm-jbts");
+  jb.append(baixo); conts.forEach(c => jb.append(c));
+  // cartões dos jogos (os botões antigos viram cartões; o número/etiqueta vai junto)
+  const grade = nq(".mm-grade"), porK = {};
+  botoes.forEach(b => { porK[b.dataset.a] = b; });
+  const ordem = [...MM_ORDEM.filter(k => porK[k]), ...Object.keys(porK).filter(k => !MM_ORDEM.includes(k) && k !== "amigos")];
+  ordem.forEach(k => {
+    const b = porK[k], badge = b.querySelector(".lb-badge, .lb-tag");
+    const t = document.createElement("div"); t.innerHTML = mmCartao(k, badge ? `<span class="mm-badge">${badge.outerHTML}</span>` : "");
+    grade.append(t.firstElementChild);
+  });
+  stage.remove();
+  sec.classList.add("mm");
+  sec.innerHTML = "";
+  while (novo.firstChild) sec.append(novo.firstChild);
+  // liga só os botões novos (os que mudaram de lugar já estão ligados)
+  sec.querySelectorAll(".mm-nav [data-a], .mm-card[data-a], .mm-amigos [data-a]").forEach(el => {
+    el.addEventListener("click", e => { const f = acoes[el.dataset.a]; if (f) f(el, e); });
+  });
+}
+{ const _renderMM = render; render = function () { _renderMM(); if (G.tela === "lobby") try { lobbyNovo(); } catch (e) { console.warn("tela nova", e); } }; }
+(() => { const st = document.createElement("style"); st.textContent = `
+.lobby.mm{flex-direction:row;gap:0;padding:0;background:#16181d;border-color:#0b1b33;min-height:min(800px,calc(100dvh - 40px))}
+.lobby.mm::before{display:none}
+.mm-nav{flex:none;width:74px;background:#101216;border-right:1px solid #262a33;display:flex;flex-direction:column;align-items:center;gap:6px;padding:10px 0;position:sticky;top:0;align-self:stretch}
+.mm-nv{position:relative;display:flex;flex-direction:column;align-items:center;gap:2px;width:64px;padding:8px 0;border:0;border-radius:12px;background:transparent;color:#e8ecf3;cursor:pointer;font:inherit}
+.mm-nv:hover,.mm-nv:focus-visible{background:#262a33}
+.mm-nv>span{font-size:24px;line-height:1}.mm-nv small{font-size:11px;font-weight:700;color:#b8c0cc}
+.mm-nv .lb-badge{position:absolute;top:2px;right:6px}
+.mm-logo>span{display:grid;place-items:center;width:40px;height:40px;border-radius:10px;background:linear-gradient(135deg,#ffd23f,#ff4d6d);color:#16181d;font-family:var(--display);font-size:16px;transform:rotate(-8deg);border:2px solid #fff}
+.mm-navav .lb-avatar{width:30px;height:30px;font-size:16px;border-radius:50%;border-width:2px}
+.mm-main{flex:1;min-width:0;padding:12px 14px 20px;display:flex;flex-direction:column;gap:14px;overflow:hidden}
+.mm-topo{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.mm-topo .lb-top{flex:1 1 300px;min-width:0}
+.lobby.mm .lb-title.mm-titulo{margin:0;font-size:26px;line-height:1;letter-spacing:1px;color:#fff;text-transform:uppercase;text-shadow:none;-webkit-text-stroke:0;transform:none;background:none;cursor:default;user-select:none}
+.lobby.mm .lb-pill{background:#262a33;border-color:#353b47}
+.lobby.mm .lb-som{background:#262a33;border-color:#353b47}
+.mm-faixas:empty{display:none}.mm-faixas{display:flex;flex-direction:column;gap:6px}
+.mm-h2{margin:0 0 8px;font-size:20px;color:#fff;font-weight:800;display:flex;align-items:center;gap:8px}
+.mm-amigos{display:flex;gap:12px;overflow-x:auto;padding-bottom:6px;scrollbar-width:thin}
+.mm-amg{flex:none;display:flex;flex-direction:column;align-items:center;gap:5px;width:78px;border:0;background:none;color:#fff;cursor:pointer;font:inherit;padding:0}
+.mm-amg small{font-size:12px;font-weight:700;max-width:78px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.mm-bola{position:relative;width:70px;height:70px;border-radius:50%;background:#262a33;display:grid;place-items:center;font-size:30px}
+.mm-add .mm-bola{border:2px dashed #5d6675}.mm-add .mm-bola b{position:absolute;right:12px;bottom:10px;font-size:20px;color:#37d99a}
+.mm-bola .lb-avatar.mm-av{width:66px;height:66px;border-radius:50%;font-size:32px;border-width:3px}
+.mm-on{position:absolute;right:2px;bottom:4px;width:16px;height:16px;border-radius:50%;background:#37d99a;border:3px solid #16181d}
+.mm-nl{position:absolute;top:-2px;right:-2px}
+.mm-destaque{display:flex;gap:14px;align-items:stretch;flex-wrap:wrap}
+.mm-eu{flex:1 1 180px;max-width:260px;background:radial-gradient(circle at 50% 70%,#2b3550,#1d2028);border-radius:16px;padding:8px;display:flex;flex-direction:column;align-items:center;position:relative}
+.lobby.mm .lb-boneco{width:100%;max-width:210px;position:relative;margin:0}
+.mm-eubts{position:absolute;right:8px;top:8px;display:flex;flex-direction:column;gap:6px}
+.lobby.mm .mm-eubts .lb-rosto,.lobby.mm .mm-eubts .lb-estudio{position:static;margin:0}
+.lobby.mm .lb-nome{position:static;margin-top:2px}
+.mm-jogo{flex:2 1 260px;background:#1d2028;border-radius:16px;overflow:hidden;display:flex;flex-direction:column}
+.mm-jogo .mm-thumb{height:120px;border-radius:0}
+.mm-thumb-g{background:linear-gradient(135deg,#ff4d6d,#ffb347)}
+.mm-jt{padding:10px 12px 0;color:#fff;display:flex;flex-direction:column}.mm-jt b{font-size:20px}.mm-jt small{color:#b8c0cc;font-weight:700}
+.mm-jbts{padding:10px 12px 12px;display:flex;flex-direction:column;gap:8px}
+.lobby.mm .mm-jbts .lb-bottom{margin:0}
+.lobby.mm .mm-jbts .lb-cont{margin:0;width:100%}
+.mm-grade{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:12px}
+.mm-card{position:relative;display:flex;flex-direction:column;border:0;background:none;padding:0;cursor:pointer;color:#fff;text-align:left;font:inherit;border-radius:14px;transition:transform .12s}
+.mm-card:hover,.mm-card:focus-visible{transform:translateY(-3px)}
+.mm-thumb{position:relative;display:block;width:100%;aspect-ratio:16/10;border-radius:14px;overflow:hidden}
+.mm-thumb::after{content:"";position:absolute;inset:0;background:repeating-linear-gradient(135deg,rgba(255,255,255,.08) 0 14px,transparent 14px 28px)}
+.mm-ic{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);font-size:54px;filter:drop-shadow(0 4px 0 rgba(0,0,0,.25));z-index:1}
+.mm-f{position:absolute;font-style:normal;font-size:24px;opacity:.85;z-index:1;animation:mmFlut 3s ease-in-out infinite}
+.mm-f0{left:9%;top:12%}.mm-f1{right:10%;top:18%;animation-delay:-1s}.mm-f2{left:18%;bottom:10%;animation-delay:-2s}
+@keyframes mmFlut{50%{transform:translateY(-6px) rotate(6deg)}}
+@media (prefers-reduced-motion:reduce){.mm-f{animation:none}}
+.mm-ct{display:flex;flex-direction:column;padding:6px 2px 0}.mm-ct b{font-size:15px}.mm-ct small{font-size:12px;color:#b8c0cc;font-weight:700}
+.mm-badge{position:absolute;top:6px;right:6px;z-index:2}.mm-badge .lb-tag,.mm-badge .lb-badge{position:static;transform:none}
+@media (max-width:560px){
+  .lobby.mm{flex-direction:column-reverse;justify-content:flex-end}
+  .mm-nav{position:fixed;left:0;right:0;bottom:0;top:auto;width:auto;box-shadow:0 -4px 14px rgba(0,0,0,.4);flex-direction:row;justify-content:space-around;border-right:0;border-top:1px solid #262a33;padding:4px;z-index:5}
+  .mm-logo{display:none}.mm-nv{width:auto;flex:1;padding:6px 0}
+  .mm-main{padding:10px 10px 84px}
+  .lobby.mm .lb-boneco{max-width:170px}
+  .lobby.mm .lb-title.mm-titulo{font-size:22px;width:100%}
+  .mm-grade{grid-template-columns:repeat(2,1fr);gap:10px}
+  .mm-eu{max-width:none}
+  .mm-ic{font-size:44px}
+}`; document.head.appendChild(st); })();
+
 </script>
