@@ -11935,6 +11935,291 @@ addEventListener("keydown", e => { if (!PRACA.on || PRACA.modo !== "pesca" || PR
 .bt-card i{display:block;height:9px;border-radius:6px;background:rgba(127,127,127,.25);overflow:hidden;margin:5px 0 3px}.bt-card i b{display:block;height:100%;background:linear-gradient(90deg,#ffd23f,#37d99a)}
 .pr-itens button{position:relative}.hi-n{position:absolute;left:4px;top:2px;font-size:9px;font-style:normal;opacity:.7}
 .pr-xpb{position:absolute;left:8px;bottom:190px;padding:4px 10px;border-radius:999px;background:rgba(11,27,51,.72);color:#fff;font-size:12px;z-index:6}.pr-xpb.on{background:rgba(55,217,154,.9);color:#0b1b33;font-weight:800}`; document.head.appendChild(st); })();
+/* ===================== Bonequinho de blocos (pedido do Andre: "o personagem é redondo, poucos detalhes"; estilo blocos) =====================
+   3D: a cabeça vira um cubo arredondado (a geometria continua sendo a SphereGeometry de raio .2, só que deformada, então quem procura a cabeça
+   pelo raio continua achando) e ganha um rosto desenhado (rostoBloco: olhos com brilho, sobrancelhas, bochechas e boca).
+   Os enfeites que ficam na cabeça (chapéus, óculos, máscaras) crescem um pouco para caber no cubo.
+   Tela inicial e loja: o bonequinho aparece em 3D (foto3D/lobby3D); sem o three.js volta o desenho 2D.
+   2D da partida: cabeça quadrada com rosto. */
+function cuboArredondado(geo, R, mistura) {
+  const pos = geo.attributes.position, v = new THREE.Vector3();
+  for (let i = 0; i < pos.count; i++) { v.fromBufferAttribute(pos, i).normalize(); const m = Math.max(Math.abs(v.x), Math.abs(v.y), Math.abs(v.z)) || 1;
+    pos.setXYZ(i, (v.x * (1 - mistura) + v.x / m * mistura) * R, (v.y * (1 - mistura) + v.y / m * mistura) * R, (v.z * (1 - mistura) + v.z / m * mistura) * R); }
+  pos.needsUpdate = true; geo.computeVertexNormals(); return geo;
+}
+const ROSTO_TEX = {};
+function rostoBloco(boca, cor) {
+  const k = (boca ? "b" : "s") + (cor || ""); if (ROSTO_TEX[k]) return ROSTO_TEX[k];
+  return ROSTO_TEX[k] = texturaCanvas(128, 128, c => {
+    c.clearRect(0, 0, 128, 128);
+    c.fillStyle = "rgba(255,120,120,.35)"; for (const x of [30, 98]) { c.beginPath(); c.ellipse(x, 78, 11, 7, 0, 0, 7); c.fill(); }   // bochechas
+    for (const x of [42, 86]) {
+      c.fillStyle = "#ffffff"; c.beginPath(); c.ellipse(x, 56, 12, 15, 0, 0, 7); c.fill();
+      c.fillStyle = cor || "#2a1a10"; c.beginPath(); c.ellipse(x + 1, 59, 8, 10, 0, 0, 7); c.fill();
+      c.fillStyle = "#0b0b14"; c.beginPath(); c.ellipse(x + 1, 60, 4.5, 6, 0, 0, 7); c.fill();
+      c.fillStyle = "#ffffff"; c.beginPath(); c.arc(x + 4, 54, 3.2, 0, 7); c.fill(); c.beginPath(); c.arc(x - 2, 64, 1.6, 0, 7); c.fill();
+    }
+    c.strokeStyle = "#2a1a10"; c.lineCap = "round"; c.lineWidth = 5;
+    c.beginPath(); c.moveTo(30, 34); c.quadraticCurveTo(42, 27, 54, 33); c.moveTo(74, 33); c.quadraticCurveTo(86, 27, 98, 34); c.stroke();   // sobrancelhas
+    if (boca) { c.fillStyle = "#5a1a1a"; c.beginPath(); c.moveTo(48, 86); c.quadraticCurveTo(64, 108, 80, 86); c.quadraticCurveTo(64, 92, 48, 86); c.fill();
+      c.fillStyle = "#ff8a8a"; c.beginPath(); c.ellipse(64, 96, 7, 3.5, 0, 0, 7); c.fill(); }
+  });
+}
+const _modeloBonecoBloco = modeloBoneco3D;
+modeloBoneco3D = function (p) {
+  const m = _modeloBonecoBloco(p);
+  try {
+    if (p.ficha || !(p.humano || roboVestido(p))) return m;
+    const cab = m.g.children.find(o => o.geometry && o.geometry.parameters && o.geometry.parameters.radius === .2 && o.position.y > 1.2); if (!cab) return m;
+    cuboArredondado(cab.geometry, .19, .55); cab.userData.cubo = true;
+    const k = skinBase(p.skin || "classico");
+    for (const o of [...cab.children]) {
+      const pa = o.geometry && o.geometry.parameters;
+      if (pa && pa.radius === .03 && Math.abs(o.position.z + .18) < .01) { cab.remove(o); continue; }   // olhos antigos (bolinhas)
+      if (o.geometry && o.geometry.type === "TorusGeometry" && pa.radius === .055) { cab.remove(o); continue; }   // boca antiga (vai no rosto)
+      if (o.material && o.material.side === THREE.BackSide) continue;   // brilho da versão Neon (já acompanha a cabeça)
+      if (o.position.y > -.16 && o.position.length() < .45) { o.position.multiplyScalar(1.12); o.scale.multiplyScalar(1.16); }   // enfeite da cabeça: cresce para caber no cubo
+    }
+    const rosto = new THREE.Mesh(new THREE.PlaneGeometry(.34, .34), new THREE.MeshLambertMaterial({ map: rostoBloco(!SEM_BOCA.has(k)), transparent: true, depthWrite: false }));
+    rosto.position.set(0, -.005, -.192); rosto.rotation.y = Math.PI; rosto.renderOrder = 2; cab.add(rosto);
+    // gola da camisa e linha do meio (dá cara de roupa de verdade)
+    const corpo = m.g.children.find(o => o.geometry && o.geometry.parameters && o.geometry.parameters.width === .42 && o.geometry.parameters.height === .5);
+    if (corpo && k === "classico") {
+      const escuro = new THREE.Color(p.cor).multiplyScalar(.7);
+      const gola = new THREE.Mesh(new THREE.BoxGeometry(.2, .05, .02), new THREE.MeshLambertMaterial({ color: escuro })); gola.position.set(0, .23, -.13); corpo.add(gola);
+      const bolso = new THREE.Mesh(new THREE.BoxGeometry(.09, .08, .012), new THREE.MeshLambertMaterial({ color: escuro })); bolso.position.set(.1, .06, -.134); corpo.add(bolso);
+      const cintoC = new THREE.Mesh(new THREE.BoxGeometry(.43, .05, .27), new THREE.MeshLambertMaterial({ color: "#3a2a20" })); cintoC.position.y = -.22; corpo.add(cintoC);
+    }
+  } catch (e) { console.error(e); }
+  return m;
+};
+/* ---------- 3D na tela inicial e na loja ---------- */
+const BL3 = { r: null, cena: null, cam: null, chave: "", mod: null, fotos: {} };
+function bl3Iniciar() {
+  if (BL3.r) return true; if (typeof THREE === "undefined") return false;
+  try { BL3.r = new THREE.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true }); } catch (e) { BL3.r = null; return false; }
+  BL3.r.setPixelRatio(1); BL3.r.setSize(400, 400, false); BL3.r.setClearColor(0x000000, 0);
+  const s = new THREE.Scene(); BL3.cena = s;
+  s.add(new THREE.HemisphereLight("#ffffff", "#6a7a9a", .95)); const sol = new THREE.DirectionalLight("#fff4dd", .7); sol.position.set(-2, 4, -5); s.add(sol);
+  const tras = new THREE.DirectionalLight("#9fd3ff", .35); tras.position.set(3, 2, 4); s.add(tras);
+  BL3.cam = new THREE.PerspectiveCamera(30, 1, .1, 50); BL3.cam.position.set(0, 1.02, -3.25); BL3.cam.lookAt(0, .86, 0);
+  return true;
+}
+function bl3Limpar(g) { if (!g) return; BL3.cena.remove(g); g.traverse(o => { if (o.geometry) o.geometry.dispose(); }); }
+function bl3Modelo(p, comPet) {
+  const k = [p.rosto, p.skin, p.cor, p.pele, p.ficha ? JSON.stringify(p.ficha).length + (p.ficha.id || "") : "", comPet ? p.pet : ""].join("|");
+  if (k === BL3.chave && BL3.mod) return BL3.mod;
+  bl3Limpar(BL3.mod && BL3.mod.raiz); BL3.chave = k;
+  const m = modeloBoneco3D(p), raiz = new THREE.Group(); raiz.add(m.g || m);
+  if (comPet && p.pet) { const pg = pet3D(p.pet, p.skin); if (pg) { pg.position.set(-.72, 0, .1); pg.rotation.y = .5; raiz.add(pg); } }
+  BL3.cena.add(raiz); BL3.mod = Object.assign({}, m, { raiz }); return BL3.mod;
+}
+function bl3Render(p, t, comPet) {
+  if (!bl3Iniciar()) return null;
+  const m = bl3Modelo(p, comPet), g = m.g || m.raiz;
+  g.rotation.y = Math.sin(t * .7) * .45; g.position.y = Math.sin(t * 2.2) * .012;
+  if (m.bracoD && !p.ficha) { const onda = (t % 6) < 1.6; m.bracoD.rotation.z = onda ? 2.5 + Math.sin(t * 9) * .35 : Math.sin(t * 1.3) * .05; m.bracoD.rotation.x = 0; }
+  if (m.bracoE && !p.ficha) m.bracoE.rotation.z = -Math.sin(t * 1.3) * .05;
+  g.traverse(o => { if (o.userData && o.userData.gira) o.rotation.y = t * 2; if (o.userData && o.userData.abana) o.rotation.z = Math.sin(t * 4) * .2; });
+  BL3.r.render(BL3.cena, BL3.cam); return BL3.r.domElement;
+}
+function foto3D(p) {   // foto parada (para os cartões da loja), guardada por skin
+  const k = p.skin + "|" + p.cor + "|" + p.rosto; if (BL3.fotos[k]) return BL3.fotos[k];
+  const cv = bl3Render(p, 3, false); if (!cv) return null;
+  const f = document.createElement("canvas"); f.width = 400; f.height = 400; f.getContext("2d").drawImage(cv, 0, 0); BL3.chave = ""; bl3Limpar(BL3.mod && BL3.mod.raiz); BL3.mod = null;
+  return BL3.fotos[k] = f;
+}
+const _desenharBonecoBloco = desenharBoneco2;
+desenharBoneco2 = function (c, p, ph) {
+  const cv = c.canvas;
+  if (p.i === -1 && cv && (cv.id === "lb-canvas" || cv.classList.contains("sk-prev")) && !(p.ficha && cv.classList.contains("sk-prev"))) {
+    try {
+      const img = cv.id === "lb-canvas" ? bl3Render(p, performance.now() / 1000, true) : foto3D(p);
+      if (img) { c.save(); c.setTransform(1, 0, 0, 1, 0, 0);
+        if (cv.id === "lb-canvas") { const k = cv.width / 200; c.drawImage(img, 14 * k, 6 * k, 172 * k, 172 * k); }
+        else { const s = cv.height * 1.02; c.drawImage(img, (cv.width - s) / 2, -cv.height * .04, s, s); }
+        c.restore(); return; }
+    } catch (e) { console.error(e); }
+  }
+  if (!p.ficha && (p.humano || roboVestido(p))) return desenharBonecoQuadrado(c, p, ph);
+  return _desenharBonecoBloco(c, p, ph);
+};
+// 2D: desenha o boneco normal e troca a cabeça redonda por uma quadrada com rosto (antes dos enfeites da skin)
+function desenharBonecoQuadrado(c, p, ph) {
+  const arc0 = c.arc, x = p.x, y = p.y; let pulou = false;
+  c.arc = function (cx, cy, r, a0, a1, ccw) {   // a cabeça redonda (raio 15 no centro x, y-34) vira quadrado
+    if (!pulou && r === 15 && Math.abs(cx - x) < .01 && Math.abs(cy - (y - 34)) < .01 && a0 === 0) { pulou = true; c.arc = arc0;
+      const cor = c.fillStyle; c.closePath(); c.beginPath(); c.fillStyle = cor;
+      if (c.roundRect) c.roundRect(x - 15.5, y - 50, 31, 31, 7); else c.rect(x - 15.5, y - 50, 31, 31); c.fill();
+      c.fillStyle = "rgba(0,0,0,.12)"; c.fillRect(x - 15.5, y - 23, 31, 4);   // sombrinha embaixo da cabeça
+      c.fillStyle = "rgba(255,120,120,.35)"; c.beginPath(); c.ellipse(x - 10, y - 29, 3.5, 2.2, 0, 0, 7); c.ellipse(x + 10, y - 29, 3.5, 2.2, 0, 0, 7); c.fill();
+      c.fillStyle = "#fff"; c.beginPath(); c.ellipse(x - 6, y - 37, 3.6, 4.4, 0, 0, 7); c.ellipse(x + 6, y - 37, 3.6, 4.4, 0, 0, 7); c.fill();
+      c.beginPath(); c.fillStyle = cor; return; }   // o resto (olhos e boca do desenho antigo) continua por cima
+    return arc0.call(this, cx, cy, r, a0, a1, ccw);
+  };
+  try { return _desenharBonecoBloco(c, p, ph); } finally { c.arc = arc0; }
+}
+/* ===================== Rosto personalizado (pedido do Andre: "carinha personalizada igual a do Roblox"; "nem todo mundo gosta de cara fofa") =====================
+   O rosto é um código "olhos.boca.sobrancelha.extra" (números de ROSTO_PARTES). Prontos em ROSTOS_PRONTOS (fofo, legal, bravo, sério, maluco...).
+   Peças com preço (moedas do jogo) ficam em G.inv[nome].rostoPecas (ex.: "o7"); o rosto usado em G.inv[nome].rosto.
+   Vai na Praça como "ro" (online.js confere com rostoValido). Robôs vestidos ganham um rosto pronto sorteado pelo nome.
+   Tela: TELAS.rostos (botão 😀 ao lado do bonequinho na tela inicial e em Minhas skins). Desenho: desenharRosto(c, cod, boca) em 128x128. */
+const ROSTO_PARTES = {
+  o: [["Normal", 0], ["Felizes", 0], ["Piscadinha", 0], ["Brilhantes", 0], ["Bravos", 0], ["Sério", 0], ["Sono", 0], ["Descolado", 0], ["Robô", 60], ["Estrela", 100], ["Coração", 100], ["Tonto", 80], ["Monstro", 120], ["Fogo", 150]],
+  b: [["Sorriso", 0], ["Sorrisinho", 0], ["Sorrisão", 0], ["Surpreso", 0], ["Reta", 0], ["Bravo", 0], ["Sorriso de lado", 0], ["Língua", 40], ["Dentuço", 40], ["Gatinho", 60], ["Vampiro", 80], ["Monstro", 100], ["Zíper", 80]],
+  s: [["Normal", 0], ["Nenhuma", 0], ["Bravas", 0], ["Preocupadas", 0], ["Grossas", 0], ["Levantada", 0]],
+  x: [["Nada", 0], ["Bochechas", 0], ["Sardas", 0], ["Bigode", 50], ["Curativo", 30], ["Óculos", 50], ["Óculos escuros", 80], ["Pintura de guerreiro", 80], ["Cicatriz", 60], ["Lágrima de rir", 40]] };
+const ROSTO_NOMES = { o: "👀 Olhos", b: "👄 Boca", s: "〰️ Sobrancelha", x: "✨ Enfeite" };
+const ROSTO_PADRAO = "0.0.0.1";
+const ROSTOS_PRONTOS = [["fofo", "🥰", "Fofo", "3.0.0.1"], ["legal", "😎", "Legal", "7.6.5.6"], ["bravo", "😠", "Bravo", "4.5.2.0"], ["serio", "😐", "Sério", "5.4.4.0"], ["maluco", "🤪", "Maluco", "2.7.5.0"],
+  ["sono", "😴", "Sono", "6.3.3.0"], ["guerreiro", "🥷", "Guerreiro", "4.4.2.7"], ["robo", "🤖", "Robô", "8.12.1.0"], ["vampiro", "🧛", "Vampiro", "4.10.2.8"], ["monstro", "👾", "Monstro", "12.11.1.0"], ["gatinho", "🐱", "Gatinho", "1.9.0.1"], ["estrela", "🤩", "Estrela", "9.2.0.1"]];
+function rostoPartes(cod) { const v = String(cod || "").split(".").map(n => parseInt(n, 10)); return ["o", "b", "s", "x"].map((k, i) => Number.isInteger(v[i]) && v[i] >= 0 && v[i] < ROSTO_PARTES[k].length ? v[i] : +ROSTO_PADRAO.split(".")[i]); }
+function rostoValido(cod) { return typeof cod === "string" && /^\d{1,2}\.\d{1,2}\.\d{1,2}\.\d{1,2}$/.test(cod) && rostoPartes(cod).join(".") === cod; }
+function rostoPecasDe(n) { const iv = (G.inv || {})[n] || {}; return Array.isArray(iv.rostoPecas) ? iv.rostoPecas : []; }
+function temPecaRosto(n, k, i) { return !ROSTO_PARTES[k][i][1] || rostoPecasDe(n).includes(k + i); }
+function rostoTemTudo(n, cod) { const p = rostoPartes(cod); return ["o", "b", "s", "x"].every((k, i) => temPecaRosto(n, k, p[i])); }
+function rostoDe(n) { const r = ((G.inv || {})[n] || {}).rosto; return rostoValido(r) && rostoTemTudo(n, r) ? r : ROSTO_PADRAO; }
+function rostoRobo(nome) { let h = 0; for (const ch of String(nome || "")) h = (h * 31 + ch.charCodeAt(0)) >>> 0; return ROSTOS_PRONTOS[h % ROSTOS_PRONTOS.length][3]; }
+/* ---------- desenho (128x128, rosto olhando para a frente) ---------- */
+function desenharRosto(c, cod, comBoca) {
+  const [o, b, s, x] = rostoPartes(cod), esc = "#2a1a10", L = (w) => { c.lineWidth = w; c.lineCap = "round"; c.lineJoin = "round"; c.strokeStyle = esc; };
+  const elip = (cx, cy, rx, ry, cor) => { c.fillStyle = cor; c.beginPath(); c.ellipse(cx, cy, rx, ry, 0, 0, 7); c.fill(); };
+  // enfeites que ficam por baixo
+  if (x === 1) for (const cx of [30, 98]) elip(cx, 78, 11, 7, "rgba(255,120,120,.38)");
+  if (x === 2) { c.fillStyle = "rgba(150,80,40,.55)"; for (const [a, d] of [[26, 70], [34, 76], [30, 82], [94, 70], [102, 76], [98, 82], [40, 72], [88, 72]]) { c.beginPath(); c.arc(a, d, 2.2, 0, 7); c.fill(); } }
+  if (x === 7) { c.fillStyle = "rgba(220,30,40,.75)"; for (const cx of [26, 102]) for (let i = 0; i < 2; i++) c.fillRect(cx - 10, 66 + i * 9, 20, 4.5); c.fillStyle = "rgba(30,30,40,.7)"; c.fillRect(56, 14, 16, 4); }
+  if (x === 8) { c.strokeStyle = "rgba(120,40,40,.75)"; c.lineWidth = 3; c.beginPath(); c.moveTo(92, 36); c.lineTo(104, 74); c.stroke(); c.lineWidth = 2; for (const t of [.25, .5, .75]) { const yy = 36 + 38 * t, xx = 92 + 12 * t; c.beginPath(); c.moveTo(xx - 5, yy + 1); c.lineTo(xx + 5, yy - 2); c.stroke(); } }
+  // olhos
+  const olhoNormal = (cx, grande) => { elip(cx, 56, grande ? 14 : 12, grande ? 17 : 15, "#fff"); elip(cx + 1, 59, grande ? 10 : 8, grande ? 12 : 10, "#3a2416"); elip(cx + 1, 60, 4.5, 6, "#0b0b14");
+    elip(cx + 4, 54, grande ? 4.5 : 3.2, grande ? 4.5 : 3.2, "#fff"); elip(cx - 2, 64, 1.7, 1.7, "#fff"); if (grande) elip(cx - 4, 50, 2, 2, "#fff"); };
+  for (const [i, cx] of [[0, 42], [1, 86]]) {
+    if (o === 0) olhoNormal(cx); else if (o === 3) olhoNormal(cx, true);
+    else if (o === 1) { L(6); c.beginPath(); c.moveTo(cx - 11, 60); c.quadraticCurveTo(cx, 46, cx + 11, 60); c.stroke(); }
+    else if (o === 2) { if (i === 0) olhoNormal(cx); else { L(6); c.beginPath(); c.moveTo(cx - 11, 58); c.quadraticCurveTo(cx, 50, cx + 11, 58); c.moveTo(cx - 8, 52); c.lineTo(cx - 13, 47); c.stroke(); } }
+    else if (o === 4) { elip(cx, 58, 12, 11, "#fff"); elip(cx + (i ? -2 : 2), 60, 6, 7, "#0b0b14"); c.fillStyle = "#e8b48a"; c.beginPath(); if (i === 0) { c.moveTo(cx - 16, 42); c.lineTo(cx + 16, 54); c.lineTo(cx + 16, 42); } else { c.moveTo(cx + 16, 42); c.lineTo(cx - 16, 54); c.lineTo(cx - 16, 42); } c.fill(); c.fillStyle = "rgba(0,0,0,0)"; }
+    else if (o === 5) { elip(cx, 58, 6, 6.5, "#0b0b14"); elip(cx + 2, 56, 1.8, 1.8, "#fff"); }
+    else if (o === 6) { elip(cx, 60, 12, 9, "#fff"); elip(cx + 1, 63, 6, 5, "#0b0b14"); c.fillStyle = "rgba(200,140,110,1)"; c.fillRect(cx - 13, 49, 26, 9); L(4); c.beginPath(); c.moveTo(cx - 12, 58); c.lineTo(cx + 12, 58); c.stroke(); }
+    else if (o === 7) { elip(cx, 60, 12, 8, "#fff"); elip(cx + 3, 61, 6, 6, "#0b0b14"); L(5); c.beginPath(); c.moveTo(cx - 13, 54); c.lineTo(cx + 13, 53); c.stroke(); elip(cx + 5, 59, 1.8, 1.8, "#fff"); }
+    else if (o === 8) { c.fillStyle = "#0b1b33"; c.fillRect(cx - 13, 46, 26, 22); c.fillStyle = "#2bd9ff"; c.shadowColor = "#2bd9ff"; c.shadowBlur = 10; c.fillRect(cx - 8, 51, 16, 12); c.shadowBlur = 0; }
+    else if (o === 9) { c.fillStyle = "#ffd23f"; c.strokeStyle = "#b8860b"; c.lineWidth = 2; c.beginPath(); for (let k = 0; k < 10; k++) { const r = k % 2 ? 6 : 15, a = -Math.PI / 2 + k * Math.PI / 5; c.lineTo(cx + Math.cos(a) * r, 57 + Math.sin(a) * r); } c.closePath(); c.fill(); c.stroke(); }
+    else if (o === 10) { c.fillStyle = "#ff3b6b"; c.beginPath(); c.moveTo(cx, 70); c.bezierCurveTo(cx - 20, 56, cx - 12, 40, cx, 50); c.bezierCurveTo(cx + 12, 40, cx + 20, 56, cx, 70); c.fill(); elip(cx - 5, 50, 3, 2.5, "rgba(255,255,255,.7)"); }
+    else if (o === 11) { elip(cx, 57, 13, 14, "#fff"); L(3); c.beginPath(); for (let a = 0; a < 14; a += .3) { const r = a * .8; c.lineTo(cx + Math.cos(a) * r, 57 + Math.sin(a) * r); } c.stroke(); }
+    else if (o === 13) { c.fillStyle = "#ff7a1a"; c.shadowColor = "#ff5a00"; c.shadowBlur = 12; c.beginPath(); c.moveTo(cx - 12, 66); c.quadraticCurveTo(cx - 14, 50, cx - 6, 42); c.quadraticCurveTo(cx - 4, 52, cx, 46); c.quadraticCurveTo(cx + 4, 38, cx + 6, 44); c.quadraticCurveTo(cx + 14, 52, cx + 12, 66); c.closePath(); c.fill(); c.shadowBlur = 0; elip(cx, 60, 6, 6, "#fff3b0"); }
+  }
+  if (o === 12) { elip(64, 56, 24, 22, "#fff"); elip(64, 58, 14, 15, "#7a1fa8"); elip(64, 59, 6, 12, "#0b0b14"); elip(71, 51, 4, 4, "#fff"); L(4); c.beginPath(); c.ellipse(64, 56, 24, 22, 0, 0, 7); c.stroke(); }
+  // sobrancelhas
+  L(s === 4 ? 9 : 5);
+  if (s === 0 || s === 4) { c.beginPath(); c.moveTo(30, 34); c.quadraticCurveTo(42, 27, 54, 33); c.moveTo(74, 33); c.quadraticCurveTo(86, 27, 98, 34); c.stroke(); }
+  if (s === 2) { c.beginPath(); c.moveTo(28, 28); c.lineTo(56, 40); c.moveTo(100, 28); c.lineTo(72, 40); c.stroke(); }
+  if (s === 3) { c.beginPath(); c.moveTo(28, 38); c.lineTo(54, 28); c.moveTo(100, 38); c.lineTo(74, 28); c.stroke(); }
+  if (s === 5) { c.beginPath(); c.moveTo(30, 34); c.lineTo(54, 34); c.moveTo(74, 30); c.quadraticCurveTo(86, 18, 98, 26); c.stroke(); }
+  // boca
+  if (comBoca !== false) {
+    const bx = 64, by = 90;
+    if (b === 0) { c.fillStyle = "#5a1a1a"; c.beginPath(); c.moveTo(48, 86); c.quadraticCurveTo(64, 108, 80, 86); c.quadraticCurveTo(64, 92, 48, 86); c.fill(); elip(64, 96, 7, 3.5, "#ff8a8a"); }
+    else if (b === 1) { L(5); c.beginPath(); c.moveTo(52, 88); c.quadraticCurveTo(64, 98, 76, 88); c.stroke(); }
+    else if (b === 2) { c.fillStyle = "#5a1a1a"; c.beginPath(); c.moveTo(42, 84); c.quadraticCurveTo(64, 116, 86, 84); c.closePath(); c.fill(); c.fillStyle = "#fff"; c.fillRect(46, 84, 36, 7); elip(64, 101, 9, 4, "#ff8a8a"); }
+    else if (b === 3) { elip(bx, 93, 8, 10, "#5a1a1a"); }
+    else if (b === 4) { L(5); c.beginPath(); c.moveTo(50, 92); c.lineTo(78, 92); c.stroke(); }
+    else if (b === 5) { L(5); c.beginPath(); c.moveTo(50, 98); c.quadraticCurveTo(64, 86, 78, 98); c.stroke(); }
+    else if (b === 6) { L(5); c.beginPath(); c.moveTo(50, 93); c.quadraticCurveTo(68, 96, 80, 84); c.stroke(); }
+    else if (b === 7) { c.fillStyle = "#5a1a1a"; c.beginPath(); c.moveTo(48, 86); c.quadraticCurveTo(64, 104, 80, 86); c.closePath(); c.fill(); c.fillStyle = "#ff5a7a"; c.beginPath(); c.ellipse(68, 100, 8, 11, -.2, 0, 7); c.fill(); L(2); c.strokeStyle = "#c0304a"; c.beginPath(); c.moveTo(68, 94); c.lineTo(68, 104); c.stroke(); }
+    else if (b === 8) { L(5); c.beginPath(); c.moveTo(48, 86); c.quadraticCurveTo(64, 98, 80, 86); c.stroke(); c.fillStyle = "#fff"; c.strokeStyle = esc; c.lineWidth = 2; for (const xx of [58, 66]) { c.fillRect(xx, 91, 7, 10); c.strokeRect(xx, 91, 7, 10); } }
+    else if (b === 9) { L(4); c.beginPath(); c.moveTo(50, 88); c.quadraticCurveTo(57, 98, 64, 88); c.quadraticCurveTo(71, 98, 78, 88); c.stroke(); c.lineWidth = 2; for (const sd of [-1, 1]) for (const dy of [-4, 2]) { c.beginPath(); c.moveTo(64 + sd * 22, 84 + dy); c.lineTo(64 + sd * 40, 80 + dy * 1.6); c.stroke(); } }
+    else if (b === 10) { c.fillStyle = "#5a1a1a"; c.beginPath(); c.moveTo(46, 86); c.quadraticCurveTo(64, 100, 82, 86); c.closePath(); c.fill(); c.fillStyle = "#fff"; for (const xx of [52, 72]) { c.beginPath(); c.moveTo(xx, 87); c.lineTo(xx + 4, 100); c.lineTo(xx + 8, 88); c.fill(); } }
+    else if (b === 11) { c.fillStyle = "#3a0a1a"; c.beginPath(); c.moveTo(38, 84); c.quadraticCurveTo(64, 120, 90, 84); c.closePath(); c.fill(); c.fillStyle = "#fff"; for (let k = 0; k < 6; k++) { const xx = 42 + k * 8; c.beginPath(); c.moveTo(xx, 84); c.lineTo(xx + 4, 94); c.lineTo(xx + 8, 84); c.fill(); } }
+    else if (b === 12) { c.fillStyle = "#9aa3ad"; c.fillRect(44, 88, 40, 8); c.fillStyle = "#5a6474"; for (let k = 0; k < 8; k++) c.fillRect(46 + k * 5, 86, 2, 12); c.fillStyle = "#ffd23f"; c.fillRect(82, 86, 6, 12); }
+  }
+  // enfeites que ficam por cima
+  if (x === 3) { c.fillStyle = "#3a2416"; c.beginPath(); c.moveTo(64, 80); c.quadraticCurveTo(46, 74, 34, 86); c.quadraticCurveTo(48, 84, 64, 86); c.quadraticCurveTo(80, 84, 94, 86); c.quadraticCurveTo(82, 74, 64, 80); c.fill(); }
+  if (x === 4) { c.save(); c.translate(30, 76); c.rotate(-.6); c.fillStyle = "#f5d0a8"; c.fillRect(-12, -5, 24, 10); c.fillStyle = "#e0b088"; c.fillRect(-4, -5, 8, 10); c.restore(); }
+  if (x === 5) { c.strokeStyle = "#2a2a3a"; c.lineWidth = 4; for (const cx of [42, 86]) { c.beginPath(); c.arc(cx, 57, 17, 0, 7); c.stroke(); } c.beginPath(); c.moveTo(59, 55); c.lineTo(69, 55); c.stroke(); }
+  if (x === 6) { c.fillStyle = "#111318"; for (const cx of [42, 86]) { c.beginPath(); if (c.roundRect) c.roundRect(cx - 18, 46, 36, 22, 6); else c.rect(cx - 18, 46, 36, 22); c.fill(); } c.fillRect(56, 50, 16, 5); c.fillStyle = "rgba(255,255,255,.35)"; c.fillRect(28, 50, 10, 4); c.fillRect(72, 50, 10, 4); }
+  if (x === 9) { elip(24, 72, 5, 8, "#7fd3ff"); elip(104, 72, 5, 8, "#7fd3ff"); }
+}
+const ROSTO_TEX2 = {};
+rostoBloco = function (boca, cor, cod) {   // agora com o rosto escolhido
+  cod = rostoValido(cod) ? cod : ROSTO_PADRAO; const k = cod + (boca ? "b" : "s"); if (ROSTO_TEX2[k]) return ROSTO_TEX2[k];
+  return ROSTO_TEX2[k] = texturaCanvas(128, 128, c => { c.clearRect(0, 0, 128, 128); desenharRosto(c, cod, boca); });
+};
+let ROSTO_PROX = null;   // rosto de quem está sendo montado agora (pracaModelo)
+{ const _mbRosto = modeloBoneco3D;
+  modeloBoneco3D = function (p) {
+    const m = _mbRosto(p);
+    try { if (p.ficha || !(p.humano || roboVestido(p))) return m;
+      const cod = rostoValido(p.rosto) ? p.rosto : ROSTO_PROX ? ROSTO_PROX : p.humano && p.nome && G.inv && G.inv[p.nome] ? rostoDe(p.nome) : !p.humano ? rostoRobo(p.nome) : ROSTO_PADRAO;
+      const cab = m.g.children.find(o => o.userData && o.userData.cubo); if (!cab) return m;
+      const rosto = cab.children.find(o => o.material && o.material.map && o.geometry && o.geometry.parameters && o.geometry.parameters.width === .34);
+      if (rosto) { rosto.material.map = rostoBloco(!SEM_BOCA.has(skinBase(p.skin || "classico")), null, cod); rosto.material.needsUpdate = true; }
+    } catch (e) { console.error(e); }
+    return m;
+  }; }
+{ const _prModeloRosto = pracaModelo;
+  pracaModelo = function (info) { ROSTO_PROX = info && rostoValido(info.ro) ? info.ro : null; try { return _prModeloRosto(info); } finally { ROSTO_PROX = null; } }; }
+{ const _meuInfoRosto = meuInfoPraca; meuInfoPraca = function () { const i = _meuInfoRosto(); i.ro = rostoDe(perfil()); return i; }; }
+{ const _trocarMeuRosto = pracaTrocarMeu; pracaTrocarMeu = function () { const eu = PRACA.eu; if (eu && eu.rosto !== rostoDe(perfil())) { eu.chave = ""; eu.rosto = rostoDe(perfil()); } return _trocarMeuRosto(); }; }
+// na tela inicial e na loja: o rosto de quem está jogando
+{ const _dbRosto = desenharBoneco2;
+  desenharBoneco2 = function (c, p, ph) { const cv = c.canvas; if (p.i === -1 && cv && (cv.id === "lb-canvas" || cv.id === "ro-prev" || cv.classList.contains("sk-prev"))) p.rosto = RO.teste || rostoDe(perfil()); return _dbRosto(c, p, ph); }; }
+/* ---------- tela de montar o rosto ---------- */
+const RO = { aba: "o", teste: null, raf: null };
+TELAS.rostos = () => {
+  const nome = perfil(), atual = RO.teste || rostoDe(nome), p = rostoPartes(atual), faltam = ["o", "b", "s", "x"].filter((k, i) => !temPecaRosto(nome, k, p[i])), custo = faltam.reduce((s, k) => s + ROSTO_PARTES[k][p[["o", "b", "s", "x"].indexOf(k)]][1], 0);
+  return `<section data-fundo="${fundoAtual()}" class="bgf lobby" aria-label="Montar o rosto">
+    <div class="lb-top"><button class="lb-pill" data-a="rostoVoltar">← Voltar</button><span class="lb-pill"><span class="lb-coin" aria-hidden="true">$</span>${Math.round(G.banco[nome] || 0)}</span></div>
+    <h1 class="lb-title" style="font-size:34px">Meu rosto</h1>
+    <div class="ro-palco"><canvas id="ro-prev" aria-label="Seu bonequinho com o rosto"></canvas><canvas id="ro-zoom" aria-hidden="true"></canvas></div>
+    <div class="ro-acoes">${atual === rostoDe(nome) ? `<span class="ro-ok">✔ Você está usando este rosto</span>`
+      : faltam.length ? `<button class="btn ok" data-a="rostoComprar">Comprar e usar · <span class="lb-coin" aria-hidden="true">$</span>${custo}</button>` : `<button class="btn ok" data-a="rostoUsar">✔ Usar este rosto</button>`}
+      ${RO.teste && RO.teste !== rostoDe(nome) ? `<button class="btn ghost small" data-a="rostoDesfazer">Voltar ao meu</button>` : ""}</div>
+    <h2 class="lb-secao" style="color:#fff;text-align:center">⚡ Rostos prontos</h2>
+    <div class="ro-grade">${ROSTOS_PRONTOS.map(([k, ic, n, cod]) => `<button class="ro-item" data-a="rostoTestar" data-cod="${cod}" aria-pressed="${atual === cod}"><canvas class="ro-mini" data-cod="${cod}"></canvas><small>${ic} ${n}</small></button>`).join("")}</div>
+    <h2 class="lb-secao" style="color:#fff;text-align:center">✏️ Montar o meu</h2>
+    <div class="chips" style="justify-content:center">${Object.entries(ROSTO_NOMES).map(([k, n]) => `<button class="chip pick" data-a="rostoAba" data-k="${k}" aria-pressed="${RO.aba === k}">${n}</button>`).join("")}</div>
+    <div class="ro-grade">${ROSTO_PARTES[RO.aba].map(([n, preco], i) => { const pp = p.slice(); pp[["o", "b", "s", "x"].indexOf(RO.aba)] = i; const cod = pp.join(".");
+      const ver = RO.aba === "o" && (pp[3] === 5 || pp[3] === 6) ? [pp[0], pp[1], pp[2], 0].join(".") : cod;   // óculos escondem os olhos: na figurinha dos olhos, sem óculos
+      return `<button class="ro-item" data-a="rostoTestar" data-cod="${cod}" aria-pressed="${p[["o", "b", "s", "x"].indexOf(RO.aba)] === i}"><canvas class="ro-mini" data-cod="${ver}"></canvas><small>${n}</small>${preco && !temPecaRosto(nome, RO.aba, i) ? `<i class="ro-preco"><span class="lb-coin" aria-hidden="true">$</span>${preco}</i>` : ""}</button>`; }).join("")}</div>
+  </section>`;
+};
+acoes.rostos = () => { RO.teste = null; ir("rostos"); };
+acoes.rostoVoltar = () => { RO.teste = null; ir("lobby"); };
+acoes.rostoAba = el => { RO.aba = el.dataset.k; render(); };
+acoes.rostoTestar = el => { if (rostoValido(el.dataset.cod)) { RO.teste = el.dataset.cod; bip(700, .03); render(); } };
+acoes.rostoDesfazer = () => { RO.teste = null; render(); };
+acoes.rostoUsar = () => { const n = perfil(), cod = RO.teste; if (!cod || !rostoTemTudo(n, cod)) return; G.inv[n] = G.inv[n] || { vidas: 0 }; G.inv[n].rosto = cod; RO.teste = null; salvar(); toast("😀 Rosto novo!"); render(); };
+acoes.rostoComprar = () => {
+  const n = perfil(), cod = RO.teste; if (!cod) return; const p = rostoPartes(cod), faltam = ["o", "b", "s", "x"].map((k, i) => [k, p[i]]).filter(([k, i]) => !temPecaRosto(n, k, i));
+  const custo = faltam.reduce((s, [k, i]) => s + ROSTO_PARTES[k][i][1], 0); if ((G.banco[n] || 0) < custo) { toast("Faltam moedas"); return; }
+  G.banco[n] = Math.round((G.banco[n] - custo) * 10) / 10; G.inv[n] = G.inv[n] || { vidas: 0 }; G.inv[n].rostoPecas = rostoPecasDe(n).concat(faltam.map(([k, i]) => k + i));
+  G.inv[n].rosto = cod; RO.teste = null; salvar(); toast("😀 Comprou e já está usando!"); bip(880, .08); render();
+};
+function desenharRostosMini() {
+  const pele = A_PELE[0];
+  document.querySelectorAll("canvas.ro-mini").forEach(cv => { if (cv._feito === cv.dataset.cod) return; cv._feito = cv.dataset.cod; cv.width = cv.height = 128; const c = cv.getContext("2d");
+    c.fillStyle = pele; if (c.roundRect) { c.beginPath(); c.roundRect(4, 4, 120, 120, 26); c.fill(); } else c.fillRect(4, 4, 120, 120); desenharRosto(c, cv.dataset.cod, true); });
+  const z = $("ro-zoom"); if (z) { z.width = z.height = 128; const c = z.getContext("2d"); c.fillStyle = pele; if (c.roundRect) { c.beginPath(); c.roundRect(4, 4, 120, 120, 26); c.fill(); } else c.fillRect(4, 4, 120, 120); desenharRosto(c, RO.teste || rostoDe(perfil()), true); }
+  const cv = $("ro-prev"); if (!cv) return; cancelAnimationFrame(RO.raf);
+  const nome = perfil(), boneco = vestir({ i: -1, nome: "", humano: true, cor: A_CORES[0], pele: A_PELE[0], vidas: 0, x: 100, y: 120, passo: 0, flash: 0 }, skinDe(nome)); boneco.pet = null;
+  const quadro = ts => { const el = $("ro-prev"); if (!el || G.tela !== "rostos") return; const px = Math.round(el.clientWidth * (devicePixelRatio || 1)); if (!px) { RO.raf = requestAnimationFrame(quadro); return; }
+    if (el.width !== px) { el.width = el.height = px; } const c = el.getContext("2d"); c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, px, px);
+    boneco.rosto = RO.teste || rostoDe(nome); const img = typeof bl3Render === "function" ? bl3Render(boneco, ts / 1000, false) : null;
+    if (img) c.drawImage(img, -px * .35, -px * .02, px * 1.7, px * 1.7); else { c.setTransform(px / 200, 0, 0, px / 200, 0, 0); desenharBoneco2(c, boneco, {}); }   // de perto: só cabeça e peito
+    RO.raf = requestAnimationFrame(quadro); };
+  RO.raf = requestAnimationFrame(quadro);
+}
+{ const _renderRosto = render; render = function () { const r = _renderRosto.apply(this, arguments); try { if (G.tela === "rostos") desenharRostosMini(); } catch (e) { console.error(e); } return r; }; }
+// botão 😀 ao lado do bonequinho na tela inicial e em Minhas skins
+{ const _lobbyRosto = TELAS.lobby; TELAS.lobby = () => _lobbyRosto().replace('<span class="lb-trocar" aria-hidden="true">👕</span></button>', '<span class="lb-trocar" aria-hidden="true">👕</span></button><button type="button" class="lb-rosto" data-a="rostos" aria-label="Mudar o rosto">😀</button>'); }
+{ const _minhasRosto = TELAS.minhasSkins; TELAS.minhasSkins = () => _minhasRosto().replace('<h1 class="lb-title" style="font-size:38px">Minhas skins</h1>', '<h1 class="lb-title" style="font-size:38px">Minhas skins</h1><button class="btn ok" data-a="rostos" style="align-self:center;width:auto">😀 Mudar o rosto</button>'); }
+(function () { const st = document.createElement("style"); st.textContent = `
+.lb-rosto{position:absolute;left:calc(50% + min(140px,28%) - 46px);bottom:calc(20% + 4px);width:38px;height:38px;display:grid;place-items:center;background:#7fd3ff;border:2px solid #0b1b33;border-radius:50%;font-size:20px;box-shadow:0 3px 0 #0b1b33;cursor:pointer;z-index:2;padding:0}
+.ro-palco{position:relative;width:min(300px,80%);margin:0 auto}.ro-palco #ro-prev{width:100%;aspect-ratio:1;display:block;border-radius:24px;background:radial-gradient(circle at 50% 40%,rgba(127,211,255,.35),rgba(11,27,51,.2))}
+.ro-palco #ro-zoom{position:absolute;right:-6px;bottom:-6px;width:31%;aspect-ratio:1;border-radius:18px;border:3px solid #0b1b33;background:#fff;box-shadow:0 3px 0 #0b1b33}
+.ro-acoes{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin:10px 0}.ro-ok{color:#37d99a;font-weight:800}
+.ro-grade{display:grid;grid-template-columns:repeat(auto-fill,minmax(78px,1fr));gap:8px}
+.ro-item{position:relative;background:rgba(11,27,51,.65);border:2px solid #0b1b33;border-radius:16px;padding:6px 4px;display:flex;flex-direction:column;align-items:center;gap:3px;cursor:pointer;color:#fff}
+.ro-item[aria-pressed="true"]{background:#ffd23f;color:#0b1b33;box-shadow:0 0 10px #ffd23f}.ro-item small{font-size:11px;font-weight:800;line-height:1.1;text-align:center}
+.ro-mini{width:58px;height:58px}.ro-preco{position:absolute;top:2px;right:2px;font-style:normal;font-size:11px;font-weight:800;background:#0b1b33;color:#ffd23f;border-radius:10px;padding:1px 5px}`; document.head.appendChild(st); })();
 </script>
 
 <script>
@@ -14385,4 +14670,260 @@ passoPesca2 = function (dt, t) { _passoPesca2Telao(dt, t); try { passoTelaoMundo
 .mb-pincel{align-items:center;color:#fff;font-size:12px;font-weight:800}.mb-pincel button{border:2px solid #0b1b33;border-radius:10px;background:#fff;color:#0b1b33;padding:4px 8px;font-weight:800;cursor:pointer}.mb-pincel button[aria-pressed="true"]{background:#ffd23f}
 .mb-pubrow{align-items:center;flex-wrap:wrap;gap:6px;margin-top:6px}.mb-pubtag{font-size:13px;font-weight:800;color:#37d99a}.mb-pubtag.mb-priv{color:#c8d3e0}
 .mb-pergunta{background:linear-gradient(135deg,rgba(122,92,255,.85),rgba(47,128,237,.85))!important;color:#fff}.mb-pergunta h3{margin:0 0 6px}`; document.head.appendChild(st); })();
+/* ===================== Construir 3: setas do Studio, objetos e mundo bonito (pedido do Andre: "construção melhor tipo a do Roblox") =====================
+   Peça selecionada ganha setas coloridas para arrastar (como no Studio): ✋ Mover (setas vermelha X, verde Y e azul Z),
+   📏 Tamanho (bolinhas em cada lado; o outro lado fica parado), 🔄 Girar (anel: arrastar para o lado gira de 45° em 45°).
+   Passo da grade 1, ½ ou ¼; 📋 Duplicar; desfazer/refazer também para as formas (op "F" com a lista antes e depois).
+   🪑 Objetos: formas novas (MB_FORMAS com obj) montadas em OBJ_MB (porta, janela, cerca, mesa, cadeira, cama, sofá, poste, flor, arbusto,
+   pedra, baú, degraus, telhado, arco, carro, palmeira, cogumelo); a cor escolhida pinta a parte principal. Porta, flor e arbusto deixam passar
+   (MB_PASSA); degraus funcionam como rampa (MB_RAMPAS). Mais 8 cores no fim de MB_CORES.
+   Mundo bonito: céu com degradê, sol e nuvens, chão com textura, grade só na construção, blocos com borda de luz, formas de plástico brilhante
+   e sombras (só quando o mundo tem até 700 peças, para não pesar no celular). */
+MB_CORES.push("#8a5a2b", "#ff9ecf", "#7fd3ff", "#1f7a3a", "#ffc58a", "#9aa3ad", "#111318", "#efe2c4");
+const MB_OBJ = [["porta", "🚪", "Porta"], ["janela", "🪟", "Janela"], ["cerca", "🚧", "Cerca"], ["mesa", "🍽️", "Mesa"], ["cadeira", "🪑", "Cadeira"], ["cama", "🛏️", "Cama"],
+  ["sofa", "🛋️", "Sofá"], ["poste", "🏮", "Poste"], ["flor", "🌷", "Flor"], ["arbusto", "🌿", "Arbusto"], ["rocha", "🪨", "Pedra"], ["bau", "🧰", "Baú"],
+  ["degraus", "🪜", "Degraus"], ["telhado", "🏠", "Telhado"], ["arco", "⛩️", "Arco"], ["carro", "🚗", "Carro"], ["palmeira", "🌴", "Palmeira"], ["cogumelo", "🍄", "Cogumelo"]];
+for (const [k, ic, nome] of MB_OBJ) if (!MB_FORMAS.some(f => f.k === k)) MB_FORMAS.push({ k, ic, nome, obj: true });
+const MB_PASSA = new Set(["porta", "flor", "arbusto"]), MB_RAMPAS = new Set(["rampa", "degraus"]);
+MB_CATS.splice(3, 0, { k: "objetos", ic: "🪑", nome: "Objetos" });
+/* ---------- objetos (cada um cabe num cubo de 1, de -.5 a .5) ---------- */
+function objMB(s, cor) {
+  const g = new THREE.Group(), mats = {};
+  const M = (c, ex) => mats[c + (ex ? JSON.stringify(ex) : "")] = mats[c + (ex ? JSON.stringify(ex) : "")] || new THREE.MeshPhongMaterial(Object.assign({ color: c, shininess: 25 }, ex || {}));
+  const box = (w, h, d, x, y, z, c, ex) => { const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), M(c, ex)); m.position.set(x, y, z); g.add(m); return m; };
+  const cil = (r1, r2, h, x, y, z, c, n = 12) => { const m = new THREE.Mesh(new THREE.CylinderGeometry(r1, r2, h, n), M(c)); m.position.set(x, y, z); g.add(m); return m; };
+  const esf = (r, x, y, z, c) => { const m = new THREE.Mesh(new THREE.SphereGeometry(r, 14, 10), M(c)); m.position.set(x, y, z); g.add(m); return m; };
+  const madeira = "#9a6a3a", escuro = "#3a2a20";
+  switch (s) {
+    case "porta": box(1, 1, .12, 0, 0, 0, cor); box(.8, .38, .02, 0, .22, -.07, "#ffffff", { transparent: true, opacity: .25 }); box(.8, .38, .02, 0, -.22, -.07, "#000000", { transparent: true, opacity: .12 }); esf(.05, .32, 0, -.1, "#ffd23f"); break;
+    case "janela": box(1, .1, .14, 0, .45, 0, cor); box(1, .1, .14, 0, -.45, 0, cor); box(.1, 1, .14, -.45, 0, 0, cor); box(.1, 1, .14, .45, 0, 0, cor); box(.06, .8, .1, 0, 0, 0, cor); box(.8, .06, .1, 0, 0, 0, cor);
+      box(.8, .8, .03, 0, 0, 0, "#bfe8ff", { transparent: true, opacity: .4 }); break;
+    case "cerca": for (const x of [-.4, 0, .4]) { box(.12, .9, .1, x, -.05, 0, cor); const p = new THREE.Mesh(new THREE.ConeGeometry(.085, .14, 4), M(cor)); p.position.set(x, .47, 0); p.rotation.y = Math.PI / 4; g.add(p); } box(1, .1, .06, 0, .2, .02, cor); box(1, .1, .06, 0, -.25, .02, cor); break;
+    case "mesa": box(1, .1, 1, 0, .45, 0, cor); for (const [x, z] of [[-.42, -.42], [.42, -.42], [-.42, .42], [.42, .42]]) box(.1, .9, .1, x, -.05, z, cor); box(.5, .03, .5, 0, .515, 0, "#ffffff"); break;
+    case "cadeira": box(.8, .1, .8, 0, 0, 0, cor); box(.8, .5, .1, 0, .3, .35, cor); for (const [x, z] of [[-.35, -.35], [.35, -.35], [-.35, .35], [.35, .35]]) box(.08, .5, .08, x, -.25, z, cor); break;
+    case "cama": box(1, .3, 1, 0, -.25, 0, madeira); box(.96, .18, .96, 0, -.02, 0, cor); box(.6, .12, .25, 0, .12, .32, "#ffffff"); box(1, .7, .08, 0, -.1, .48, madeira); break;
+    case "sofa": box(1, .35, .9, 0, -.25, 0, cor); box(1, .55, .25, 0, .05, .33, cor); for (const x of [-.45, .45]) box(.12, .5, .9, x, -.15, 0, cor); for (const x of [-.22, .22]) box(.4, .1, .55, x, -.02, -.1, "#ffffff", { transparent: true, opacity: .25 }); break;
+    case "poste": cil(.05, .07, 1, 0, 0, 0, "#2a2f3a"); cil(.08, .12, .08, 0, -.46, 0, "#2a2f3a"); { const l = esf(.13, 0, .44, 0, cor); l.material = new THREE.MeshBasicMaterial({ color: cor });
+      const br = new THREE.Sprite(new THREE.SpriteMaterial({ map: brilhoTextura("rgba(255,240,170,1)"), transparent: true, depthWrite: false, blending: THREE.AdditiveBlending })); br.scale.set(1.1, 1.1, 1); br.position.y = .44; g.add(br); } break;
+    case "flor": cil(.025, .025, .6, 0, -.2, 0, "#2f9d3a"); for (let i = 0; i < 6; i++) { const a = i / 6 * Math.PI * 2; esf(.1, Math.cos(a) * .12, .17, Math.sin(a) * .12, cor); } esf(.08, 0, .19, 0, "#ffd23f");
+      for (const s2 of [-1, 1]) { const f = esf(.07, s2 * .08, -.2, 0, "#3fb34a"); f.scale.set(1.6, .4, .8); } break;
+    case "arbusto": esf(.38, 0, -.1, 0, cor); esf(.28, .25, -.2, .1, cor); esf(.28, -.25, -.2, -.05, cor); esf(.24, 0, .12, .05, cor); for (const [x, y, z] of [[.2, .05, -.25], [-.15, .15, -.28], [.05, -.25, -.35]]) esf(.05, x, y, z, "#ff4d6d"); break;
+    case "rocha": { const m = new THREE.Mesh(new THREE.DodecahedronGeometry(.5, 0), M(cor)); m.scale.set(1, .8, .9); m.rotation.set(.3, .5, .1); m.position.y = -.08; g.add(m); break; }
+    case "bau": box(1, .55, .7, 0, -.22, 0, cor); { const t = new THREE.Mesh(new THREE.CylinderGeometry(.35, .35, 1, 16, 1, false, 0, Math.PI), M(cor)); t.rotation.z = Math.PI / 2; t.position.y = .05; g.add(t); }
+      for (const x of [-.4, .4]) box(.06, .9, .72, x, -.05, 0, "#ffd23f"); box(.14, .16, .04, 0, .02, -.36, "#ffd23f"); break;
+    case "degraus": for (let i = 0; i < 4; i++) box(.25, (i + 1) / 4, 1, -.375 + i * .25, -.5 + (i + 1) / 8, 0, cor); break;
+    case "telhado": { const sh = new THREE.Shape([new THREE.Vector2(-.5, -.5), new THREE.Vector2(.5, -.5), new THREE.Vector2(0, .5)]);
+      const geo = new THREE.ExtrudeGeometry(sh, { depth: 1, bevelEnabled: false }); geo.translate(0, 0, -.5); const m = new THREE.Mesh(geo, M(cor)); g.add(m);
+      for (const s2 of [-1, 1]) { const tj = box(.74, .04, 1.04, s2 * .25, 0, 0, "#7a2a1a"); tj.rotation.z = -s2 * Math.atan2(1, .5); } break; }
+    case "arco": for (const x of [-.4, .4]) box(.18, 1, .18, x, 0, 0, cor); box(1.1, .12, .24, 0, .44, 0, cor); box(.9, .08, .16, 0, .25, 0, cor); break;
+    case "carro": box(1, .3, .5, 0, -.2, 0, cor); box(.55, .25, .46, -.05, .07, 0, cor); box(.5, .2, .47, -.05, .08, 0, "#bfe8ff", { transparent: true, opacity: .55 });
+      for (const [x, z] of [[-.32, -.25], [.32, -.25], [-.32, .25], [.32, .25]]) { const r = cil(.13, .13, .1, x, -.37, z, "#1b1b1b", 14); r.rotation.x = Math.PI / 2; }
+      for (const z of [-.15, .15]) box(.03, .06, .08, .5, -.18, z, "#fff3b0", { emissive: "#806a20" }); break;
+    case "palmeira": { for (let i = 0; i < 5; i++) cil(.06 - i * .004, .065 - i * .004, .2, Math.sin(i * .4) * .06, -.4 + i * .2, 0, "#a0784a", 8);
+      for (let i = 0; i < 6; i++) { const a = i / 6 * Math.PI * 2, f = box(.45, .02, .12, Math.cos(a) * .22, .45, Math.sin(a) * .22, cor); f.rotation.y = -a; f.rotation.z = -.35; }
+      for (const [x, z] of [[.05, .03], [-.04, .05], [0, -.05]]) esf(.05, x, .38, z, "#6b4423"); break; }
+    case "cogumelo": cil(.12, .16, .5, 0, -.25, 0, "#f4ead6"); { const c = new THREE.Mesh(new THREE.SphereGeometry(.45, 18, 10, 0, Math.PI * 2, 0, Math.PI / 2), M(cor)); c.position.y = 0; g.add(c); }
+      for (const [x, y, z] of [[.2, .25, -.2], [-.18, .3, -.15], [0, .4, .1], [.28, .15, .15], [-.3, .12, .12]]) esf(.06, x, y, z, "#ffffff"); break;
+    default: box(1, 1, 1, 0, 0, 0, cor);
+  }
+  return g;
+}
+{ const _formaMeshObj = formaMesh;
+  formaMesh = function (f) {
+    const def = MB_FORMAS.find(x => x.k === f.s);
+    if (!def || !def.obj) { const m = _formaMeshObj(f); if (m.material && m.material.isMeshLambertMaterial) { const c = m.material.color.clone(); m.material = new THREE.MeshPhongMaterial({ color: c, shininess: 45, specular: "#333333" }); } mbSombra(m); return m; }
+    const m = objMB(f.s, MB_CORES[f.c] || "#ffffff");
+    m.position.set(f.p[0], f.p[1] + f.e[1] / 2, f.p[2]); m.scale.set(f.e[0], f.e[1], f.e[2]); m.rotation.y = f.r * Math.PI / 4; m.userData.forma = f; MB.cena.add(m); mbSombra(m); return m;
+  }; }
+const OBJ_PADRAO = { porta: [1, 2, .25], janela: [1, 1, .25], cerca: [1, 1, .25], cama: [1.2, .6, 2], sofa: [2, .8, 1], poste: [.6, 2.5, .6], flor: [.6, .7, .6], mesa: [1.2, .8, 1.2], cadeira: [.7, .9, .7],
+  degraus: [2, 1, 1.5], telhado: [3, 1.25, 3], arco: [2.5, 2.5, .6], carro: [2.5, 1.25, 1.25], palmeira: [2, 3.5, 2], cogumelo: [1, 1, 1], bau: [1, .75, .75], rocha: [1, 1, 1], arbusto: [1.25, 1, 1.25] };
+{ const _formaPorObj = formaPor;
+  formaPor = function (s, p, c) { const f = _formaPorObj(s, p, c); if (f && OBJ_PADRAO[s]) { f.e = OBJ_PADRAO[s].slice(); f.r = (Math.round(MB.yaw / (Math.PI / 2)) * 2 + 8) % 8; formaRefazer(f); mbGuardar(); } return f; }; }
+/* colisão: porta, flor e arbusto deixam passar; degraus são como rampa */
+mbBate = function (x, y, z) {
+  for (const dx of [-.3, .3]) for (const dz of [-.3, .3]) for (const dy of [.6, 1.1, 1.65]) if (mbSolido(x + dx, y + dy, z + dz)) return true;
+  for (const f of MB.formas) { if (MB_RAMPAS.has(f.s) || MB_PASSA.has(f.s)) continue; const c = formaCaixa(f); if (x + .3 > c.x0 && x - .3 < c.x1 && z + .3 > c.z0 && z - .3 < c.z1 && y + 1.65 > c.y0 && y + .6 < c.y1) return true; }
+  return false;
+};
+mbChaoEm = function (x, z, y) {
+  let h = 0; const by = Math.floor(y + .55) - 1;
+  for (const dx of [-.28, .28]) for (const dz of [-.28, .28]) for (let k = by; k >= Math.max(0, by - 3); k--) if (mbSolido(x + dx, k + .5, z + dz)) { h = Math.max(h, k + 1); break; }
+  for (const f of MB.formas) { if (MB_PASSA.has(f.s)) continue;
+    if (MB_RAMPAS.has(f.s)) { const hr = alturaRampa(f, x, z); if (hr !== null && hr <= y + .55) h = Math.max(h, hr); continue; }
+    const c = formaCaixa(f); if (x + .28 > c.x0 && x - .28 < c.x1 && z + .28 > c.z0 && z - .28 < c.z1 && c.y1 <= y + .55) h = Math.max(h, c.y1); }
+  return h;
+};
+/* ---------- desfazer/refazer das formas ---------- */
+function mbFormasSnap() { return JSON.stringify(MB.formas.map(f => ({ s: f.s, p: f.p, e: f.e, r: f.r, c: f.c }))); }
+function mbFormasRestaurar(js) { for (const f of MB.formas) MB.cena.remove(f.m); MB.formas = JSON.parse(js).map(d => { const f = { s: d.s, p: d.p.slice(), e: d.e.slice(), r: d.r, c: d.c }; f.m = formaMesh(f); return f; }); }
+function mbMarcarFormas(antes) { const depois = mbFormasSnap(); if (antes === depois) return; MB.desf.push([["F", antes, depois]]); if (MB.desf.length > 60) MB.desf.shift(); MB.refaz = []; mbPaleta(); }
+{ const _ops = mbAplicarOps;
+  mbAplicarOps = function (ops, inverso) { const bl = ops.filter(o => o[0] !== "F"), fo = ops.find(o => o[0] === "F"); if (bl.length) _ops(bl, inverso);
+    if (fo) { mbFormasRestaurar(inverso ? fo[1] : fo[2]); MB.sel = null; mbSelBarra(); mbGuardar(); } }; }
+{ const _tocarF = mbTocar; mbTocar = function (e) { const antes = mbFormasSnap(); const r = _tocarF(e); mbMarcarFormas(antes); return r; }; }
+/* ---------- setas do Studio ---------- */
+MB.ferr = "mover"; MB.passo = .5;
+const MB_EIXOS = [[1, 0, 0, "#ff3b3b"], [0, 1, 0, "#2fd65a"], [0, 0, 1, "#3d8bff"]];
+function mbAlcasMontar() {
+  const g = new THREE.Group(); g.visible = false; g.renderOrder = 10; MB.cena.add(g);
+  const mat = c => new THREE.MeshBasicMaterial({ color: c, depthTest: false, transparent: true, opacity: .95 });
+  const marca = (o, info) => { o.renderOrder = 10; o.userData.alca = info; return o; };
+  const setas = [], bolas = [];
+  for (let i = 0; i < 3; i++) for (const s of [1, -1]) {
+    const [x, y, z, c] = MB_EIXOS[i], a = new THREE.Group();
+    const haste = marca(new THREE.Mesh(new THREE.CylinderGeometry(.05, .05, .7, 8), mat(c)), { i, s }); haste.position.y = .35;
+    const ponta = marca(new THREE.Mesh(new THREE.ConeGeometry(.16, .32, 14), mat(c)), { i, s }); ponta.position.y = .82;
+    const pega = marca(new THREE.Mesh(new THREE.SphereGeometry(.34, 8, 6), new THREE.MeshBasicMaterial({ visible: false })), { i, s }); pega.position.y = .7;   // área maior para o dedo
+    a.add(haste, ponta, pega); a.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), new THREE.Vector3(x * s, y * s, z * s)); g.add(a); setas.push({ g: a, i, s });
+    const b = new THREE.Group(), bola = marca(new THREE.Mesh(new THREE.SphereGeometry(.17, 14, 10), mat(c)), { i, s, tam: true }), pb = marca(new THREE.Mesh(new THREE.SphereGeometry(.36, 8, 6), new THREE.MeshBasicMaterial({ visible: false })), { i, s, tam: true });
+    b.add(bola, pb); g.add(b); bolas.push({ g: b, i, s });
+  }
+  const anel = marca(new THREE.Mesh(new THREE.TorusGeometry(1, .06, 8, 48), mat("#ffd23f")), { gira: true }); anel.rotation.x = Math.PI / 2;
+  const anelPega = marca(new THREE.Mesh(new THREE.TorusGeometry(1, .3, 6, 32), new THREE.MeshBasicMaterial({ visible: false })), { gira: true }); anelPega.rotation.x = Math.PI / 2;
+  const anelG = new THREE.Group(); anelG.add(anel, anelPega); g.add(anelG);
+  MB.alcas = { g, setas, bolas, anelG };
+}
+function mbEixoLocal(f, i) {   // eixo da peça (com o giro) no mundo
+  if (i === 1) return new THREE.Vector3(0, 1, 0); const a = f.r * Math.PI / 4;
+  return i === 0 ? new THREE.Vector3(Math.cos(a), 0, -Math.sin(a)) : new THREE.Vector3(Math.sin(a), 0, Math.cos(a));
+}
+function mbCentro(f) { return new THREE.Vector3(f.p[0], f.p[1] + (f.s === "placa" ? f.e[1] * .1 : f.e[1] / 2), f.p[2]); }
+function mbAlcasPasso() {
+  const A = MB.alcas, f = MB.sel; if (!A) return;
+  A.g.visible = !!(f && MB.modo === "construir" && f.m && f.m.parent); if (!A.g.visible) return;
+  const c = mbCentro(f), k = Math.max(.5, Math.min(2.2, MB.cam.position.distanceTo(c) / 9)), hy = (f.s === "placa" ? f.e[1] * .2 : f.e[1]) / 2;
+  A.g.position.copy(c);
+  for (const s of A.setas) { s.g.visible = MB.ferr === "mover"; if (!s.g.visible) continue; const d = MB_EIXOS[s.i], meio = s.i === 1 ? hy : formaCaixaMeia(f, s.i);
+    s.g.position.set(d[0] * s.s * (meio + .15), d[1] * s.s * (meio + .15), d[2] * s.s * (meio + .15)); s.g.scale.setScalar(k); }
+  for (const b of A.bolas) { b.g.visible = MB.ferr === "tamanho" && !(b.i === 1 && b.s < 0); if (!b.g.visible) continue; const v = mbEixoLocal(f, b.i).multiplyScalar(b.s * ((b.i === 1 ? f.e[1] * (f.s === "placa" ? .2 : 1) : f.e[b.i]) / 2 + .12 * k));
+    b.g.position.copy(v); b.g.scale.setScalar(k); }
+  A.anelG.visible = MB.ferr === "girar"; if (A.anelG.visible) { A.anelG.position.y = -hy + .05; A.anelG.scale.setScalar(Math.max(f.e[0], f.e[2]) * .75 + .4); }
+}
+function formaCaixaMeia(f, i) { const c = formaCaixa(f); return i === 0 ? (c.x1 - c.x0) / 2 : (c.z1 - c.z0) / 2; }
+function mbTela(v) { const p = v.clone().project(MB.cam), b = MB.r.domElement.getBoundingClientRect(); return { x: (p.x + 1) / 2 * b.width, y: (1 - p.y) / 2 * b.height }; }
+function mbAlcaEm(e) {
+  const A = MB.alcas; if (!A || !A.g.visible) return null;
+  const cv = MB.r.domElement, b = cv.getBoundingClientRect(), v = new THREE.Vector2((e.clientX - b.left) / b.width * 2 - 1, -((e.clientY - b.top) / b.height) * 2 + 1);
+  const rc = new THREE.Raycaster(); rc.setFromCamera(v, MB.cam); const alvos = []; A.g.traverse(o => { if (o.userData.alca && o.parent.visible) alvos.push(o); });
+  const hit = rc.intersectObjects(alvos, false)[0]; return hit ? hit.object.userData.alca : null;
+}
+function mbArrastar(e) {
+  const D = MB.arr, f = MB.sel; if (!D || !f) return; const dx = e.clientX - D.x0, dy = e.clientY - D.y0, passo = MB.passo, q = v => Math.round(v / passo) * passo;
+  if (D.info.gira) { f.r = ((D.r0 + Math.round(dx / 45)) % 8 + 8) % 8; formaRefazer(f); return; }
+  const c = mbCentro(f), eixo = D.info.tam ? mbEixoLocal(f, D.info.i) : new THREE.Vector3(...MB_EIXOS[D.info.i].slice(0, 3));
+  eixo.multiplyScalar(D.info.s); const a = mbTela(c), b2 = mbTela(c.clone().add(eixo)), sx = b2.x - a.x, sy = b2.y - a.y, L2 = sx * sx + sy * sy; if (L2 < 4) return;
+  const t = (dx * sx + dy * sy) / L2;
+  if (!D.info.tam) { const i = D.info.i, lim = i === 1 ? [0, 30] : [-20, 20]; f.p[i] = Math.max(lim[0], Math.min(lim[1], D.p0[i] + q(t * D.info.s))); }
+  else { const i = D.info.i, novo = Math.max(.25, Math.min(10, D.e0[i] + q(t))), de = novo - D.e0[i]; f.e[i] = novo;
+    if (i !== 1) { const v = mbEixoLocal(f, i).multiplyScalar(D.info.s * de / 2); f.p[0] = Math.max(-20, Math.min(20, D.p0[0] + v.x)); f.p[2] = Math.max(-20, Math.min(20, D.p0[2] + v.z)); } }
+  formaRefazer(f);
+}
+function mbLigarAlcas(box) {
+  if (box._alcas) return; box._alcas = true;
+  box.addEventListener("pointerdown", e => {
+    if (!MB.on || MB.modo !== "construir" || !MB.sel || e.target !== MB.r.domElement) return;
+    const info = mbAlcaEm(e); if (!info) return;
+    e.stopPropagation(); e.preventDefault(); const f = MB.sel;
+    MB.arr = { id: e.pointerId, info, x0: e.clientX, y0: e.clientY, p0: f.p.slice(), e0: f.e.slice(), r0: f.r, antes: mbFormasSnap() }; box.setPointerCapture(e.pointerId); bip(620, .03);
+  }, true);
+  box.addEventListener("pointermove", e => { if (!MB.arr || e.pointerId !== MB.arr.id) return; e.stopPropagation(); mbArrastar(e); }, true);
+  const fim = e => { if (!MB.arr || e.pointerId !== MB.arr.id) return; e.stopPropagation(); const a = MB.arr; MB.arr = null; mbGuardar(); mbMarcarFormas(a.antes); mbSelBarra(); bip(760, .03); };
+  box.addEventListener("pointerup", fim, true); box.addEventListener("pointercancel", fim, true);
+}
+mbSelBarra = function () {
+  const el = $("mb-sel"), f = MB.sel; if (!el) return; el.hidden = !f || MB.modo !== "construir"; if (MB.selCaixa) MB.selCaixa.visible = !el.hidden;
+  const pal = $("mb-paleta"); if (pal) pal.style.display = el.hidden ? "" : "none";   // com peça selecionada, a barra de cima some (fica só a do Studio)
+  if (el.hidden) return;
+  MB.selCaixa.setFromObject(f.m); const def = MB_FORMAS.find(x => x.k === f.s) || { ic: "🔷", nome: "Peça" };
+  const ferr = [["mover", "✋", "Mover"], ["tamanho", "📏", "Tamanho"], ["girar", "🔄", "Girar"]];
+  const finos = MB.ferr === "mover" ? `<button data-m="0,-1">⬅</button><button data-m="0,1">➡</button><button data-m="2,-1">⬆</button><button data-m="2,1">⬇</button><button data-m="1,1">Sobe</button><button data-m="1,-1">Desce</button>`
+    : MB.ferr === "tamanho" ? `<span>↔️</span><button data-e="0,-1">−</button><button data-e="0,1">+</button><span>↕️</span><button data-e="1,-1">−</button><button data-e="1,1">+</button><span>⤢</span><button data-e="2,-1">−</button><button data-e="2,1">+</button>`
+    : `<button data-g="-1">↺ Girar</button><button data-g="1">↻ Girar</button>`;
+  el.innerHTML = `<div class="mb-sel-top"><b>${def.ic} ${def.nome}</b><span class="mb-sel-dica">${MB.ferr === "girar" ? "Arraste o anel amarelo para o lado" : MB.ferr === "tamanho" ? "Arraste as bolinhas coloridas" : "Arraste as setas coloridas"}</span></div>
+    <div class="mb-linha mb-ferr">${ferr.map(([k, ic, n]) => `<button data-ferr="${k}" aria-pressed="${MB.ferr === k}">${ic} ${n}</button>`).join("")}</div>
+    <div class="mb-linha">${finos}</div>
+    <div class="mb-linha"><span>Grade</span>${[[1, "1"], [.5, "½"], [.25, "¼"]].map(([v, t]) => `<button data-passo="${v}" aria-pressed="${MB.passo === v}">${t}</button>`).join("")}<button data-dup="1">📋 Duplicar</button><button data-x="1">🗑️</button><button data-ok="1">✔ Pronto</button></div>`;
+  const muda = fn => { const antes = mbFormasSnap(); fn(); formaRefazer(f); mbGuardar(); mbMarcarFormas(antes); mbSelBarra(); bip(700, .03); };
+  const passo = MB.passo;
+  el.querySelectorAll("[data-ferr]").forEach(b => b.addEventListener("click", () => { MB.ferr = b.dataset.ferr; mbSelBarra(); }));
+  el.querySelectorAll("[data-passo]").forEach(b => b.addEventListener("click", () => { MB.passo = +b.dataset.passo; mbSelBarra(); }));
+  el.querySelectorAll("[data-e]").forEach(b => b.addEventListener("click", () => muda(() => { const [i, d] = b.dataset.e.split(",").map(Number); f.e[i] = Math.max(.25, Math.min(10, Math.round((f.e[i] + d * passo) * 4) / 4)); })));
+  el.querySelectorAll("[data-m]").forEach(b => b.addEventListener("click", () => muda(() => { const [i, d] = b.dataset.m.split(",").map(Number);
+    if (i === 1) { f.p[1] = Math.max(0, Math.min(30, f.p[1] + d * passo)); return; }
+    const sy = Math.sin(MB.yaw), cy = Math.cos(MB.yaw), dx = i === 0 ? d * cy : d * sy, dz = i === 0 ? -d * sy : d * cy;
+    if (Math.abs(dx) > Math.abs(dz)) f.p[0] = Math.max(-20, Math.min(20, f.p[0] + Math.sign(dx) * passo)); else f.p[2] = Math.max(-20, Math.min(20, f.p[2] + Math.sign(dz) * passo)); })));
+  el.querySelectorAll("[data-g]").forEach(b => b.addEventListener("click", () => muda(() => { f.r = (f.r + +b.dataset.g + 8) % 8; })));
+  el.querySelector("[data-dup]").addEventListener("click", () => { if (MB.formas.length >= FORMAS_MAX) { toast(`Até ${FORMAS_MAX} formas por mundo`); return; } const antes = mbFormasSnap();
+    const sy = Math.sin(MB.yaw), cy = Math.cos(MB.yaw), lado = Math.abs(cy) > Math.abs(sy) ? [Math.sign(cy), 0] : [0, -Math.sign(sy)], larg = Math.max(f.e[0], f.e[2]);
+    const n = { s: f.s, p: [Math.max(-20, Math.min(20, f.p[0] + lado[0] * larg)), f.p[1], Math.max(-20, Math.min(20, f.p[2] + lado[1] * larg))], e: f.e.slice(), r: f.r, c: f.c };
+    n.m = formaMesh(n); MB.formas.push(n); MB.sel = n; mbGuardar(); mbMarcarFormas(antes); mbSelBarra(); bip(820, .04); toast("📋 Cópia feita!"); });
+  el.querySelector("[data-x]").addEventListener("click", () => { const antes = mbFormasSnap(); MB.cena.remove(f.m); MB.formas = MB.formas.filter(x => x !== f); MB.sel = null; mbGuardar(); mbMarcarFormas(antes); mbSelBarra(); });
+  el.querySelector("[data-ok]").addEventListener("click", () => { MB.sel = null; mbSelBarra(); });
+};
+/* a aba Objetos e as cores novas na barra */
+{ const _pal3 = mbPaleta;
+  mbPaleta = function () {
+    const objetos = MB.cat === "objetos";
+    if (objetos) { MB.cat = "formas"; const fi = MB.forma; if (fi < 0 || !MB_FORMAS[fi] || !MB_FORMAS[fi].obj) MB.forma = MB_FORMAS.findIndex(x => x.obj); }
+    else if (MB.cat === "formas" && MB_FORMAS[MB.forma] && MB_FORMAS[MB.forma].obj) MB.forma = 0;
+    _pal3(); if (objetos) MB.cat = "objetos";
+    const p = $("mb-paleta"); if (!p) return;
+    p.querySelectorAll("[data-cat]").forEach(b => { b.setAttribute("aria-pressed", String(!MB.apagar && MB.cat === b.dataset.cat)); b.addEventListener("click", () => { if (b.dataset.cat === "objetos") { MB.cat = "objetos"; MB.apagar = false; MB.oculta = false; MB.forma = MB_FORMAS.findIndex(x => x.obj); mbPaleta(); } }); });
+    p.querySelectorAll("[data-f]").forEach(b => { const def = MB_FORMAS[+b.dataset.f]; if (def && !!def.obj !== objetos) b.remove(); });
+  }; }
+/* ---------- mundo mais bonito ---------- */
+function mbSombra(o) { if (!MB.sombras) return o; o.traverse(x => { if (x.isMesh) { x.castShadow = true; x.receiveShadow = true; } }); return o; }
+{ const _mbMeshB = mbMesh; mbMesh = function (x, y, z, t, c) { const m = _mbMeshB(x, y, z, t, c); const T = MB_TIPOS[t] && MB_TIPOS[t].k; if (T !== "agua" && T !== "vidro" && T !== "luz") mbSombra(m); return m; }; }
+{ const _matB = mbMaterial;
+  mbMaterial = function (t, c) {
+    if (!MB_TIPOS[t] || MB_TIPOS[t].k !== "bloco") return _matB(t, c);
+    const key = t + ":" + c + ":b"; if (MB_MAT[key]) return MB_MAT[key];
+    const cor = MB_CORES[c] || "#ffffff", map = texturaCanvas(64, 64, g => {
+      g.fillStyle = cor; g.fillRect(0, 0, 64, 64);
+      const gr = g.createLinearGradient(0, 0, 64, 64); gr.addColorStop(0, "rgba(255,255,255,.18)"); gr.addColorStop(.5, "rgba(255,255,255,0)"); gr.addColorStop(1, "rgba(0,0,0,.12)"); g.fillStyle = gr; g.fillRect(0, 0, 64, 64);
+      g.fillStyle = "rgba(255,255,255,.35)"; g.fillRect(0, 0, 64, 4); g.fillRect(0, 0, 4, 64); g.fillStyle = "rgba(0,0,0,.22)"; g.fillRect(0, 60, 64, 4); g.fillRect(60, 0, 4, 64);
+      const r = semente(c * 31 + 7); g.fillStyle = "rgba(0,0,0,.04)"; for (let i = 0; i < 40; i++) g.fillRect(r() * 64, r() * 64, 2, 2); });
+    return MB_MAT[key] = new THREE.MeshPhongMaterial({ color: "#ffffff", map, shininess: 30, specular: "#222222" });
+  }; }
+function texCeuMB(cima, meio, baixo) { return texturaCanvas(8, 256, g => { const gr = g.createLinearGradient(0, 0, 0, 256); gr.addColorStop(0, cima); gr.addColorStop(.55, meio); gr.addColorStop(1, baixo); g.fillStyle = gr; g.fillRect(0, 0, 8, 256); }); }
+const CEU_GRAD = { dia: ["#3d8ee8", "#9fd3ff", "#e6f4ff"], tarde: ["#5b3a8a", "#ff8a6a", "#ffd2a8"], noite: ["#050b22", "#0e1c3f", "#22305a"], espaco: ["#000000", "#05030f", "#1a0f3a"] };
+function texChaoMB(ch, k) { return texturaCanvas(128, 128, g => { g.fillStyle = ch.c; g.fillRect(0, 0, 128, 128); const r = semente(k.length * 13 + 3);
+  for (let i = 0; i < 260; i++) { const v = r(); g.fillStyle = v < .5 ? "rgba(0,0,0,.06)" : "rgba(255,255,255,.07)"; g.fillRect(r() * 128, r() * 128, 2 + r() * 3, 2 + r() * 3); }
+  if (k === "grama") { g.strokeStyle = "rgba(40,110,30,.35)"; g.lineWidth = 1; for (let i = 0; i < 70; i++) { const x = r() * 128, y = r() * 128; g.beginPath(); g.moveTo(x, y); g.lineTo(x + r() * 2 - 1, y - 3 - r() * 3); g.stroke(); } } }); }
+{ const _cena3 = mbAplicarCena;
+  mbAplicarCena = function () {
+    _cena3(); const m = MB.mundo, s = MB.cena; if (!m || !s) return; const ck = CEUS_MB[m.ceu] ? m.ceu : "dia", chk = CHAOS_MB[m.chao] ? m.chao : "grama", ch = CHAOS_MB[chk];
+    // céu com degradê, sol e nuvens
+    if (MB.ceuDomo) s.remove(MB.ceuDomo); const gc = CEU_GRAD[ck] || CEU_GRAD.dia;
+    const domo = new THREE.Mesh(new THREE.SphereGeometry(95, 24, 16), new THREE.MeshBasicMaterial({ map: texCeuMB(gc[0], gc[1], gc[2]), side: THREE.BackSide, fog: false, depthWrite: false })); domo.renderOrder = -1;
+    const grupo = new THREE.Group(); grupo.add(domo); s.background = new THREE.Color(gc[2]); s.fog.color = new THREE.Color(gc[2]);
+    if (ck === "dia" || ck === "tarde") {
+      const sol = new THREE.Sprite(new THREE.SpriteMaterial({ map: brilhoTextura(ck === "dia" ? "rgba(255,250,210,1)" : "rgba(255,170,90,1)"), transparent: true, depthWrite: false, fog: false, blending: THREE.AdditiveBlending })); sol.scale.set(26, 26, 1); sol.position.set(40, ck === "dia" ? 55 : 14, -60); grupo.add(sol);
+      const r = semente(11), branca = new THREE.MeshLambertMaterial({ color: ck === "dia" ? "#ffffff" : "#ffd8c8", emissive: ck === "dia" ? "#9aa8b8" : "#7a4a40", fog: false });
+      for (let i = 0; i < 10; i++) { const n = new THREE.Group(), a = r() * Math.PI * 2, R = 55 + r() * 20; for (let j = 0; j < 4; j++) { const b = new THREE.Mesh(new THREE.SphereGeometry(2.4 + r() * 2, 10, 8), branca); b.position.set(j * 2.6 - 4, r() * 1.2, r() * 2); b.scale.y = .6; n.add(b); }
+        n.position.set(Math.cos(a) * R, 24 + r() * 12, Math.sin(a) * R); n.lookAt(0, n.position.y, 0); grupo.add(n); }
+      MB.nuvens = grupo;
+    }
+    s.add(grupo); MB.ceuDomo = grupo;
+    // chão com textura e grade só para construir
+    if (MB.chao) { const t = texChaoMB(ch, chk); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set((MUNDO_TAM + 1) / 4, (MUNDO_TAM + 1) / 4); MB.chao.material.map = t; MB.chao.material.needsUpdate = true; MB.chao.receiveShadow = true; }
+    if (MB.grade) s.remove(MB.grade); MB.grade = new THREE.GridHelper(MUNDO_TAM + 1, MUNDO_TAM + 1, 0x000000, 0x000000); MB.grade.material.transparent = true; MB.grade.material.opacity = .13; MB.grade.position.y = .012; MB.grade.visible = MB.modo !== "jogar"; s.add(MB.grade);
+  }; }
+{ const _abrir3 = mundoAbrir;
+  mundoAbrir = function (m, modo) {
+    MB.alcas = null; MB.arr = null; MB.ceuDomo = null; MB.grade = null; MB.sombras = ((m.b || []).length + (m.f || []).length) <= 700 && !/Android 5|Android 6/.test(navigator.userAgent);
+    _abrir3(m, modo); if (!MB.on) return;
+    try {
+      const r = MB.r; r.shadowMap.enabled = MB.sombras; r.shadowMap.type = THREE.PCFSoftShadowMap;
+      MB.cena.children.forEach(o => { if (o.isDirectionalLight) { o.position.set(14, 24, 9); o.intensity = .75; if (MB.sombras) { o.castShadow = true; o.shadow.mapSize.set(1024, 1024); const c = o.shadow.camera; c.left = c.bottom = -26; c.right = c.top = 26; c.near = 1; c.far = 70; o.shadow.bias = -.0008; } } });
+      if (MB.sombras) { MB.cena.traverse(o => { if (o.isMesh && (o.userData.bloco || o.parent && o.parent.userData && o.parent.userData.bloco)) { o.castShadow = o.receiveShadow = true; } }); for (const f of MB.formas) mbSombra(f.m); if (MB.eu) mbSombra(MB.eu.m.g); }
+      mbAlcasMontar(); mbLigarAlcas($("mundo"));
+    } catch (e) { console.error(e); }
+  }; }
+{ const _modo3 = mbMudarModo; mbMudarModo = function (modo) { _modo3(modo); if (MB.grade) MB.grade.visible = modo !== "jogar"; }; }
+{ const _quadro3 = mbQuadro; mbQuadro = function (ts) { _quadro3(ts); try { mbAlcasPasso(); if (MB.nuvens) MB.nuvens.rotation.y = (ts || 0) / 400000; } catch (e) { console.warn(e); } }; }
+(function () { const st = document.createElement("style"); st.textContent = `
+.mb-sel .mb-sel-top{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.mb-sel-dica{font-size:12px;font-weight:700;color:#ffd23f}
+.mb-sel .mb-ferr button{flex:1;font-weight:800;white-space:nowrap;font-size:13px;padding:6px 4px}.mb-sel button[aria-pressed="true"]{background:#ffd23f!important;color:#0b1b33!important;box-shadow:0 0 8px #ffd23f}
+.mb-sel .mb-linha span{color:#fff;font-weight:800;font-size:12px;align-self:center}`; document.head.appendChild(st); })();
 </script>

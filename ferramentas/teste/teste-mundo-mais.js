@@ -16,7 +16,8 @@ const { chromium } = require('playwright'); const fs = require('fs'); const T = 
   // formas: escolhe a rampa e toca na tela
   await A.click('#mb-paleta [data-cat="formas"]'); await A.click('#mb-paleta [data-f="3"]'); await A.mouse.click(195, 330); await A.waitForTimeout(300);
   r.forma = await A.evaluate(() => ({ n: MB.formas.length, sel: !!MB.sel, barra: !$("mb-sel").hidden }));
-  await A.click('#mb-sel [data-e="0,1"]'); await A.click('#mb-sel [data-e="0,1"]'); await A.click('#mb-sel [data-e="1,1"]'); await A.click('#mb-sel [data-g="1"]'); await A.click('#mb-sel [data-g="1"]'); await A.click('#mb-sel [data-m="1,1"]');
+  await A.click('#mb-sel [data-ferr="tamanho"]'); await A.click('#mb-sel [data-e="0,1"]'); await A.click('#mb-sel [data-e="0,1"]'); await A.click('#mb-sel [data-e="1,1"]');
+  await A.click('#mb-sel [data-ferr="girar"]'); await A.click('#mb-sel [data-g="1"]'); await A.click('#mb-sel [data-g="1"]'); await A.click('#mb-sel [data-ferr="mover"]'); await A.click('#mb-sel [data-m="1,1"]');
   r.editou = await A.evaluate(() => ({ e: MB.sel.e, r: MB.sel.r, y: MB.sel.p[1] }));
   await A.click('#mb-sel [data-ok="1"]');
   // monta: esfera, cilindro, cone e placa para a foto

@@ -1961,3 +1961,6 @@ function mpRecebe(d, enviarFn) {
 { const _dono = prDonoRecebe; prDonoRecebe = function (conn, d) { if (d && typeof d.t === "string" && d.t.startsWith("mp") && mpRecebe(d, m => enviar(conn, m))) return; return _dono(conn, d); }; }
 { const _membro = prMembroRecebe; prMembroRecebe = function (d) { if (d && typeof d.t === "string" && d.t.startsWith("mp") && mpRecebe(d, m => { if (PR.hostConn) enviar(PR.hostConn, m); })) return; return _membro(d); }; }
 setInterval(() => { try { if (!PR.dono && PR.hostConn && PR.hostConn.open && typeof mundosPubIndice === "function") enviar(PR.hostConn, { t: "mpi", l: mundosPubIndice() }); } catch {} }, 10000);
+
+/* rosto personalizado na Praça: só aceita um código conhecido (rostoValido em fonte/jogo.html) */
+{ const _prInfoLimpaRo = prInfoLimpa; prInfoLimpa = function (d) { const i = _prInfoLimpaRo(d); if (i && d && typeof rostoValido === "function" && rostoValido(d.ro)) i.ro = d.ro; return i; }; }

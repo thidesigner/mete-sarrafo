@@ -628,3 +628,10 @@ Skin que **não aparece na loja** e não pode ser comprada: só se ganha com um 
 ## Nome novo: Mega Mundo (18/12/2026)
 
 O Andre escolheu o nome **Mega Mundo**, porque o jogo ficou muito maior que só perguntas. Mudou o título da tela inicial, da abertura, da aba do navegador e da foto da Praça. O modo de perguntas continua se chamando Jogo de Pergunta. Endereço do site, sala online e dados guardados não mudaram.
+
+## Bonequinho de blocos, rosto personalizado e Construir 3 (18/12/2026)
+
+- O Andre pediu o personagem "tipo Roblox": cabeça quadrada com rosto, em 3D na tela inicial e na loja.
+- Rosto personalizado: monta olhos, boca, sobrancelha e enfeite, ou escolhe um pronto. Não é só fofo: tem legal, bravo, sério, maluco, robô, vampiro e monstro. Algumas peças custam moedas do jogo.
+- Construção: setas para mover, mudar o tamanho e girar (como no Studio), grade, duplicar, 18 objetos (móveis, porta, janela, carro, palmeira...), céu, nuvens e sombras.
+- Ainda em aberto: "coisas criadas por outros jogadores" para usar no personagem (roupas e acessórios feitos pelos amigos).
