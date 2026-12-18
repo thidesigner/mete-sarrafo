@@ -2,7 +2,7 @@
 <html lang="pt-BR">
 <head>
 <meta charset="utf-8">
-<meta name="versao-site" content="f54d69c87e">
+<meta name="versao-site" content="64ce5cee3d">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#0f3057">
 <style>:root{padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}body{margin:0;-webkit-text-size-adjust:100%}img{max-width:100%}[hidden]{display:none!important}.faixa-teste{position:fixed;top:0;left:50%;transform:translateX(-50%);z-index:50;background:#ff4d6d;color:#fff;font:800 12px/1 system-ui,sans-serif;letter-spacing:.08em;padding:4px 10px;border-radius:0 0 8px 8px;pointer-events:none}</style>
@@ -14936,6 +14936,451 @@ function texChaoMB(ch, k) { return texturaCanvas(128, 128, g => { g.fillStyle = 
 .mb-sel .mb-sel-top{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.mb-sel-dica{font-size:12px;font-weight:700;color:#ffd23f}
 .mb-sel .mb-ferr button{flex:1;font-weight:800;white-space:nowrap;font-size:13px;padding:6px 4px}.mb-sel button[aria-pressed="true"]{background:#ffd23f!important;color:#0b1b33!important;box-shadow:0 0 8px #ffd23f}
 .mb-sel .mb-linha span{color:#fff;font-weight:800;font-size:12px;align-self:center}`; document.head.appendChild(st); })();
+/* ===================== Estúdio: roupas e acessórios criados pelos jogadores (pedido do Andre: "tipo o do Roblox") =====================
+   👕 Roupa: pinta o molde em quadradinhos (frente, costas, mangas, calça frente e costas; RP_PARTES) e vê o bonequinho 3D vestido.
+      Guardada como texto: um caractere por quadradinho ("." = sem tinta, "0"–"v" = cor de RP_CORES; cores novas só no FIM da lista).
+      Para os outros verem e comprarem, o pai aprova: a roupa vai para a fila do aparelho do ADM (fonte/online.js, bloco "Estúdio")
+      e, aprovada, entra no roupas.json do site (gravarRoupas); todo jogo aberto lê esse arquivo (ROUPAS_SITE).
+   🎩 Acessório: montado com peças (AC_FORMAS, até 12), na cabeça, nas costas ou na cintura; nome só da lista AC_NOMES.
+      Não precisa aprovar: publicado, passa de celular em celular na Praça (G.acessCat) e aparece em quem usa.
+   🛒 Loja dos jogadores: compra com moedas do jogo; o pagamento vai para quem criou (fila G.vendasPend, entregue pela rede).
+   Guardado: G.criacoes (as minhas), G.inv[nome].roupaUso/acessUso (o que veste), roupasComp/acessComp (compradas), G.lojaId. */
+const RP_CORES = ["#ffffff", "#d9dee6", "#9aa3ad", "#5a6474", "#2a2f3a", "#0b0d12", "#ff4d4d", "#c0262f", "#ff8a3d", "#ffb36b", "#ffd23f", "#fff27a",
+  "#9be15d", "#37b24d", "#1b7a3a", "#5ee0d0", "#2bb5c9", "#7fd3ff", "#2f80ed", "#1d3f9a", "#b48cff", "#7b3fe4", "#ff7ac8", "#d6337a",
+  "#f1c27d", "#c68642", "#8d5524", "#5a3416", "#ffe0ec", "#e8f7ff", "#ffd700", "#8a6a2a"];
+const RP_CHARS = "0123456789abcdefghijklmnopqrstuv";
+const RP_PARTES = [["f", "👕 Frente", 16, 18], ["c", "🔙 Costas", 16, 18], ["m", "💪 Mangas", 6, 18], ["pf", "👖 Calça frente", 12, 20], ["pc", "👖 Calça costas", 12, 20]];
+const RP_OFF = {}; { let o = 0; for (const [k, , w, h] of RP_PARTES) { RP_OFF[k] = [o, w, h]; o += w * h; } RP_OFF.total = o; }
+const RP_PRECOS = [0, 10, 25, 50, 100, 200];
+const AC_NOMES = ["Chapéu", "Boné", "Coroa", "Capacete", "Óculos", "Antena", "Chifres", "Orelhas", "Asas", "Capa", "Mochila", "Espada", "Escudo", "Rabo", "Jetpack", "Auréola", "Laço", "Robô", "Cinto", "Enfeite"];
+const AC_ONDE = ["🙂 Cabeça", "🎒 Costas", "👖 Cintura"];
+const AC_FORMAS = [["cubo", "🟦"], ["esfera", "⚪"], ["cilindro", "🥫"], ["cone", "🔺"], ["anel", "⭕"], ["piramide", "🔻"]];
+const AC_U = .025;
+const rpVazio = () => ".".repeat(RP_OFF.total);
+const rpNovoId = t => t + Date.now().toString(36) + Math.random().toString(36).slice(2, 5);
+function lojaIdMeu() { if (!/^[a-z0-9]{8}$/.test(G.lojaId || "")) { G.lojaId = Array.from({ length: 8 }, () => "abcdefghijkmnpqrstuvwxyz23456789"[Math.floor(Math.random() * 32)]).join(""); salvar(); } return G.lojaId; }
+const criacoes = () => (G.criacoes = Array.isArray(G.criacoes) ? G.criacoes : []);
+const ROUPAS_SITE = { lista: [], url: (location.pathname.includes("/teste/") ? "../" : "") + "roupas.json" };
+const acessCat = () => (G.acessCat = Array.isArray(G.acessCat) ? G.acessCat : []);
+/* conferir o que vem de fora (rede ou arquivo) */
+function roupaValida(r) {
+  if (!r || typeof r !== "object") return null;
+  const id = String(r.id || ""), px = String(r.px || ""), lj = String(r.lj || ""), pr = +r.pr || 0;
+  if (!/^r[a-z0-9]{6,16}$/.test(id) || px.length !== RP_OFF.total || !/^[0-9a-v.]+$/.test(px) || !/^[a-z0-9]{8}$/.test(lj) || !RP_PRECOS.includes(pr)) return null;
+  return { id, n: nomeLimpo(r.n) || "Roupa", a: nomeLimpo(r.a).slice(0, 16) || "Alguém", px, pr, lj, em: Math.max(0, +r.em || 0) };
+}
+function acValido(a) {
+  if (!a || typeof a !== "object") return null;
+  const id = String(a.id || ""), lj = String(a.lj || ""), pr = +a.pr || 0, n = +a.n, o = +a.o;
+  if (!/^a[a-z0-9]{6,16}$/.test(id) || !/^[a-z0-9]{8}$/.test(lj) || !RP_PRECOS.includes(pr) || !(n >= 0 && n < AC_NOMES.length) || ![0, 1, 2].includes(o) || !Array.isArray(a.p) || !a.p.length) return null;
+  const lim = [[0, AC_FORMAS.length - 1], [0, RP_CORES.length - 1], [-16, 16], [-16, 16], [-16, 16], [1, 24], [1, 24], [1, 24], [0, 7], [0, 7]];
+  const p = [];
+  for (const x of a.p.slice(0, 12)) { if (!Array.isArray(x) || x.length !== 10) return null; const y = x.map((v, i) => Math.round(+v)); if (y.some((v, i) => !(v >= lim[i][0] && v <= lim[i][1]))) return null; p.push(y); }
+  return { id, n: Math.floor(n), a: nomeLimpo(a.a).slice(0, 16) || "Alguém", o, p, pr, lj, em: Math.max(0, +a.em || 0) };
+}
+/* onde achar cada coisa */
+function roupaPorId(id) { if (!id) return null; const c = criacoes().find(x => x.id === id && x.t === "r"); return c ? { ...c, a: c.dono } : ROUPAS_SITE.lista.find(x => x.id === id) || null; }
+function acessPorId(id) { if (!id) return null; const c = criacoes().find(x => x.id === id && x.t === "a"); return c ? { ...c, a: c.dono } : acessCat().find(x => x.id === id) || null; }
+function temCriacao(n, id) { const inv = (G.inv || {})[n] || {}; return criacoes().some(x => x.id === id && x.dono === n) || (inv.roupasComp || []).includes(id) || (inv.acessComp || []).includes(id); }
+function roupaUsoDe(n) { const id = ((G.inv || {})[n] || {}).roupaUso; return id && temCriacao(n, id) ? roupaPorId(id) : null; }
+function acessUsoDe(n) { const id = ((G.inv || {})[n] || {}).acessUso; return id && temCriacao(n, id) ? acessPorId(id) : null; }
+const acParaRede = a => a && { id: a.id, n: a.n, a: a.a || a.dono, o: a.o, p: a.p, pr: a.pr, lj: a.lj || lojaIdMeu(), em: a.em || 0 };
+const roupaParaRede = r => r && { id: r.id, n: r.n, a: r.a || r.dono, px: r.px, pr: r.pr, lj: r.lj || lojaIdMeu(), em: r.em || 0 };
+/* ---------- desenho: texturas da roupa ---------- */
+const RP_TEX = new Map();
+function rpTex(px, parte, base, x0, w) {
+  const [off, W, H] = RP_OFF[parte]; w = w || W; x0 = x0 || 0;
+  const k = parte + base + x0 + w + px.substr(off, W * H);
+  if (RP_TEX.has(k)) return RP_TEX.get(k);
+  if (RP_TEX.size > 160) { for (const t of RP_TEX.values()) t.dispose(); RP_TEX.clear(); }
+  const cv = document.createElement("canvas"); cv.width = w * 4; cv.height = H * 4; const c = cv.getContext("2d");
+  c.fillStyle = base; c.fillRect(0, 0, cv.width, cv.height);
+  for (let y = 0; y < H; y++) for (let x = 0; x < w; x++) { const ch = px[off + y * W + x0 + x]; if (ch !== ".") { c.fillStyle = RP_CORES[RP_CHARS.indexOf(ch)]; c.fillRect(x * 4, y * 4, 4, 4); } }
+  const t = new THREE.CanvasTexture(cv); t.magFilter = t.minFilter = THREE.NearestFilter; t.generateMipmaps = false; RP_TEX.set(k, t); return t;
+}
+function rpCorMais(px, parte, base) {   // a cor mais usada (para os lados do corpo e das pernas)
+  const [off, W, H] = RP_OFF[parte], cont = {}; let melhor = ".", n = 0;
+  for (let i = 0; i < W * H; i++) { const ch = px[off + i]; if (ch !== ".") { cont[ch] = (cont[ch] || 0) + 1; if (cont[ch] > n) { n = cont[ch]; melhor = ch; } } }
+  return n > W * H * .3 ? RP_CORES[RP_CHARS.indexOf(melhor)] : base;
+}
+function rpMat(map, cor) { return map ? new THREE.MeshToonMaterial({ map, gradientMap: typeof GRADIENTE_TOON !== "undefined" ? GRADIENTE_TOON : null }) : new THREE.MeshToonMaterial({ color: cor, gradientMap: typeof GRADIENTE_TOON !== "undefined" ? GRADIENTE_TOON : null }); }
+function vestirRoupa3D(m, r, p) {
+  const px = r.px, corpo = m.g.children.find(o => o.geometry && o.geometry.parameters && o.geometry.parameters.width === .42 && o.geometry.parameters.height === .5);
+  const base = p.cor || "#e4572e", escuro = "#1b1b2b";
+  if (corpo) {
+    corpo.children.slice().forEach(ch => { if (!(ch.material && ch.material.blending === THREE.AdditiveBlending)) corpo.remove(ch); });   // tira gola, bolso e enfeites da camisa da skin
+    const lado = rpMat(null, rpCorMais(px, "f", base));
+    corpo.material = [lado, lado, lado, lado, rpMat(rpTex(px, "c", base)), rpMat(rpTex(px, "f", base))];
+  }
+  const manga = rpMat(rpTex(px, "m", base)), ponta = rpMat(null, rpCorMais(px, "m", base));
+  for (const b of [m.bracoE, m.bracoD]) if (b) b.material = [manga, manga, ponta, ponta, manga, manga];
+  const ladoP = rpMat(null, rpCorMais(px, "pf", escuro));
+  if (m.pernaD) m.pernaD.material = [ladoP, ladoP, ladoP, ladoP, rpMat(rpTex(px, "pc", escuro, 6, 6)), rpMat(rpTex(px, "pf", escuro, 0, 6))];
+  if (m.pernaE) m.pernaE.material = [ladoP, ladoP, ladoP, ladoP, rpMat(rpTex(px, "pc", escuro, 0, 6)), rpMat(rpTex(px, "pf", escuro, 6, 6))];
+}
+/* ---------- desenho: acessório de peças ---------- */
+function geoPeca(f) {
+  switch (f) { case 1: return new THREE.SphereGeometry(.5, 16, 12); case 2: return new THREE.CylinderGeometry(.5, .5, 1, 16); case 3: return new THREE.ConeGeometry(.5, 1, 16);
+    case 4: return new THREE.TorusGeometry(.38, .12, 8, 20); case 5: return new THREE.ConeGeometry(.6, 1, 4); default: return new THREE.BoxGeometry(1, 1, 1); }
+}
+function modeloAcess(a, sel) {
+  const g = new THREE.Group();
+  a.p.forEach((x, i) => {
+    const [f, c, px, py, pz, sx, sy, sz, rx, rz] = x;
+    const mat = new THREE.MeshLambertMaterial({ color: RP_CORES[c], emissive: sel === i ? "#554400" : "#000000" });
+    const m = new THREE.Mesh(geoPeca(f), mat); m.position.set(-px * AC_U, py * AC_U, -pz * AC_U); m.scale.set(sx * AC_U, sy * AC_U, sz * AC_U);
+    m.rotation.set(rx * Math.PI / 4, 0, rz * Math.PI / 4); g.add(m);
+  });
+  return g;
+}
+function vestirAcess3D(m, a, sel) {
+  const g = modeloAcess(a, sel); g.userData.acess = 1;
+  if (a.o === 0) { const cab = m.g.children.find(o => o.userData && o.userData.cubo) || m.g.children.find(o => o.position && o.position.y > 1.2); if (cab) cab.add(g); else { g.position.y = 1.28; m.g.add(g); } }
+  else { g.position.y = a.o === 1 ? .82 : .57; if (a.o === 1) g.position.z = .14; m.g.add(g); }
+}
+/* o bonequinho veste a roupa e o acessório (Praça, tela inicial, partida 3D) */
+let ROUPA_PROX = null, ACESS_PROX = null;
+{ const _mbRoupa = modeloBoneco3D;
+  modeloBoneco3D = function (p) {
+    const m = _mbRoupa(p);
+    try { if (p.ficha || !(p.humano || roboVestido(p)) || !m.g) return m;
+      const doNome = p.humano && p.nome && G.inv && G.inv[p.nome];
+      const r = p.roupa !== undefined ? p.roupa : ROUPA_PROX !== null ? ROUPA_PROX : doNome ? roupaUsoDe(p.nome) : null;
+      const a = p.acess !== undefined ? p.acess : ACESS_PROX !== null ? ACESS_PROX : doNome ? acessUsoDe(p.nome) : null;
+      if (r && r.px) vestirRoupa3D(m, r, p);
+      if (a && a.p) vestirAcess3D(m, a, p.acSel);
+    } catch (e) { console.error(e); }
+    return m;
+  }; }
+{ const _prModeloRoupa = pracaModelo;
+  pracaModelo = function (info) {
+    ROUPA_PROX = (info && info.rp && roupaPorId(info.rp)) || false; ACESS_PROX = (info && info.ac && (acValido(info.ac) || acessPorId(info.ac.id))) || false;
+    try { return _prModeloRoupa(info); } finally { ROUPA_PROX = ACESS_PROX = null; } }; }
+{ const _meuInfoRoupa = meuInfoPraca; meuInfoPraca = function () { const i = _meuInfoRoupa(), n = perfil(), r = roupaUsoDe(n), a = acessUsoDe(n); i.rp = r ? r.id : ""; i.ac = a ? acParaRede(a) : null; return i; }; }
+{ const _trocarMeuRoupa = pracaTrocarMeu; pracaTrocarMeu = function () { const eu = PRACA.eu, n = perfil(), r = roupaUsoDe(n), a = acessUsoDe(n), k = (r ? r.id + r.px.length : "") + "|" + (a ? a.id + JSON.stringify(a.p) + a.o : "");
+  if (eu && eu.rpk !== k) { eu.chave = ""; eu.rpk = k; } return _trocarMeuRoupa(); }; }
+{ const _bl3Roupa = bl3Modelo; bl3Modelo = function (p, comPet) { const k = (p.roupa ? p.roupa.id + p.roupa.px : "") + "|" + (p.acess ? JSON.stringify(p.acess.p) + p.acess.o : "") + "|" + (p.acSel ?? "");
+  if (k !== BL3.rpk) { BL3.rpk = k; BL3.chave = ""; } return _bl3Roupa(p, comPet); }; }
+{ const _dbRoupa = desenharBoneco2;
+  desenharBoneco2 = function (c, p, ph) { const cv = c.canvas;
+    if (p.i === -1 && cv) { if (cv.id === "lb-canvas") { p.roupa = roupaUsoDe(perfil()); p.acess = acessUsoDe(perfil()); } else if (cv.classList.contains("sk-prev") || cv.id === "ro-prev") { p.roupa = cv.id === "ro-prev" ? roupaUsoDe(perfil()) : null; p.acess = cv.id === "ro-prev" ? acessUsoDe(perfil()) : null; } }
+    return _dbRoupa(c, p, ph); }; }
+/* ---------- roupas aprovadas pelo pai (roupas.json do site) ---------- */
+async function buscarRoupas() {
+  try { const r = await fetch(ROUPAS_SITE.url + "?t=" + Date.now(), { cache: "no-store" }); if (!r.ok) return; const d = await r.json();
+    ROUPAS_SITE.lista = (Array.isArray(d.roupas) ? d.roupas : []).slice(0, 300).map(roupaValida).filter(Boolean);
+    let mudou = false; for (const c of criacoes()) if (c.t === "r" && c.est !== "aprovada" && ROUPAS_SITE.lista.some(x => x.id === c.id)) { c.est = "aprovada"; mudou = true; toast(`✅ O ADM aprovou a sua roupa "${c.n}"! Já está na loja.`); }
+    if (mudou) salvar(); if (G.tela === "estudio" || G.tela === "adm") reRenderEst();
+  } catch {}
+}
+if (location.protocol.startsWith("http") && !/claude|claudeusercontent/.test(location.hostname)) { setTimeout(buscarRoupas, 2500); setInterval(() => { if (!document.hidden) buscarRoupas(); }, 120000); }
+const reRenderEst = () => { const y = window.scrollY; render(); window.scrollTo(0, y); };
+/* ---------- telas ---------- */
+const RP = { modo: null, edit: null, parte: "f", cor: 6, ferr: "pincel", espelho: false, desf: [], sel: 0, giro: 0, aba: "minhas", raf: null };
+function rpPreview() {   // o bonequinho que aparece no editor e nos cartões
+  const n = perfil(), b = vestir({ i: -1, nome: "", humano: true, cor: A_CORES[0], pele: A_PELE[0], vidas: 0, x: 100, y: 120, passo: 0, flash: 0 }, skinDe(n));
+  b.pet = null; b.rosto = rostoDe(n); b.roupa = roupaUsoDe(n); b.acess = acessUsoDe(n); return b;
+}
+function cartaoCriacao(x, extra) {
+  const ehRoupa = x.t === "r" || (x.px && !x.p);
+  return `<div class="es-card"><canvas class="es-foto" data-id="${esc(x.id)}" aria-hidden="true"></canvas><b>${ehRoupa ? "👕 " + esc(x.n) : "🎩 " + esc(AC_NOMES[x.n] || "Acessório")}</b><small>de ${esc(x.a || x.dono || "")}</small>${extra}</div>`;
+}
+const ROTULO_EST = { rascunho: "📝 Só no seu celular", fila: "⏳ Esperando para ir ao ADM", enviada: "⏳ O ADM ainda vai olhar", aprovada: "✅ Aprovada, está na loja", recusada: "❌ O ADM não aprovou", pub: "📢 Publicado" };
+TELAS.estudio = () => {
+  const n = perfil(), minhas = criacoes().filter(c => c.dono === n), inv = G.inv[n] || {};
+  const noSite = location.protocol.startsWith("http") && !/claude|claudeusercontent/.test(location.hostname);
+  const precoTxt = pr => pr ? `<span class="lb-coin" aria-hidden="true">$</span>${pr}` : "Grátis";
+  const usar = (x, tipo) => { const uso = tipo === "r" ? inv.roupaUso : inv.acessUso; return uso === x.id ? `<button class="btn small" data-a="esTirar" data-t="${tipo}">Tirar</button>` : `<button class="btn ok small" data-a="esUsar" data-id="${esc(x.id)}" data-t="${tipo}">Usar</button>`; };
+  let corpo = "";
+  if (RP.aba === "minhas") corpo = `
+    <div class="es-novo"><button class="btn ok" data-a="esNovaRoupa">🎨 Pintar roupa</button><button class="btn ok" data-a="esNovoAcess">🎩 Montar acessório</button></div>
+    ${minhas.length ? `<div class="es-grade">${minhas.map(c => cartaoCriacao(c, `<small class="es-est">${ROTULO_EST[c.est] || ""}</small><div class="es-bts">${usar(c, c.t)}<button class="btn ghost small" data-a="esEditar" data-id="${esc(c.id)}">✏️</button><button class="btn ghost small" data-a="esApagar" data-id="${esc(c.id)}" aria-label="Apagar">🗑️</button></div>
+      ${c.t === "r" && ["rascunho", "recusada"].includes(c.est) ? `<button class="btn small" data-a="esMandarPai" data-id="${esc(c.id)}">📤 Mandar para o ADM aprovar</button>` : ""}
+      ${c.t === "a" && c.est !== "pub" ? `<button class="btn small" data-a="esPublicar" data-id="${esc(c.id)}">📢 Publicar na loja</button>` : ""}
+      ${c.t === "a" && c.est === "pub" ? `<button class="btn ghost small" data-a="esDespublicar" data-id="${esc(c.id)}">Tirar da loja</button>` : ""}`)).join("")}</div>` : `<p class="dim" style="text-align:center">Você ainda não criou nada. Comece pintando uma roupa ou montando um acessório!</p>`}
+    <p class="dim es-dica">👕 As roupas desenhadas vão para os outros só depois que o ADM aprovar. 🎩 Os acessórios de peças vão direto para a loja.${noSite ? "" : " (Mandar e publicar só funciona no site do jogo.)"}</p>`;
+  if (RP.aba === "loja") {
+    const roupas = ROUPAS_SITE.lista.filter(r => r.lj !== lojaIdMeu()), acess = acessCat().filter(a => a.lj !== lojaIdMeu());
+    const cart = (x, tipo) => cartaoCriacao({ ...x, t: tipo }, `<div class="es-bts">${temCriacao(n, x.id) ? usar(x, tipo) : `<button class="btn ok small" data-a="esComprar" data-id="${esc(x.id)}" data-t="${tipo}">${precoTxt(x.pr)}</button>`}</div>`);
+    corpo = `<h2 class="lb-secao es-h">👕 Roupas</h2>${roupas.length ? `<div class="es-grade">${roupas.slice().reverse().map(r => cart(r, "r")).join("")}</div>` : `<p class="dim">Ainda não tem roupa aprovada. Que tal pintar a primeira?</p>`}
+      <h2 class="lb-secao es-h">🎩 Acessórios</h2>${acess.length ? `<div class="es-grade">${acess.slice().sort((a, b) => b.em - a.em).map(a => cart(a, "a")).join("")}</div>` : `<p class="dim">Os acessórios aparecem aqui quando você encontra quem publicou na Praça.</p>`}
+      <p class="dim es-dica">🪙 Quem criou ganha as moedas quando os dois estiverem com o jogo aberto.</p>`;
+  }
+  return `<section data-fundo="${fundoAtual()}" class="bgf lobby" aria-label="Estúdio de criação">
+    <div class="lb-top"><button class="lb-pill" data-a="esVoltar">← Voltar</button><span class="lb-pill"><span class="lb-coin" aria-hidden="true">$</span>${Math.round(G.banco[n] || 0)}</span></div>
+    <h1 class="lb-title" style="font-size:34px">Estúdio</h1>
+    <div class="ro-palco" style="width:min(220px,60%)"><canvas id="es-prev" aria-label="Seu bonequinho"></canvas></div>
+    <div class="ed-abas" role="tablist"><button type="button" role="tab" class="ed-aba" data-a="esAba" data-k="minhas" aria-selected="${RP.aba === "minhas"}">✏️ Minhas criações</button><button type="button" role="tab" class="ed-aba" data-a="esAba" data-k="loja" aria-selected="${RP.aba === "loja"}">🛒 Loja dos jogadores</button></div>
+    ${corpo}
+  </section>`;
+};
+/* editor de roupa */
+TELAS.rpEditor = () => {
+  const e = RP.edit; if (!e) { setTimeout(() => ir("estudio"), 0); return ""; }
+  return `<section data-fundo="${fundoAtual()}" class="bgf lobby es-ed" aria-label="Pintar roupa">
+    <div class="lb-top"><button class="lb-pill" data-a="esSairEd">← Voltar</button><span class="lb-pill">🎨 Pintar roupa</span></div>
+    <div class="es-lado"><div class="ro-palco es-palco"><canvas id="es-prev" aria-label="Bonequinho vestido"></canvas><div class="es-giro"><button class="btn ghost small" data-a="esGiro" data-v="-1" aria-label="Girar">⟲</button><button class="btn ghost small" data-a="esGiro" data-v="1" aria-label="Girar">⟳</button></div></div>
+    <div class="es-pintura">
+      <div class="chips es-partes">${RP_PARTES.map(([k, t]) => `<button class="chip pick" data-a="rpParte" data-k="${k}" aria-pressed="${RP.parte === k}">${t}</button>`).join("")}</div>
+      <canvas id="rp-grade" aria-label="Molde para pintar"></canvas>
+      <div class="es-cores">${RP_CORES.map((c, i) => `<button class="es-cor" data-a="rpCor" data-i="${i}" style="background:${c}" aria-label="Cor ${i + 1}" aria-pressed="${RP.cor === i && RP.ferr !== "borracha"}"></button>`).join("")}</div>
+      <div class="chips es-ferr">${[["pincel", "✏️ Pincel"], ["balde", "🪣 Balde"], ["borracha", "🧽 Borracha"], ["gotas", "💧 Pegar cor"]].map(([k, t]) => `<button class="chip pick" data-a="rpFerr" data-k="${k}" aria-pressed="${RP.ferr === k}">${t}</button>`).join("")}
+        <button class="chip pick" data-a="rpEspelho" aria-pressed="${RP.espelho}">↔️ Espelho</button><button class="chip" data-a="rpDesfazer">↩️</button><button class="chip" data-a="rpLimpar">🗑️ Limpar</button>
+        ${RP.parte === "c" ? `<button class="chip" data-a="rpCopiar" data-de="f">📋 Copiar da frente</button>` : RP.parte === "pc" ? `<button class="chip" data-a="rpCopiar" data-de="pf">📋 Copiar da frente</button>` : ""}</div>
+    </div></div>
+    <div class="es-salvar"><label>Nome <input id="rp-nome" maxlength="20" value="${esc(e.n)}" placeholder="Minha roupa"></label>
+      <div class="chips"><span class="dim">Preço na loja:</span>${RP_PRECOS.map(p => `<button class="chip pick" data-a="esPreco" data-v="${p}" aria-pressed="${e.pr === p}">${p ? "🪙 " + p : "Grátis"}</button>`).join("")}</div>
+      <div class="es-bts"><button class="btn ok" data-a="esGuardar" data-usar="1">✔ Salvar e vestir</button><button class="btn" data-a="esGuardar">💾 Salvar</button></div></div>
+  </section>`;
+};
+/* editor de acessório */
+TELAS.acEditor = () => {
+  const e = RP.edit; if (!e) { setTimeout(() => ir("estudio"), 0); return ""; }
+  const s = e.p[RP.sel] || e.p[0];
+  const bt = (a, v, t, lbl) => `<button class="btn ghost small" data-a="${a}" data-v="${v}" aria-label="${lbl || t}">${t}</button>`;
+  return `<section data-fundo="${fundoAtual()}" class="bgf lobby es-ed" aria-label="Montar acessório">
+    <div class="lb-top"><button class="lb-pill" data-a="esSairEd">← Voltar</button><span class="lb-pill">🎩 Montar acessório</span></div>
+    <div class="es-lado"><div class="ro-palco es-palco"><canvas id="es-prev" aria-label="Bonequinho com o acessório"></canvas><div class="es-giro">${bt("esGiro", -1, "⟲", "Girar")}${bt("esGiro", 1, "⟳", "Girar")}</div></div>
+    <div class="es-pintura">
+      <div class="chips"><span class="dim">Onde:</span>${AC_ONDE.map((t, i) => `<button class="chip pick" data-a="acOnde" data-v="${i}" aria-pressed="${e.o === i}">${t}</button>`).join("")}</div>
+      <div class="chips"><span class="dim">Peças:</span>${e.p.map((x, i) => `<button class="chip pick" data-a="acSel" data-v="${i}" aria-pressed="${RP.sel === i}" style="border-color:${RP_CORES[x[1]]}">${AC_FORMAS[x[0]][1]} ${i + 1}</button>`).join("")}${e.p.length < 12 ? `<button class="chip" data-a="acMais">➕ Peça</button>` : ""}</div>
+      <div class="chips"><span class="dim">Forma:</span>${AC_FORMAS.map(([k, ic], i) => `<button class="chip pick" data-a="acForma" data-v="${i}" aria-pressed="${s[0] === i}">${ic}</button>`).join("")}</div>
+      <div class="es-ctrl"><span class="dim">Mover</span>${bt("acMover", "2,-1", "←", "Esquerda")}${bt("acMover", "2,1", "→", "Direita")}${bt("acMover", "3,1", "↑", "Subir")}${bt("acMover", "3,-1", "↓", "Descer")}${bt("acMover", "4,1", "Frente", "Para a frente")}${bt("acMover", "4,-1", "Trás", "Para trás")}</div>
+      <div class="es-ctrl"><span class="dim">Tamanho</span>${bt("acTam", "5,1", "↔+", "Mais largo")}${bt("acTam", "5,-1", "↔−", "Mais fino")}${bt("acTam", "6,1", "↕+", "Mais alto")}${bt("acTam", "6,-1", "↕−", "Mais baixo")}${bt("acTam", "7,1", "⤢+", "Mais fundo")}${bt("acTam", "7,-1", "⤢−", "Menos fundo")}${bt("acTam", "0,1", "Tudo +")}${bt("acTam", "0,-1", "Tudo −")}</div>
+      <div class="es-ctrl"><span class="dim">Girar</span>${bt("acGirar", "9", "⤾ De lado")}${bt("acGirar", "8", "⤿ Para frente")}${bt("acDup", 0, "📋 Duplicar")}${e.p.length > 1 ? bt("acApagar", 0, "🗑️ Apagar peça") : ""}</div>
+      <div class="es-cores">${RP_CORES.map((c, i) => `<button class="es-cor" data-a="acCor" data-i="${i}" style="background:${c}" aria-label="Cor ${i + 1}" aria-pressed="${s[1] === i}"></button>`).join("")}</div>
+    </div></div>
+    <div class="es-salvar"><div class="chips"><span class="dim">Nome:</span>${AC_NOMES.map((t, i) => `<button class="chip pick" data-a="acNome" data-v="${i}" aria-pressed="${e.n === i}">${t}</button>`).join("")}</div>
+      <div class="chips"><span class="dim">Preço na loja:</span>${RP_PRECOS.map(p => `<button class="chip pick" data-a="esPreco" data-v="${p}" aria-pressed="${e.pr === p}">${p ? "🪙 " + p : "Grátis"}</button>`).join("")}</div>
+      <div class="es-bts"><button class="btn ok" data-a="esGuardar" data-usar="1">✔ Salvar e usar</button><button class="btn" data-a="esGuardar">💾 Salvar</button></div></div>
+  </section>`;
+};
+/* pintar no molde */
+function rpPintar(gx, gy, arrastando) {
+  const e = RP.edit, [off, W, H] = RP_OFF[RP.parte]; if (gx < 0 || gy < 0 || gx >= W || gy >= H) return;
+  const ch = RP.ferr === "borracha" ? "." : RP_CHARS[RP.cor], arr = e.px.split("");
+  if (RP.ferr === "gotas") { const v = arr[off + gy * W + gx]; if (v !== ".") { RP.cor = RP_CHARS.indexOf(v); RP.ferr = "pincel"; render(); } return; }
+  if (!arrastando) { RP.desf.push(e.px); if (RP.desf.length > 30) RP.desf.shift(); }
+  if (RP.ferr === "balde") {
+    const alvo = arr[off + gy * W + gx]; if (alvo === ch) return; const pilha = [[gx, gy]];
+    while (pilha.length) { const [x, y] = pilha.pop(); if (x < 0 || y < 0 || x >= W || y >= H || arr[off + y * W + x] !== alvo) continue; arr[off + y * W + x] = ch; pilha.push([x + 1, y], [x - 1, y], [x, y + 1], [x, y - 1]); }
+  } else { arr[off + gy * W + gx] = ch; if (RP.espelho) arr[off + gy * W + (W - 1 - gx)] = ch; }
+  e.px = arr.join(""); rpDesenharGrade(); RP.mudou = true;
+}
+function rpDesenharGrade() {
+  const cv = $("rp-grade"); if (!cv || !RP.edit) return; const [off, W, H] = RP_OFF[RP.parte];
+  const larg = Math.min(cv.parentElement.clientWidth || 300, 360), cel = Math.max(10, Math.floor(Math.min(larg / W, 290 / H)));
+  cv.width = W * cel; cv.height = H * cel; cv.style.width = cv.width + "px"; cv.style.height = cv.height + "px"; cv._cel = cel;
+  const c = cv.getContext("2d"), base = RP.parte.startsWith("p") ? "#1b1b2b" : A_CORES[0];
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { const ch = RP.edit.px[off + y * W + x];
+    c.fillStyle = ch === "." ? ((x + y) % 2 ? "#e9eef5" : "#d4dbe6") : RP_CORES[RP_CHARS.indexOf(ch)]; c.fillRect(x * cel, y * cel, cel, cel); }
+  c.globalAlpha = .18; c.fillStyle = base; for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if (RP.edit.px[off + y * W + x] === ".") c.fillRect(x * cel, y * cel, cel, cel); c.globalAlpha = 1;
+  c.strokeStyle = "rgba(11,27,51,.18)"; c.lineWidth = 1; for (let x = 0; x <= W; x++) { c.beginPath(); c.moveTo(x * cel + .5, 0); c.lineTo(x * cel + .5, H * cel); c.stroke(); } for (let y = 0; y <= H; y++) { c.beginPath(); c.moveTo(0, y * cel + .5); c.lineTo(W * cel, y * cel + .5); c.stroke(); }
+  if (RP.parte === "pf" || RP.parte === "pc") { c.strokeStyle = "#ffd23f"; c.lineWidth = 3; c.beginPath(); c.moveTo(W / 2 * cel, 0); c.lineTo(W / 2 * cel, H * cel); c.stroke(); }   // uma perna de cada lado
+  if (!cv._ligado) { cv._ligado = true; let desce = false;
+    const pos = ev => { const r = cv.getBoundingClientRect(); return [Math.floor((ev.clientX - r.left) / r.width * W), Math.floor((ev.clientY - r.top) / r.height * H)]; };
+    cv.addEventListener("pointerdown", ev => { ev.preventDefault(); desce = true; try { cv.setPointerCapture(ev.pointerId); } catch {} const [x, y] = pos(ev); cv._ult = x + "," + y; rpPintar(x, y, false); });
+    cv.addEventListener("pointermove", ev => { if (!desce || RP.ferr === "balde" || RP.ferr === "gotas") return; const [x, y] = pos(ev); if (cv._ult === x + "," + y) return; cv._ult = x + "," + y; rpPintar(x, y, true); });
+    const fim = () => { desce = false; }; cv.addEventListener("pointerup", fim); cv.addEventListener("pointercancel", fim);
+    cv.style.touchAction = "none"; }
+}
+/* bonequinho girando nas telas do estúdio */
+function esAnimar() {
+  cancelAnimationFrame(RP.raf);
+  const b = rpPreview();
+  const quadro = ts => {
+    const el = $("es-prev"); if (!el || !["estudio", "rpEditor", "acEditor"].includes(G.tela)) return;
+    const px = Math.round(el.clientWidth * (devicePixelRatio || 1)); if (!px) { RP.raf = requestAnimationFrame(quadro); return; }
+    if (el.width !== px) el.width = el.height = px;
+    if (G.tela === "rpEditor" && RP.edit) { b.roupa = { id: "edit", px: RP.edit.px }; }
+    if (G.tela === "acEditor" && RP.edit) { b.acess = RP.edit; b.acSel = RP.sel; }
+    const c = el.getContext("2d"); c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, px, px);
+    if (bl3Iniciar()) {
+      const m = bl3Modelo(b, false), g = m.g || m.raiz;
+      const virar = G.tela === "rpEditor" && (RP.parte === "c" || RP.parte === "pc") ? Math.PI : 0;
+      RP.giroV = (RP.giroV || 0) + ((RP.giro * Math.PI / 4 + virar) - (RP.giroV || 0)) * .15;
+      g.rotation.y = G.tela === "estudio" ? Math.sin(ts / 1000 * .7) * .6 : RP.giroV; g.position.y = Math.sin(ts / 1000 * 2.2) * .01;
+      if (m.bracoD) { m.bracoD.rotation.z = 0; m.bracoD.rotation.x = 0; } if (m.bracoE) m.bracoE.rotation.z = 0;
+      BL3.r.render(BL3.cena, BL3.cam); c.drawImage(BL3.r.domElement, 0, 0, px, px);
+    }
+    RP.raf = requestAnimationFrame(quadro);
+  };
+  RP.raf = requestAnimationFrame(quadro);
+}
+function esFotos() {   // fotos paradas dos cartões
+  document.querySelectorAll("canvas.es-foto").forEach(cv => {
+    if (cv._feito) return; cv._feito = 1; const id = cv.dataset.id, r = roupaPorId(id), a = r ? null : acessPorId(id); if (!r && !a) return;
+    cv.width = cv.height = 200; if (!bl3Iniciar()) return; const b = rpPreview(); b.roupa = r || null; b.acess = a || null;
+    const m = bl3Modelo(b, false), g = m.g || m.raiz; g.rotation.y = a && a.o === 1 ? Math.PI * .8 : .35; g.position.y = 0; if (m.bracoD) m.bracoD.rotation.z = 0;
+    BL3.r.render(BL3.cena, BL3.cam); cv.getContext("2d").drawImage(BL3.r.domElement, -20, -10, 240, 240);
+  });
+  BL3.chave = "";
+}
+{ const _renderEst = render; render = function () { const r = _renderEst.apply(this, arguments);
+  try { if (["estudio", "rpEditor", "acEditor"].includes(G.tela)) { esFotos(); esAnimar(); if (G.tela === "rpEditor") rpDesenharGrade(); } } catch (e) { console.error(e); } return r; }; }
+/* ações */
+function guardarCriacao(e) {
+  const l = criacoes(), i = l.findIndex(x => x.id === e.id), c = { ...e, em: Date.now() };
+  if (c.t === "r" && c.est === "aprovada" && i >= 0 && l[i].px !== c.px) c.est = "rascunho";   // mudou o desenho: precisa aprovar de novo
+  if (i >= 0) l[i] = c; else l.unshift(c); G.criacoes = l.slice(0, 30); return c;
+}
+Object.assign(acoes, {
+  estudio() { RP.aba = "minhas"; ir("estudio"); },
+  esVoltar() { cancelAnimationFrame(RP.raf); ir("lobby"); },
+  esAba(el) { RP.aba = el.dataset.k; render(); },
+  esNovaRoupa() { const n = perfil(); if (criacoes().filter(c => c.dono === n).length >= 12) { toast("Você já tem 12 criações. Apague uma para criar outra."); return; }
+    const px = rpVazio().split(""); RP.edit = { id: rpNovoId("r"), t: "r", dono: n, n: "", px: px.join(""), pr: 25, est: "rascunho", lj: lojaIdMeu() }; RP.parte = "f"; RP.desf = []; RP.giro = 0; ir("rpEditor"); },
+  esNovoAcess() { const n = perfil(); if (criacoes().filter(c => c.dono === n).length >= 12) { toast("Você já tem 12 criações. Apague uma para criar outra."); return; }
+    RP.edit = { id: rpNovoId("a"), t: "a", dono: n, n: 0, o: 0, p: [[0, 6, 0, 9, 0, 9, 3, 9, 0, 0]], pr: 25, est: "rascunho", lj: lojaIdMeu() }; RP.sel = 0; RP.giro = 0; ir("acEditor"); },
+  esEditar(el) { const c = criacoes().find(x => x.id === el.dataset.id); if (!c) return; RP.edit = JSON.parse(JSON.stringify(c)); RP.sel = 0; RP.giro = 0; RP.desf = []; RP.parte = "f"; ir(c.t === "r" ? "rpEditor" : "acEditor"); },
+  esSairEd() { if (RP.mudou && !confirm("Sair sem salvar?")) return; RP.mudou = false; RP.edit = null; ir("estudio"); },
+  esApagar(el) { const c = criacoes().find(x => x.id === el.dataset.id); if (!c || !confirm("Apagar esta criação?")) return;
+    G.criacoes = criacoes().filter(x => x !== c); const inv = G.inv[c.dono] || {}; if (inv.roupaUso === c.id) inv.roupaUso = null; if (inv.acessUso === c.id) inv.acessUso = null; salvar(); render(); },
+  esGiro(el) { RP.giro += +el.dataset.v; },
+  esPreco(el) { if (RP.edit) { RP.edit.pr = +el.dataset.v; RP.mudou = true; render(); } },
+  esGuardar(el) {
+    const e = RP.edit; if (!e) return;
+    if (e.t === "r") { e.n = nomeLimpo(($("rp-nome") || {}).value) || "Minha roupa"; if (!/[0-9a-v]/.test(e.px)) { toast("Pinte alguma coisa primeiro 🎨"); return; } }
+    const c = guardarCriacao(e); RP.mudou = false;
+    if (el.dataset.usar) { const inv = (G.inv[c.dono] = G.inv[c.dono] || { vidas: 0 }); if (c.t === "r") inv.roupaUso = c.id; else inv.acessUso = c.id; }
+    salvar(); toast(c.t === "r" ? (el.dataset.usar ? "👕 Vestiu a roupa nova!" : "💾 Roupa salva") : (el.dataset.usar ? "🎩 Está usando!" : "💾 Acessório salvo"));
+    if (c.t === "a" && c.est === "pub" && typeof acessEspalhar === "function") acessEspalhar();
+    RP.edit = null; RP.aba = "minhas"; ir("estudio");
+  },
+  esUsar(el) { const n = perfil(), id = el.dataset.id; if (!temCriacao(n, id)) return; const inv = (G.inv[n] = G.inv[n] || { vidas: 0 }); if (el.dataset.t === "r") inv.roupaUso = id; else inv.acessUso = id; salvar(); bip(760, .05); reRenderEst(); },
+  esTirar(el) { const inv = G.inv[perfil()] || {}; if (el.dataset.t === "r") inv.roupaUso = null; else inv.acessUso = null; salvar(); reRenderEst(); },
+  esMandarPai(el) { const c = criacoes().find(x => x.id === el.dataset.id); if (!c) return; c.est = "fila"; c.lj = lojaIdMeu(); salvar(); toast("📤 Vai para o ADM assim que der. Você fica sabendo quando ele aprovar!");
+    if (typeof rpEntregarFila === "function") rpEntregarFila(); reRenderEst(); },
+  esPublicar(el) { const c = criacoes().find(x => x.id === el.dataset.id); if (!c) return; c.est = "pub"; c.lj = lojaIdMeu(); c.em = Date.now(); salvar(); toast("📢 Publicado! Quem te encontrar na Praça vai ver na loja.");
+    if (typeof acessEspalhar === "function") acessEspalhar(); reRenderEst(); },
+  esDespublicar(el) { const c = criacoes().find(x => x.id === el.dataset.id); if (!c) return; c.est = "rascunho"; salvar(); reRenderEst(); },
+  esComprar(el) {
+    const n = perfil(), id = el.dataset.id, t = el.dataset.t, x = t === "r" ? ROUPAS_SITE.lista.find(r => r.id === id) : acessCat().find(a => a.id === id);
+    if (!x || temCriacao(n, id)) return; if ((G.banco[n] || 0) < x.pr) { toast("Faltam moedas"); return; }
+    const inv = (G.inv[n] = G.inv[n] || { vidas: 0 }), lista = t === "r" ? "roupasComp" : "acessComp";
+    G.banco[n] = Math.round(((G.banco[n] || 0) - x.pr) * 10) / 10; inv[lista] = [...(inv[lista] || []), id].slice(-80);
+    if (t === "r") inv.roupaUso = id; else inv.acessUso = id;
+    if (x.pr > 0) { G.vendasPend = (G.vendasPend || []).concat({ lj: x.lj, id, v: x.pr, pid: lojaIdMeu() + "-" + Date.now().toString(36) }).slice(-50); if (typeof rpEntregarVendas === "function") rpEntregarVendas(); }
+    salvar(); toast(`🛒 Comprou de ${x.a} e já está usando!`); bip(880, .08); reRenderEst();
+  },
+  /* roupa */
+  rpParte(el) { RP.parte = el.dataset.k; render(); },
+  rpFerr(el) { RP.ferr = el.dataset.k; render(); },
+  rpCor(el) { RP.cor = +el.dataset.i; if (RP.ferr === "borracha" || RP.ferr === "gotas") RP.ferr = "pincel"; render(); },
+  rpEspelho() { RP.espelho = !RP.espelho; render(); },
+  rpDesfazer() { if (RP.desf.length && RP.edit) { RP.edit.px = RP.desf.pop(); render(); } },
+  rpLimpar() { const e = RP.edit; if (!e) return; const [off, W, H] = RP_OFF[RP.parte]; RP.desf.push(e.px); e.px = e.px.slice(0, off) + ".".repeat(W * H) + e.px.slice(off + W * H); RP.mudou = true; render(); },
+  rpCopiar(el) { const e = RP.edit; if (!e) return; const [o1, W, H] = RP_OFF[el.dataset.de], [o2] = RP_OFF[RP.parte]; RP.desf.push(e.px); e.px = e.px.slice(0, o2) + e.px.substr(o1, W * H) + e.px.slice(o2 + W * H); RP.mudou = true; render(); },
+  /* acessório */
+  acOnde(el) { RP.edit.o = +el.dataset.v; RP.mudou = true; render(); },
+  acNome(el) { RP.edit.n = +el.dataset.v; RP.mudou = true; render(); },
+  acSel(el) { RP.sel = +el.dataset.v; render(); },
+  acMais() { const e = RP.edit; if (e.p.length >= 12) return; const s = e.p[RP.sel] || e.p[0]; e.p.push([1, s[1], 0, s[3] + 4, 0, 5, 5, 5, 0, 0]); RP.sel = e.p.length - 1; RP.mudou = true; render(); },
+  acDup() { const e = RP.edit; if (e.p.length >= 12) return; const s = e.p[RP.sel].slice(); s[2] = Math.min(16, s[2] + 3); e.p.push(s); RP.sel = e.p.length - 1; RP.mudou = true; render(); },
+  acApagar() { const e = RP.edit; if (e.p.length <= 1) return; e.p.splice(RP.sel, 1); RP.sel = 0; RP.mudou = true; render(); },
+  acForma(el) { RP.edit.p[RP.sel][0] = +el.dataset.v; RP.mudou = true; render(); },
+  acCor(el) { RP.edit.p[RP.sel][1] = +el.dataset.i; RP.mudou = true; render(); },
+  acMover(el) { const [i, d] = el.dataset.v.split(",").map(Number), s = RP.edit.p[RP.sel]; s[i] = Math.max(-16, Math.min(16, s[i] + d)); RP.mudou = true; render(); },
+  acTam(el) { const [i, d] = el.dataset.v.split(",").map(Number), s = RP.edit.p[RP.sel]; for (const j of i ? [i] : [5, 6, 7]) s[j] = Math.max(1, Math.min(24, s[j] + d)); RP.mudou = true; render(); },
+  acGirar(el) { const i = +el.dataset.v, s = RP.edit.p[RP.sel]; s[i] = (s[i] + 1) % 8; RP.mudou = true; render(); },
+});
+// botão 🎨 na tela inicial e em Minhas skins
+{ const _lobbyEst = TELAS.lobby; TELAS.lobby = () => _lobbyEst().replace('aria-label="Mudar o rosto">😀</button>', 'aria-label="Mudar o rosto">😀</button><button type="button" class="lb-estudio" data-a="estudio" aria-label="Estúdio: criar roupas e acessórios">🎨</button>'); }
+{ const _minhasEst = TELAS.minhasSkins; TELAS.minhasSkins = () => _minhasEst().replace('😀 Mudar o rosto</button>', '😀 Mudar o rosto</button><button class="btn ok" data-a="estudio" style="align-self:center;width:auto">🎨 Criar roupas e acessórios</button>'); }
+/* ---------- Painel de ADM: aba Roupas (aprovar o que os jogadores mandaram) ---------- */
+const LINK_EDITAR_ROUPAS = "https://github.com/thidesigner/mete-sarrafo/edit/main/roupas.json";
+const ROUPAS_API = "https://api.github.com/repos/thidesigner/mete-sarrafo/contents/roupas.json";
+const roupasFila = () => (G.roupasFila = Array.isArray(G.roupasFila) ? G.roupasFila : []);
+async function gravarRoupas(muda, msg) {   // grava o roupas.json do site com a chave do pai (a mesma do aviso)
+  const r = await fetch(ROUPAS_API + "?ref=main&t=" + Date.now(), { headers: cabecalhos(), cache: "no-store" });
+  if (r.status === 401 || r.status === 403) throw new Error("A chave não vale mais ou não tem permissão. Crie outra na aba Aviso.");
+  let sha, dados = { roupas: [] };
+  if (r.ok) { const atual = await r.json(); sha = atual.sha; try { dados = JSON.parse(deBase64(atual.content)) || dados; } catch {} } else if (r.status !== 404) throw new Error("Não consegui ler as roupas (" + r.status + ").");
+  const lista = muda((Array.isArray(dados.roupas) ? dados.roupas : []).map(roupaValida).filter(Boolean)).slice(-300);
+  const w = await fetch(ROUPAS_API, { method: "PUT", headers: { ...cabecalhos(), "Content-Type": "application/json" },
+    body: JSON.stringify({ message: msg, content: paraBase64(JSON.stringify({ roupas: lista }) + "\n"), ...(sha ? { sha } : {}), branch: "main" }) });
+  if (!w.ok) throw new Error("O GitHub não aceitou (" + w.status + "). Tente de novo.");
+  ROUPAS_SITE.lista = lista;
+}
+function admRoupasHTML() {
+  const fila = roupasFila(), temChave = !!chaveGitHub();
+  return `<h3>👕 Roupas para aprovar</h3>
+    <p class="dim" style="font-size:14px">As roupas que os jogadores desenham chegam aqui quando este celular está com o jogo aberto. Aprovada, ela vai para a loja de todo mundo.</p>
+    <label class="adm-linha"><input type="checkbox" data-a="admRecebeRoupas" ${G.admAparelho !== false ? "checked" : ""}> Receber as roupas neste celular</label>
+    ${!temChave ? `<p class="dim" style="font-size:14px">⚠️ Para aprovar direto daqui, guarde a chave do GitHub na aba Aviso.</p>` : ""}
+    ${ADM.rpStatus ? `<p class="dim">${esc(ADM.rpStatus)}</p>` : ""}
+    ${fila.length ? `<div class="es-grade">${fila.map(r => `<div class="es-card"><canvas class="es-foto" data-id="${esc(r.id)}" aria-hidden="true"></canvas><canvas class="es-molde" data-id="${esc(r.id)}" aria-hidden="true"></canvas>
+      <b>👕 ${esc(r.n)}</b><small>de ${esc(r.a)} · ${r.pr ? "🪙 " + r.pr : "grátis"}</small>
+      <div class="es-bts"><button class="btn ok small" data-a="admRoupaSim" data-id="${esc(r.id)}">✅ Aprovar</button><button class="btn small" data-a="admRoupaNao" data-id="${esc(r.id)}">❌ Recusar</button></div></div>`).join("")}</div>`
+      : `<p class="dim">Nenhuma roupa esperando.</p>`}
+    <h3>🛒 Na loja agora (${ROUPAS_SITE.lista.length})</h3>
+    ${ROUPAS_SITE.lista.length ? `<div class="es-grade">${ROUPAS_SITE.lista.slice().reverse().map(r => `<div class="es-card"><canvas class="es-foto" data-id="${esc(r.id)}" aria-hidden="true"></canvas><b>👕 ${esc(r.n)}</b><small>de ${esc(r.a)}</small><button class="btn ghost small" data-a="admRoupaTirar" data-id="${esc(r.id)}">Tirar da loja</button></div>`).join("")}</div>` : `<p class="dim">Nenhuma ainda.</p>`}
+    ${ADM.rpJSON ? `<p class="dim">Sem a chave: copie o texto e cole no GitHub.</p><pre class="adm-json">${esc(ADM.rpJSON)}</pre><a class="btn" href="${LINK_EDITAR_ROUPAS}" target="_blank" rel="noopener">Abrir o GitHub</a>` : ""}`;
+}
+function desenharMoldes() {   // o desenho aberto, para o ADM ver tudo de uma vez
+  document.querySelectorAll("canvas.es-molde").forEach(cv => {
+    if (cv._feito) return; cv._feito = 1; const r = roupasFila().find(x => x.id === cv.dataset.id); if (!r) return;
+    const k = 4, pos = { f: [0, 0], c: [17, 0], m: [34, 0], pf: [0, 19], pc: [13, 19] }; cv.width = 41 * k; cv.height = 40 * k; const c = cv.getContext("2d");
+    c.fillStyle = "#e9eef5"; c.fillRect(0, 0, cv.width, cv.height);
+    for (const [p, [ox, oy]] of Object.entries(pos)) { const [off, W, H] = RP_OFF[p]; for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { const ch = r.px[off + y * W + x]; c.fillStyle = ch === "." ? "#c9d1dd" : RP_CORES[RP_CHARS.indexOf(ch)]; c.fillRect((ox + x) * k, (oy + y) * k, k, k); } }
+  });
+}
+{ const _roupaPorIdAdm = roupaPorId; roupaPorId = function (id) { return _roupaPorIdAdm(id) || (G.tela === "adm" ? roupasFila().find(x => x.id === id) : null) || null; }; }
+{ const _admTela = TELAS.adm;
+  TELAS.adm = () => {
+    let h = _admTela(); if (!h) return h;
+    if (G.admAparelho === undefined) { G.admAparelho = true; salvar(); if (typeof rpLigarFilaAdm === "function") setTimeout(rpLigarFilaAdm, 0); }
+    const n = roupasFila().length;
+    h = h.replace(/(data-aba="numeros"[^>]*>Números<\/button>)/, `$1<button type="button" role="tab" class="ed-aba" data-a="admAba" data-aba="roupas" aria-selected="${ADM.aba === "roupas"}">👕 Roupas${n ? " (" + n + ")" : ""}</button>`);
+    if (ADM.aba === "roupas") h = h.replace('<div class="card adm" style="background:rgba(11,27,51,.6)"></div>', `<div class="card adm" style="background:rgba(11,27,51,.6)">${admRoupasHTML()}</div>`);
+    return h;
+  }; }
+{ const _renderAdmR = render; render = function () { const r = _renderAdmR.apply(this, arguments); try { if (G.tela === "adm" && ADM.aba === "roupas") { esFotos(); desenharMoldes(); } } catch (e) { console.error(e); } return r; }; }
+Object.assign(acoes, {
+  admRecebeRoupas(el) { G.admAparelho = !!el.checked; salvar(); if (typeof rpLigarFilaAdm === "function") rpLigarFilaAdm(); },
+  async admRoupaSim(el) {
+    const r = roupasFila().find(x => x.id === el.dataset.id); if (!r) return;
+    const muda = l => [...l.filter(x => x.id !== r.id), { ...r, em: Date.now() }];
+    if (!chaveGitHub() || !PODE_PUBLICAR_DIRETO) { ADM.rpJSON = JSON.stringify({ roupas: muda(ROUPAS_SITE.lista) }); G.roupasFila = roupasFila().filter(x => x !== r); ROUPAS_SITE.lista = muda(ROUPAS_SITE.lista); salvar(); reRenderEst(); return; }
+    ADM.rpStatus = "Publicando…"; reRenderEst();
+    try { await gravarRoupas(muda, "Roupa aprovada: " + r.n); G.roupasFila = roupasFila().filter(x => x !== r); ADM.rpStatus = `✅ "${r.n}" está na loja. Chega em todos em ~1 minuto.`; salvar(); }
+    catch (e) { ADM.rpStatus = e.message || "Não deu certo."; }
+    reRenderEst();
+  },
+  admRoupaNao(el) {
+    const r = roupasFila().find(x => x.id === el.dataset.id); if (!r || !confirm(`Recusar "${r.n}"?`)) return;
+    G.roupasFila = roupasFila().filter(x => x !== r); G.rpAvisosPend = (G.rpAvisosPend || []).concat({ lj: r.lj, id: r.id }).slice(-40); salvar();
+    if (typeof rpEntregarAvisos === "function") rpEntregarAvisos(); reRenderEst();
+  },
+  async admRoupaTirar(el) {
+    const id = el.dataset.id, r = ROUPAS_SITE.lista.find(x => x.id === id); if (!r || !confirm(`Tirar "${r.n}" da loja? Quem já comprou deixa de ver.`)) return;
+    const muda = l => l.filter(x => x.id !== id);
+    if (!chaveGitHub() || !PODE_PUBLICAR_DIRETO) { ROUPAS_SITE.lista = muda(ROUPAS_SITE.lista); ADM.rpJSON = JSON.stringify({ roupas: ROUPAS_SITE.lista }); reRenderEst(); return; }
+    ADM.rpStatus = "Tirando…"; reRenderEst();
+    try { await gravarRoupas(muda, "Roupa saiu da loja: " + r.n); ADM.rpStatus = "Tirada da loja."; } catch (e) { ADM.rpStatus = e.message || "Não deu certo."; }
+    reRenderEst();
+  },
+});
+(function () { const st = document.createElement("style"); st.textContent = `
+.lb-estudio{position:absolute;left:calc(50% + min(140px,28%) - 46px);bottom:calc(20% + 48px);width:38px;height:38px;display:grid;place-items:center;background:#ff9de0;border:2px solid #0b1b33;border-radius:50%;font-size:20px;box-shadow:0 3px 0 #0b1b33;cursor:pointer;z-index:2;padding:0}
+.es-novo{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin:10px 0}.es-dica{font-size:13px;text-align:center;color:#dfe8f5}.es-h{color:#fff;text-align:center}
+.es-grade{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:10px}
+.es-card{background:rgba(11,27,51,.7);border:2px solid #0b1b33;border-radius:16px;padding:8px;display:flex;flex-direction:column;align-items:center;gap:4px;color:#fff;text-align:center}
+.es-card b{font-size:14px;line-height:1.1}.es-card small{font-size:12px;opacity:.85}.es-est{font-weight:800;color:#ffd23f;opacity:1!important}
+.es-foto{width:110px;height:110px;border-radius:12px;background:radial-gradient(circle at 50% 40%,rgba(127,211,255,.35),rgba(11,27,51,.2))}.es-molde{width:120px;image-rendering:pixelated;border-radius:6px}
+.es-bts{display:flex;gap:6px;justify-content:center;flex-wrap:wrap}
+.es-ed .es-lado{display:flex;gap:12px;flex-wrap:wrap;justify-content:center;align-items:flex-start}
+.es-palco{width:min(190px,50vw)!important;margin:0!important}.es-palco #es-prev{width:100%;aspect-ratio:1;display:block;border-radius:24px;background:radial-gradient(circle at 50% 40%,rgba(127,211,255,.35),rgba(11,27,51,.2))}
+#es-prev{width:100%;aspect-ratio:1;display:block}
+.es-giro{display:flex;gap:6px;justify-content:center;margin-top:6px}
+.es-pintura{flex:1 1 300px;max-width:400px;display:flex;flex-direction:column;gap:8px;align-items:center}
+#rp-grade{border:3px solid #0b1b33;border-radius:8px;image-rendering:pixelated;cursor:crosshair;max-width:100%}
+.es-cores{display:grid;grid-template-columns:repeat(16,1fr);gap:3px;width:100%;max-width:360px}
+.es-cor{aspect-ratio:1;border:2px solid #0b1b33;border-radius:8px;cursor:pointer;padding:0}.es-cor[aria-pressed="true"]{outline:3px solid #ffd23f;transform:scale(1.12)}
+.es-ctrl{display:flex;gap:4px;flex-wrap:wrap;align-items:center;justify-content:center}.es-ctrl .btn,.es-giro .btn,.es-bts .btn{width:auto;min-width:44px;padding:6px 10px;font-size:13px}.es-ctrl .btn{margin:0}.es-ctrl .dim{min-width:64px;color:#fff}
+.es-salvar{display:flex;flex-direction:column;gap:8px;align-items:center;margin-top:12px;color:#fff}.es-salvar input{font:inherit;padding:6px 10px;border-radius:10px;border:2px solid #0b1b33}
+.es-ed .chips{justify-content:center}.es-ed .dim{color:#dfe8f5}`; document.head.appendChild(st); })();
+
 </script>
 
 <script>
@@ -16905,6 +17350,116 @@ setInterval(() => { try { if (!PR.dono && PR.hostConn && PR.hostConn.open && typ
 
 /* rosto personalizado na Praça: só aceita um código conhecido (rostoValido em fonte/jogo.html) */
 { const _prInfoLimpaRo = prInfoLimpa; prInfoLimpa = function (d) { const i = _prInfoLimpaRo(d); if (i && d && typeof rostoValido === "function" && rostoValido(d.ro)) i.ro = d.ro; return i; }; }
+
+/* ===================== Estúdio: roupas e acessórios dos jogadores (fonte/jogo.html, bloco "Estúdio") =====================
+   👕 Roupa mandada para aprovar: fica em G.criacoes com est "fila" e vai para o celular do ADM (id fixo ADM_ROUPAS_ID, só ligado
+      no aparelho onde o Painel de ADM foi aberto, G.admAparelho). Ele responde "rpRecebi" e a roupa vira "enviada".
+      Aprovada, entra no roupas.json do site; recusada, o ADM avisa a loja de quem criou ("rpNao").
+   🛒 Venda: quem compra paga na hora e manda "venda" para a loja de quem criou (LOJA_ID(G.lojaId)); quem criou soma uma vez só
+      (G.pagRecebidos). Fica esperando (G.vendasPend) até os dois estarem com o jogo aberto.
+   🎩 Acessórios publicados passam de celular em celular na Praça: "aci" (lista de ids) e "acw" (o acessório), conferidos por acValido. */
+const ADM_ROUPAS_ID = PREFIXO + "adm-roupas", LOJA_ID = lj => PREFIXO + "loja-" + lj;
+const EST = { adm: null, loja: null };
+function falarComPeer(id, msg, aoResponder) {
+  return new Promise(ok => {
+    if (!AMG.peer || !AMG.peer.open) { ok(false); return; }
+    let feito = false; const fim = v => { if (!feito) { feito = true; clearTimeout(t); if (AMG.peer && AMG.peer.off) AMG.peer.off("error", verErro); ok(v); } };
+    const t = setTimeout(() => fim(false), 8000);
+    const conn = AMG.peer.connect(id, { reliable: true, serialization: "json" });
+    conn.on("open", () => { enviar(conn, msg); conn.on("data", d => { try { if (aoResponder) aoResponder(d); } catch {} fim(true); }); setTimeout(() => { try { conn.close(); } catch {} fim(!aoResponder); }, 3000); });
+    conn.on("error", () => fim(false));
+    function verErro(e) { if (e.type === "peer-unavailable" && (e.message || "").includes(id)) fim(false); }
+    AMG.peer.on("error", verErro);
+  });
+}
+function rpLigarFilaAdm() {   // o celular do pai recebe as roupas para aprovar
+  if (typeof Peer === "undefined") return;
+  if (G.admAparelho !== true) { if (EST.adm) { try { EST.adm.destroy(); } catch {} EST.adm = null; } return; }
+  if (EST.adm) return;
+  const p = new Peer(ADM_ROUPAS_ID, { debug: 0 }); EST.adm = p;
+  p.on("connection", conn => conn.on("data", d => {
+    if (!d || d.t !== "rpFila") return; const r = roupaValida(d.r); if (!r) return;
+    const fila = roupasFila(); if (!fila.some(x => x.id === r.id && x.px === r.px) && !ROUPAS_SITE.lista.some(x => x.id === r.id && x.px === r.px)) {
+      G.roupasFila = [...fila.filter(x => x.id !== r.id), r].slice(-40); salvar(); toast(`👕 ${r.a} mandou a roupa "${r.n}" para aprovar`); if (G.tela === "adm") reRenderEst(); }
+    enviar(conn, { t: "rpRecebi", id: r.id });
+  }));
+  p.on("error", e => { if (e.type === "unavailable-id") { EST.adm = null; try { p.destroy(); } catch {} } });
+  p.on("disconnected", () => { try { p.reconnect(); } catch {} });
+}
+function rpLigarLoja() {   // a loja de quem criou: recebe os pagamentos e as respostas do ADM
+  if (typeof Peer === "undefined" || EST.loja || !criacoes().length) return;
+  const p = new Peer(LOJA_ID(lojaIdMeu()), { debug: 0 }); EST.loja = p;
+  p.on("connection", conn => conn.on("data", d => {
+    if (!d || typeof d !== "object") return;
+    const c = criacoes().find(x => x.id === String(d.id || ""));
+    if (d.t === "venda" && c) {
+      const pid = String(d.pid || "").slice(0, 30), v = Math.max(0, Math.min(200, Math.round(+d.v || 0))); G.pagRecebidos = G.pagRecebidos || [];
+      if (pid && v && !G.pagRecebidos.includes(pid)) { G.pagRecebidos = [pid, ...G.pagRecebidos].slice(0, 300);
+        G.banco[c.dono] = Math.round(((G.banco[c.dono] || 0) + v) * 10) / 10; salvar();
+        toast(`🛒 Alguém comprou ${c.t === "r" ? "a sua roupa \"" + c.n + "\"" : "o seu acessório " + (AC_NOMES[c.n] || "")}: +${v} moedas para ${c.dono}!`); bip(880, .08); }
+      enviar(conn, { t: "ok", pid }); return;
+    }
+    if (d.t === "rpNao" && c && c.t === "r" && c.est !== "aprovada") { c.est = "recusada"; salvar(); toast(`❌ O ADM não aprovou a roupa "${c.n}". Você pode mudar e mandar de novo.`); if (G.tela === "estudio") reRenderEst(); enviar(conn, { t: "ok" }); }
+  }));
+  p.on("error", e => { if (e.type === "unavailable-id") { EST.loja = null; try { p.destroy(); } catch {} } });
+  p.on("disconnected", () => { try { p.reconnect(); } catch {} });
+}
+let rpEntregando = false;
+async function rpEntregarFila() {
+  if (rpEntregando) return; rpEntregando = true;
+  try { rpLigarLoja();
+    for (const c of criacoes().filter(x => x.t === "r" && x.est === "fila")) {
+      await falarComPeer(ADM_ROUPAS_ID, { t: "rpFila", r: roupaParaRede(c) }, d => { if (d && d.t === "rpRecebi" && d.id === c.id) { c.est = "enviada"; salvar(); if (G.tela === "estudio") reRenderEst(); } });
+    }
+  } finally { rpEntregando = false; }
+}
+async function rpEntregarVendas() {
+  for (const v of [...(G.vendasPend || [])]) {
+    let ok = false; await falarComPeer(LOJA_ID(v.lj), { t: "venda", id: v.id, v: v.v, pid: v.pid }, d => { if (d && d.t === "ok") ok = true; });
+    if (ok) { G.vendasPend = (G.vendasPend || []).filter(x => x.pid !== v.pid); salvar(); }
+  }
+}
+async function rpEntregarAvisos() {
+  for (const a of [...(G.rpAvisosPend || [])]) {
+    let ok = false; await falarComPeer(LOJA_ID(a.lj), { t: "rpNao", id: a.id }, d => { if (d && d.t === "ok") ok = true; });
+    if (ok) { G.rpAvisosPend = (G.rpAvisosPend || []).filter(x => x !== a); salvar(); }
+  }
+}
+setTimeout(() => { rpLigarFilaAdm(); rpLigarLoja(); }, 3000);
+setInterval(() => {
+  if (document.hidden) return; rpLigarFilaAdm(); rpLigarLoja();
+  if (criacoes().some(x => x.est === "fila")) rpEntregarFila();
+  if ((G.vendasPend || []).length) rpEntregarVendas();
+  if ((G.rpAvisosPend || []).length) rpEntregarAvisos();
+}, 20000);
+/* acessórios publicados passando na Praça */
+function acessPubIndice() { return [...criacoes().filter(c => c.t === "a" && c.est === "pub"), ...acessCat()].slice(0, 80).map(a => [a.id, a.em || 0]); }
+function acessPorIdPub(id) { const c = criacoes().find(x => x.id === id && x.t === "a" && x.est === "pub"); return c ? acParaRede({ ...c, a: c.dono }) : acessCat().find(x => x.id === id); }
+function acessGuardar(a) {
+  const x = acValido(a); if (!x || x.lj === lojaIdMeu()) return false;
+  const l = acessCat(), i = l.findIndex(y => y.id === x.id); if (i >= 0 && l[i].em >= x.em) return false;
+  if (i >= 0) l.splice(i, 1); l.unshift(x); G.acessCat = l.slice(0, 80); return true;
+}
+function acRecebe(d, enviarFn) {
+  if (d.t === "aci" && Array.isArray(d.l)) {
+    const deles = new Map(d.l.slice(0, 80).filter(Array.isArray).map(x => [String(x[0]).slice(0, 20), +x[1] || 0])); let mandou = 0; const pedir = [];
+    for (const [id, em] of acessPubIndice()) { const o = deles.get(id); if ((o === undefined || em > o) && mandou < 4) { const a = acessPorIdPub(id); if (a) { enviarFn({ t: "acw", a }); mandou++; } } }
+    for (const [id, em] of deles) { const meu = acessPubIndice().find(x => x[0] === id); if ((!meu || em > meu[1]) && pedir.length < 4) pedir.push(id); }
+    if (pedir.length) enviarFn({ t: "acq", l: pedir }); return true;
+  }
+  if (d.t === "acw") { if (acessGuardar(d.a)) { salvar(); if (G.tela === "estudio") reRenderEst(); } return true; }
+  if (d.t === "acq" && Array.isArray(d.l)) { for (const id of d.l.slice(0, 4)) { const a = acessPorIdPub(String(id)); if (a) enviarFn({ t: "acw", a }); } return true; }
+  return false;
+}
+{ const _donoAc = prDonoRecebe; prDonoRecebe = function (conn, d) { if (d && typeof d.t === "string" && /^ac[wiq]$/.test(d.t) && acRecebe(d, m => enviar(conn, m))) return; return _donoAc(conn, d); }; }
+{ const _membroAc = prMembroRecebe; prMembroRecebe = function (d) { if (d && typeof d.t === "string" && /^ac[wiq]$/.test(d.t) && acRecebe(d, m => { if (PR.hostConn) enviar(PR.hostConn, m); })) return; return _membroAc(d); }; }
+function acessEspalhar() { try { if (!PR.dono && PR.hostConn && PR.hostConn.open) enviar(PR.hostConn, { t: "aci", l: acessPubIndice() }); } catch {} }
+setInterval(acessEspalhar, 10000);
+/* na Praça: a roupa só vai se o ADM já aprovou (está no roupas.json); o acessório é conferido peça por peça */
+{ const _prInfoLimpaEst = prInfoLimpa; prInfoLimpa = function (d) { const i = _prInfoLimpaEst(d); if (!i || !d) return i;
+  const rp = String(d.rp || ""); if (rp && ROUPAS_SITE.lista.some(x => x.id === rp)) i.rp = rp;
+  const ac = acValido(d.ac); if (ac) i.ac = ac;
+  return i; }; }
 
 render();
 </script>
