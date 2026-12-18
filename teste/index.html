@@ -2,7 +2,7 @@
 <html lang="pt-BR">
 <head>
 <meta charset="utf-8">
-<meta name="versao-site" content="9ec2272f58">
+<meta name="versao-site" content="09c3c9e17b">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#0f3057">
 <style>:root{padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}body{margin:0;-webkit-text-size-adjust:100%}img{max-width:100%}[hidden]{display:none!important}.faixa-teste{position:fixed;top:0;left:50%;transform:translateX(-50%);z-index:50;background:#ff4d6d;color:#fff;font:800 12px/1 system-ui,sans-serif;letter-spacing:.08em;padding:4px 10px;border-radius:0 0 8px 8px;pointer-events:none}</style>
@@ -18364,6 +18364,84 @@ Object.assign(acoes, {
 .den-pq{min-width:44px}
 .den-adm{border-top:1px solid rgba(255,255,255,.15);padding:8px 0;display:flex;flex-direction:column;gap:4px}.den-adm small{opacity:.8}
 `; document.head.appendChild(st); })();
+
+/* ===================== Pessoas: adicionar amizade, denunciar e bloquear (pedido do Andre, com foto de outro jogo) =====================
+   Na lista 👥 da Praça e da Pescaria, cada pessoa tem ➕ Amizade, 🚩 Denunciar e 🚫 Bloquear.
+   O pedido de amizade vai pela rede da Praça (t: "feira", acao "amz", levando o meu código de amigo só para aquela pessoa).
+   Quem recebe vê o pedido em Amigos (com Aceitar e Recusar); aceitando, responde pela Praça ("amzOk", com o código dele)
+   e também pelo jeito normal dos amigos. Pedido de quem você bloqueou é ignorado. Um pedido por pessoa a cada 60 s. */
+const PSA = { pedi: {}, bloqConf: null };   // pedi[nome minúsculo] = quando pedi
+const pedidoNome = n => String(n || "").toLowerCase();
+function amigoPeloNome(n) { const k = pedidoNome(n); return amigos().find(a => pedidoNome(a.nome) === k); }
+function pedirAmizadePraca(id, nome) {
+  if (amigoPeloNome(nome)) { toast("Vocês já são amigos"); return; }
+  const k = pedidoNome(nome); if (PSA.pedi[k] && Date.now() - PSA.pedi[k] < 60000) { toast("Pedido já enviado. Espere a resposta."); return; }
+  if (!feiraEnviar(String(id), { acao: "amz", c: meuCodigoAmigo(), av: avatarDe(perfil()) })) { toast("Não deu para mandar agora"); return; }
+  PSA.pedi[k] = Date.now(); toast(`➕ Pedido de amizade enviado para ${limparNomeAmigo(nome)}`); if (typeof ligarAmigos === "function") ligarAmigos();
+}
+{ const _feiraRecebeAmz = feiraRecebe;
+  feiraRecebe = function (d) {
+    if (d && (d.acao === "amz" || d.acao === "amzOk")) {
+      const de = String(d.de || ""), quem = nomeNaPraca(de), c = limparCodigoAmigo(d.c);
+      if (c.length !== 6 || c === meuCodigoAmigo() || bloqueado("nome", quem) || bloqueado("amigo", c)) return;
+      if (d.acao === "amz") {
+        if (ehAmigo(c)) { feiraEnviar(de, { acao: "amzOk", c: meuCodigoAmigo() }); return; }
+        const av = d.av && typeof d.av === "object" && avValido(d.av.i) && AV_CORES.includes(d.av.cor) ? { i: d.av.i, cor: d.av.cor } : null;
+        G.amigoPedidos = [{ codigo: c, nome: limparNomeAmigo(quem) || "Alguém", em: Date.now(), av, pr: de }, ...pedidos().filter(p => p.codigo !== c)].slice(0, 10); salvar();
+        toast(`➕ ${quem} quer ser seu amigo`, "Ver", () => { if (typeof fecharPraca === "function" && PRACA.on) fecharPraca(false); ir("amigos"); }); bip(880, .08);
+        if (typeof atualizarPainelPraca === "function") try { atualizarPainelPraca(); } catch {}
+        return;
+      }
+      const k = pedidoNome(quem); if (!PSA.pedi[k]) return;   // só aceita resposta de quem eu pedi
+      delete PSA.pedi[k]; if (guardarAmigo(c, quem)) { toast(`🎉 ${quem} agora é seu amigo!`); if (typeof sfxVitoria === "function") sfxVitoria(); }
+      if (typeof atualizarPainelPraca === "function") try { atualizarPainelPraca(); } catch {}
+      return;
+    }
+    return _feiraRecebeAmz(d);
+  };
+}
+/* aceitar um pedido que veio da Praça também responde pela Praça (se a pessoa ainda está lá) */
+{ const _aceitarAmz = acoes.aceitarAmigo;
+  acoes.aceitarAmigo = function (el) { const p = pedidos().find(x => x.codigo === el.dataset.c); const r = _aceitarAmz.apply(this, arguments);
+    if (p && p.pr && PRACA.on) feiraEnviar(p.pr, { acao: "amzOk", c: meuCodigoAmigo() }); return r; }; }
+/* resposta "aceito" pelo jeito normal, de alguém que eu pedi na Praça */
+{ const _amigoRecebeAmz = amigoRecebe;
+  amigoRecebe = function (conn, d) {
+    if (d && d.t === "aceito") { const c = limparCodigoAmigo(d.de), k = pedidoNome(limparNomeAmigo(d.nome)); if (c.length === 6 && !ehAmigo(c) && PSA.pedi[k] && !bloqueado("amigo", c)) { delete PSA.pedi[k]; AMG.esperandoAceite = c; } }
+    return _amigoRecebeAmz(conn, d);
+  };
+}
+/* a lista de pessoas ganha os três botões */
+genteHTML = function () {
+  const eu = { nome: perfil(), nv: nivelPesca(perfil()), moedas: Math.floor(G.banco[perfil()] || 0), lv: livroPct(), eu: true };
+  const l = [eu, ...[...PRACA.outros.entries()].filter(([, o]) => o && o.info).map(([id, o]) => ({ id, nome: o.info.nome, nv: o.info.nv || 0, moedas: o.info.moedas || 0, lv: o.info.lv || 0 }))].sort((a, b) => b.nv - a.nv);
+  const onde = PRACA.modo === "pesca" ? "Pescaria" : "Praça";
+  return `<div class="mi-caixa"><p class="lb-sub">👥 Pessoas aqui agora (${l.length})</p>${l.map(p => {
+    if (p.eu) return `<div class="ps-pessoa ps-eu"><span class="aq-ic">🧍</span><div class="ps-info"><b>${esc(p.nome)} (você)</b><small>⭐ Nível ${p.nv} · 🪙 ${p.moedas.toLocaleString("pt-BR")} · 📖 ${p.lv}%</small></div></div>`;
+    const bl = bloqueado("nome", p.nome), am = amigoPeloNome(p.nome), pedi = PSA.pedi[pedidoNome(p.nome)] && Date.now() - PSA.pedi[pedidoNome(p.nome)] < 600000, n = esc(p.nome);
+    const amz = bl ? "" : am ? `<span class="ps-tag">✔ Amigo</span>` : pedi ? `<span class="ps-tag ps-esp">⏳ Pedido enviado</span>` : `<button type="button" class="ps-bt ps-amz" data-a="psAmizade" data-r="${esc(p.id)}" data-n="${n}">➕ Amizade</button>`;
+    return `<div class="ps-pessoa${bl ? " ps-bloq" : ""}"><span class="aq-ic">${bl ? "🚫" : "🧍"}</span><div class="ps-info"><b>${n}</b><small>⭐ Nível ${p.nv} · 🪙 ${p.moedas.toLocaleString("pt-BR")} · 📖 ${p.lv}%</small></div>
+      <div class="ps-bts">${amz}<button type="button" class="ps-bt ps-ic" data-a="denAbrir" data-tipo="jogador" data-n="${n}" data-r="${esc(p.id)}" data-onde="${onde}" aria-label="Denunciar ${n}" title="Denunciar">🚩</button>${bl
+        ? `<button type="button" class="ps-bt" data-a="denDesbloquearNome" data-n="${n}">Desbloquear</button>`
+        : `<button type="button" class="ps-bt ps-ic${PSA.bloqConf === p.nome ? " ps-conf" : ""}" data-a="psBloquear" data-n="${n}" aria-label="Bloquear ${n}" title="Bloquear">${PSA.bloqConf === p.nome ? "Bloquear?" : "🚫"}</button>`}</div></div>`; }).join("")}
+    <p class="lb-sub" style="font-size:13px">➕ pede amizade · 🚩 denuncia para o ADM · 🚫 bloqueia (some daqui e não fala mais com você). Só adicione quem você conhece.</p></div>`;
+};
+Object.assign(acoes, {
+  psAmizade(el) { pedirAmizadePraca(el.dataset.r, el.dataset.n); if (typeof atualizarPainelPraca === "function") try { atualizarPainelPraca(); } catch {} },
+  psBloquear(el) { const n = el.dataset.n;
+    if (PSA.bloqConf !== n) { PSA.bloqConf = n; setTimeout(() => { if (PSA.bloqConf === n) { PSA.bloqConf = null; try { atualizarPainelPraca(); } catch {} } }, 3000); }
+    else { PSA.bloqConf = null; bloquear("nome", n, n); toast(`🚫 ${n} foi bloqueado`); }
+    if (typeof atualizarPainelPraca === "function") try { atualizarPainelPraca(); } catch {} },
+});
+{ const st = document.createElement("style"); st.textContent = `
+.ps-pessoa{display:flex;align-items:center;gap:10px;padding:9px 10px;margin:6px 0;border-radius:12px;background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.1)}
+.ps-pessoa.ps-eu{outline:2px solid #ffd23f}.ps-pessoa.ps-bloq{opacity:.6}
+.ps-info{flex:1 1 auto;min-width:0;display:flex;flex-direction:column}.ps-info b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.ps-info small{opacity:.8;font-size:12px}
+.ps-bts{display:flex;gap:6px;align-items:center;flex:0 0 auto;flex-wrap:wrap;justify-content:flex-end}
+.ps-bt{min-height:38px;min-width:38px;padding:4px 10px;border-radius:10px;border:2px solid rgba(255,255,255,.35);background:rgba(255,255,255,.12);color:#fff;font:700 13px system-ui,sans-serif;cursor:pointer}
+.ps-bt.ps-ic{font-size:17px;padding:4px 6px}.ps-bt.ps-amz{border-color:#fff;background:transparent}.ps-bt.ps-conf{background:#ff5d73;border-color:#ff5d73;font-size:13px}
+.ps-tag{font:700 12px system-ui,sans-serif;color:#37d99a;padding:0 4px}.ps-tag.ps-esp{color:#ffd23f}
+@media (max-width:420px){.ps-pessoa{flex-wrap:wrap}.ps-bts{width:100%}}`; document.head.appendChild(st); }
 
 render();
 </script>

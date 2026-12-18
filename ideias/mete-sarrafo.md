@@ -667,3 +667,5 @@ Pedido do Andre: quem cria o mundo inventa o jogo da forma dele (exemplo: algué
 - A denúncia vai para o celular do ADM (o mesmo que recebe as roupas para aprovar), com as últimas frases que a pessoa falou. Ninguém fica sabendo quem denunciou. Até 10 por dia.
 - 🚫 Bloquear: a pessoa some da sua tela na Praça, as falas dela não aparecem, o amigo sai da lista e não manda mais mensagem. Vale só no seu celular e dá para desbloquear.
 - Nenhuma regra do jogo mudou.
+- Depois (foto do Andre): na lista de pessoas da Praça e da Pescaria (toque no 👥), cada pessoa tem ➕ Amizade, 🚩 Denunciar e 🚫 Bloquear. O pedido chega em Amigos para aceitar ou recusar.
+- O chat continua só com frases prontas (ganhou mais 12). Texto livre só se o pai pedir pessoalmente.
