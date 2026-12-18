@@ -624,3 +624,7 @@ Skin que **não aparece na loja** e não pode ser comprada: só se ganha com um 
 - Quando termina de construir: escolhe "Publicar" ou "Não publicar" (o mundo fica só com você).
 - Publicado aparece na lista de Mundos publicados de todo mundo (passa de celular em celular pela Praça). O mais visto aparece num telão na Praça.
 - Para quem não conhece, o mundo aparece como "Mundo de Fulano" e sem loja (sem moderador para conferir nomes).
+
+## Nome novo: Mega Mundo (18/12/2026)
+
+O Andre escolheu o nome **Mega Mundo**, porque o jogo ficou muito maior que só perguntas. Mudou o título da tela inicial, da abertura, da aba do navegador e da foto da Praça. O modo de perguntas continua se chamando Jogo de Pergunta. Endereço do site, sala online e dados guardados não mudaram.

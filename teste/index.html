@@ -2,11 +2,11 @@
 <html lang="pt-BR">
 <head>
 <meta charset="utf-8">
-<meta name="versao-site" content="4e40df9f35">
+<meta name="versao-site" content="924f4e6ca5">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#0f3057">
 <style>:root{padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}body{margin:0;-webkit-text-size-adjust:100%}img{max-width:100%}[hidden]{display:none!important}.faixa-teste{position:fixed;top:0;left:50%;transform:translateX(-50%);z-index:50;background:#ff4d6d;color:#fff;font:800 12px/1 system-ui,sans-serif;letter-spacing:.08em;padding:4px 10px;border-radius:0 0 8px 8px;pointer-events:none}</style>
-<title>Jogo de Pergunta: Modo Festa</title>
+<title>Mega Mundo: Modo Festa</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -4722,7 +4722,7 @@ TELAS.lobby = () => {
     ${typeof avisoFaixa === "function" ? avisoFaixa() : ""}
     ${typeof eventoFaixa === "function" ? eventoFaixa() : ""}
     ${typeof contagemFaixa === "function" ? contagemFaixa(nome) : ""}
-    <h1 class="lb-title">Jogo de<br>Pergunta</h1>
+    <h1 class="lb-title">Mega<br>Mundo</h1>
     <div class="lb-stage">
       <div class="lb-side">
         <button class="lb-btn" data-a="loja">${ICONES.loja}<span>Loja</span><i class="lb-tag">${SKINS.some(s => s.limitada && naVenda(s) && !temSkin(nome, s.k)) || FUNDOS_LIM.some(f => naVenda(f) && !temFundo(nome, f.k)) || EMOJIS.some(e => e.limitada && naVenda(e) && !temEmoji(nome, e.k)) || GESTOS.some(g => g.limitada && naVenda(g) && !temGesto(nome, g.k)) || AV_ESPECIAIS.some(x => x.limitada && naVenda(x) && !temAvatar(nome, x.k)) || ARREMESSOS.some(a => a.limitada && naVenda(a) && !temArremesso(nome, a.k)) ? "limitada!" : "novo!"}</i></button>
@@ -5453,7 +5453,7 @@ async function pracaFoto() {
   r.render(PRACA.cena, PRACA.cam);
   const src = r.domElement, cv = document.createElement("canvas"); cv.width = src.width; cv.height = src.height + 70; const c = cv.getContext("2d");
   c.drawImage(src, 0, 0); c.fillStyle = "#0b1b33"; c.fillRect(0, src.height, cv.width, 70);
-  c.fillStyle = "#ffd23f"; c.font = "900 30px Bungee, Arial Black, sans-serif"; c.textAlign = "center"; c.textBaseline = "middle"; c.fillText("Jogo de Pergunta · Praça Central", cv.width / 2, src.height + 26);
+  c.fillStyle = "#ffd23f"; c.font = "900 30px Bungee, Arial Black, sans-serif"; c.textAlign = "center"; c.textBaseline = "middle"; c.fillText("Mega Mundo · Praça Central", cv.width / 2, src.height + 26);
   c.fillStyle = "#cfe0f5"; c.font = "700 20px Nunito, sans-serif"; c.fillText(perfil() + " · " + new Date().toLocaleDateString("pt-BR"), cv.width / 2, src.height + 54);
   const fl = document.createElement("div"); fl.className = "pr-flash"; $("praca").appendChild(fl); setTimeout(() => fl.remove(), 500); bip(1200, .05);
   const blob = await new Promise(ok => cv.toBlob(ok, "image/png"));
@@ -12499,7 +12499,7 @@ if (db) sincronizarPersonagens();  /* se a nuvem respondeu antes deste trecho ca
 </script>
 <script>
 /* ================= Painel de ADM (só o pai) =================
-   Abre com 5 toques rápidos no título "Jogo de Pergunta" + o mesmo código dos Ajustes.
+   Abre com 5 toques rápidos no título "Mega Mundo" + o mesmo código dos Ajustes.
    O código do jogo é público, então o segredo é o código de 5 números, não o toque.
    Tudo o que muda aqui vale para ESTE aparelho (não existe servidor). */
 const ADM = { aba: "moedas", jog: null, toques: [] };
@@ -12735,9 +12735,9 @@ function musicaDeEntrada() {
 }
 function mostrarAbertura() {
   const el = document.createElement("div"); el.id = "abertura"; el.className = "abertura"; el.setAttribute("role", "button"); el.tabIndex = 0;
-  el.setAttribute("aria-label", "Toque para entrar no Jogo de Pergunta");
+  el.setAttribute("aria-label", "Toque para entrar no Mega Mundo");
   el.innerHTML = `<div class="ab-brilho" aria-hidden="true"></div>
-    <h1 class="ab-titulo">Jogo de<br>Pergunta</h1>
+    <h1 class="ab-titulo">Mega<br>Mundo</h1>
     <div class="ab-barra" aria-hidden="true"><i></i></div>
     <p class="ab-toque">Toque para entrar</p>`;
   document.body.append(el);
