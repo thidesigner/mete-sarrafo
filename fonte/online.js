@@ -966,6 +966,8 @@ const FRASES = [
   // frases novas entram só aqui no fim (pela rede vai o número)
   "Bora pescar? 🎣", "Peguei um chefe! 👑", "Me espera no Porto! ⚓", "Vem na Ilha no Céu! ☁️", "Olha meu peixe! 🐟", "Me segue! 🏃",
   "Pega-pega?", "Que legal! 🤩", "Bom dia! ☀️", "Boa noite! 🌙", "Socorro! 😱", "Vamos de barco? ⛵",
+  "Me espera no barco! 🚤", "Quer trocar peixe? 🔁", "Bora jogar futebol? ⚽", "Olha o meu mundo! 🌍", "Me ajuda? 🙏", "Vem na minha barraca! 🏪",
+  "Bora no skate? 🛹", "Sim! 👍", "Não 👎", "Obrigado! 😊", "Desculpa! 😅", "Espera aí! ✋",
 ];
 const chats = () => (G.chat = G.chat || {});
 const conversa = c => (chats()[c] = chats()[c] || []);
