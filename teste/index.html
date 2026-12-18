@@ -2,7 +2,7 @@
 <html lang="pt-BR">
 <head>
 <meta charset="utf-8">
-<meta name="versao-site" content="89291d36e1">
+<meta name="versao-site" content="bfb27cf762">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#0f3057">
 <style>:root{padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}body{margin:0;-webkit-text-size-adjust:100%}img{max-width:100%}[hidden]{display:none!important}.faixa-teste{position:fixed;top:0;left:50%;transform:translateX(-50%);z-index:50;background:#ff4d6d;color:#fff;font:800 12px/1 system-ui,sans-serif;letter-spacing:.08em;padding:4px 10px;border-radius:0 0 8px 8px;pointer-events:none}</style>
@@ -15731,7 +15731,7 @@ function lobbyNovo() {
     el.addEventListener("click", e => { const f = acoes[el.dataset.a]; if (f) f(el, e); });
   });
 }
-{ const _renderMM = render; render = function () { _renderMM(); if (G.tela === "lobby") try { lobbyNovo(); } catch (e) { console.warn("tela nova", e); } }; }
+{ const _renderMM = render; render = function () { _renderMM(); if (G.tela === "lobby") try { lobbyNovo(); } catch (e) { console.warn("tela nova", e); } document.body.classList.toggle("mm-tela", !!$("app").querySelector("section.lobby.mm")); }; }
 (() => { const st = document.createElement("style"); st.textContent = `
 .lobby.mm{flex-direction:row;gap:0;padding:0;background:#16181d;border-color:#0b1b33;min-height:min(800px,calc(100dvh - 40px))}
 .lobby.mm::before{display:none}
@@ -15783,6 +15783,31 @@ function lobbyNovo() {
 @media (prefers-reduced-motion:reduce){.mm-f{animation:none}}
 .mm-ct{display:flex;flex-direction:column;padding:6px 2px 0}.mm-ct b{font-size:15px}.mm-ct small{font-size:12px;color:#b8c0cc;font-weight:700}
 .mm-badge{position:absolute;top:6px;right:6px;z-index:2}.mm-badge .lb-tag,.mm-badge .lb-badge{position:static;transform:none}
+/* na horizontal e em tela larga: ocupa a tela toda, o menu fica parado do lado e só o meio rola */
+@media (min-width:561px){
+  body.mm-tela{padding:0 env(safe-area-inset-right,0px) 0 env(safe-area-inset-left,0px)}
+  body.mm-tela .app{max-width:1200px;gap:0}
+  .lobby.mm{height:100dvh;min-height:0;border-radius:0;border-width:0}
+  .mm-nav{overflow-y:auto;scrollbar-width:none}
+  .mm-main{overflow-y:auto;height:100%;scrollbar-width:thin}
+  .mm-destaque{flex-wrap:nowrap}
+  .mm-eu{flex:0 0 220px}
+  .mm-jogo{flex:1 1 auto;min-width:0}
+}
+@media (orientation:landscape) and (max-height:600px){
+  .mm-nav{gap:0;padding:4px 0;width:64px}.mm-nv{padding:4px 0;width:58px}.mm-nv>span{font-size:20px}.mm-logo{display:none}
+  .mm-main{padding:8px 12px 12px;gap:10px}
+  .lobby.mm .lb-title.mm-titulo{font-size:20px}
+  .mm-topo{flex-wrap:nowrap}.mm-topo .lb-top{flex:1 1 auto}
+  .lobby.mm .lb-pill,.lobby.mm .lb-som{min-height:40px}
+  .mm-h2{font-size:17px;margin-bottom:6px}
+  .mm-bola{width:54px;height:54px;font-size:24px}.mm-bola .lb-avatar.mm-av{width:50px;height:50px;font-size:24px}.mm-amg{width:62px}
+  .mm-eu{flex:0 0 170px}.lobby.mm .lb-boneco{max-width:140px}
+  .lobby.mm .mm-eu .lb-nome{font-size:15px;padding:4px 10px;max-width:100%}.mm-jogo .mm-thumb{display:none}
+  .mm-jt b{font-size:17px}
+  .mm-grade{grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:10px}
+  .mm-ic{font-size:40px}.mm-f{font-size:18px}
+}
 @media (max-width:560px){
   .lobby.mm{flex-direction:column-reverse;justify-content:flex-end}
   .mm-nav{position:fixed;left:0;right:0;bottom:0;top:auto;width:auto;box-shadow:0 -4px 14px rgba(0,0,0,.4);flex-direction:row;justify-content:space-around;border-right:0;border-top:1px solid #262a33;padding:4px;z-index:5}
