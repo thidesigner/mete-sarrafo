@@ -19,7 +19,7 @@ const { chromium } = require('playwright'); const fs = require('fs'); const T = 
     // botões continuam funcionando
     await pg.click('.mm-card[data-a="loja"]'); await pg.waitForTimeout(400); out[nomeV].loja = await pg.evaluate(() => G.tela);
     await pg.evaluate(() => { G.tela = 'lobby'; render(); }); await pg.waitForTimeout(300);
-    await pg.click('.mm-nav [data-a="minhasSkins"]'); await pg.waitForTimeout(400); out[nomeV].skins = await pg.evaluate(() => G.tela);
+    await pg.click('.mm-nav [data-a="avatar"]'); await pg.waitForTimeout(400); out[nomeV].avatar = await pg.evaluate(() => G.tela);
     await pg.evaluate(() => { G.tela = 'lobby'; render(); }); await pg.waitForTimeout(300);
     await pg.click('.mm-jbts .lb-modo'); await pg.waitForTimeout(300); out[nomeV].modoMudou = await pg.evaluate(() => G.modo);
     await pg.evaluate(() => { G.tela = 'lobby'; render(); }); await pg.waitForTimeout(300);

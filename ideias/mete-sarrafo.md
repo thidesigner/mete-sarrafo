@@ -656,4 +656,6 @@ Pedido do Andre: quem cria o mundo inventa o jogo da forma dele (exemplo: algué
 
 - Pedido do Andre (com a foto de outro jogo): "deixa a tela desse jeito". Fundo escuro, barra do lado com Início, Avatar, Estúdio, Amigos, Loja e Missões; amigos em bolinhas com a bolinha verde de online; o bonequinho; o Jogo de Pergunta em destaque com Modo e Jogar; e os outros jogos em cartões grandes (Praça, Pescaria, Esportes, Criar Mundo, Criar personagem, Loja, Missões, Fundos, Regras). Desenho e nomes nossos.
 - Nenhuma regra mudou: são os mesmos botões em outro lugar.
+- Depois (mais fotos do Andre): fila **Continuar** com os últimos jogos, inclusive mundos de outros jogadores (mostra quantas visitas o mundo tem); **Menu ☰** com perfil, moedas, amigos, configurações, tela cheia, ajuda e segurança, criar e trocar de jogador; tela **Avatar** com 🛒 Mercado e ✨ Personalizar por categoria e o bonequinho grande que gira.
+- Chat livre com verificação de rosto: não dá. O jogo não tem servidor para conferir, teria que usar a câmera e mandar dados para fora. O chat fica só com frases prontas e emojis (regra do pai). Se o pai quiser mudar, é ele quem decide.
 
