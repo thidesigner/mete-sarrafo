@@ -681,3 +681,13 @@ Pedido do Andre: quem cria o mundo inventa o jogo da forma dele (exemplo: algué
 - Tela inicial: 🎲 Me surpreenda (sorteia um jogo), ⭐ Favoritos, menu ☰ com Continuar jogando, Inventário, Trocas e Mensagens, e no celular em pé a barra de baixo com Início, Descobrir, Avatar, Amigos e Menu.
 - Avatar: botões de desfazer e refazer a roupa.
 - Nenhuma regra do jogo mudou. Moedas continuam só do jogo (sem botão de comprar moedas).
+
+## Mega Studio (19/12/2026)
+
+- Pedido do Andre (foto da central de criadores de outro jogo): "crie o Studio só que na nossa versão". Ele escolheu: Central de Criadores, Explorer e Propriedades, Caixa de ferramentas, Scripts com blocos e "mais coisas".
+- 🛠️ Central de Criadores: todas as suas criações num lugar (mundos, roupas, acessórios, personagens), com 🚀 Começar agora e dicas de como criar.
+- 📂 Explorer e 🔧 Propriedades: lista das peças do mundo; cada peça tem nome (de uma lista pronta), posição, tamanho, giro, cor, material (neon, vidro, metal), transparência e se dá para atravessar.
+- 📜 Scripts com blocos: encaixar blocos (QUANDO tocar → subir, sumir, dar pontos, jogar para cima...) e prontos como Elevador e Trampolim. Funcionam no ▶️ Jogar e vão junto quando publica ou manda para um amigo.
+- 🧰 Caixa de ferramentas: mais construções prontas e "Meus modelos" para guardar uma construção e usar de novo.
+- Nenhuma regra do jogo mudou. Nomes e mensagens só de listas prontas, porque o mundo vai para outros celulares.
+

@@ -1543,7 +1543,7 @@ async function entregarMundos() {
   if (AMG.entregandoMundos || !AMG.peer || !AMG.peer.open) return; AMG.entregandoMundos = true;
   try {
     for (const p of [...(G.mundoPend || [])]) { const m = mundosDe(perfil()).find(x => x.id === p.id); if (!m) { G.mundoPend = G.mundoPend.filter(x => x !== p); continue; }
-      const env = { id: m.id, nome: m.nome, b: m.b, f: m.f || [], modo: m.modo, tempo: m.tempo, loja: m.loja || {}, ceu: m.ceu, chao: m.chao };
+      const env = { id: m.id, nome: m.nome, b: m.b, f: m.f || [], modo: m.modo, tempo: m.tempo, loja: m.loja || {}, ceu: m.ceu, chao: m.chao, ...(typeof mbExtrasLimpos === "function" ? mbExtrasLimpos(m) : {}) };
       if (await falarComAmigo(p.para, { t: "mundo", m: env })) { G.mundoPend = G.mundoPend.filter(x => x !== p); const a = amigos().find(x => x.codigo === p.para); toast(`📤 Mundo "${m.nome}" entregue para ${a ? a.nome : "o amigo"}!`); } }
     for (const p of [...(G.pagPend || [])]) if (await falarComAmigo(p.para, { t: "pag", id: p.id, v: p.v, k: p.k, mundo: p.mundo })) G.pagPend = G.pagPend.filter(x => x !== p);
     salvar();
