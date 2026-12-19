@@ -38,7 +38,12 @@ def montar_teste():
              "font:800 12px/1 system-ui,sans-serif;letter-spacing:.08em;padding:4px 10px;border-radius:0 0 8px 8px;pointer-events:none}")
     html = ("<!doctype html>\n<html lang=\"pt-BR\">\n<head>\n<meta charset=\"utf-8\">\n"
             "<meta name=\"viewport\" content=\"width=device-width,initial-scale=1,viewport-fit=cover\">\n"
-            "<meta name=\"theme-color\" content=\"#0f3057\">\n<style>" + reset + "</style>\n"
+            "<meta name=\"theme-color\" content=\"#0f3057\">\n"
+            "<link rel=\"manifest\" href=\"manifest.webmanifest\">\n"
+            "<link rel=\"icon\" type=\"image/png\" sizes=\"32x32\" href=\"../icone/icone-32.png\">\n"
+            "<link rel=\"icon\" type=\"image/png\" sizes=\"192x192\" href=\"../icone/icone-192.png\">\n"
+            "<link rel=\"apple-touch-icon\" href=\"../icone/icone-180.png\">\n"
+            "<meta name=\"mobile-web-app-capable\" content=\"yes\">\n<meta name=\"apple-mobile-web-app-title\" content=\"Mega Mundo\">\n<style>" + reset + "</style>\n"
             + head + "</head>\n<body>\n<div class=\"faixa-teste\" id=\"faixa-teste\">VERSÃO DE TESTE</div>\n"
             + body + "</body>\n</html>\n")
     # versão do site (impressão do conteúdo): o jogo compara com versao.json e avisa quando sai versão nova
@@ -55,6 +60,7 @@ def promover():
     origem = os.path.join(RAIZ, "teste", "index.html")
     html = open(origem, encoding="utf-8").read()
     html = html.replace('<div class="faixa-teste" id="faixa-teste">VERSÃO DE TESTE</div>\n', "")
+    html = html.replace('href="../icone/', 'href="icone/')   # na raiz o ícone fica ao lado
     open(os.path.join(RAIZ, "index.html"), "w", encoding="utf-8").write(html)
     shutil.copyfile(os.path.join(RAIZ, "teste", "versao.json"), os.path.join(RAIZ, "versao.json"))
     print("Versão de teste copiada para a oficial: index.html")

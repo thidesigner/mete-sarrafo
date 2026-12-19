@@ -236,6 +236,10 @@ Botão "Mundo" na tela inicial (`TELAS.mundos`): mundo plano e vazio (40x40) par
 
 O Chrome guarda a página por uns minutos e às vezes mostra a versão antiga. O `montar.py` grava uma impressão do conteúdo em `<meta name="versao-site">` e em `versao.json` (em `teste/` ao gerar, e na raiz ao promover). O jogo (bloco "Versão nova do site" em `fonte/online.js`) busca o `versao.json` ao abrir, a cada minuto e ao voltar para a aba; se for diferente, mostra a faixa "🆕 Tem versão nova do jogo!" com o botão Atualizar (recarrega com `?v=`). Sempre faça commit do `versao.json` junto com o `index.html`. Teste: `ferramentas/teste/teste-versao.js`.
 
+## Ícone e app no celular (pedido do Andre: no celular aparecia um "G" cinza)
+
+Ícone nosso (planeta de blocos com o bonequinho) em `icone/` (32, 180, 192, 512 e `icone-maskable-512.png` com margem para o Android recortar), desenhado por `ferramentas/icone.js` (`node ferramentas/icone.js icone`). `manifest.webmanifest` na raiz (Mega Mundo) e em `teste/` (Mega Teste, ícones em `../icone/`) deixam instalar como app ("Instalar app" ou "Adicionar à tela inicial" no Chrome). O `montar.py` põe os `<link>` com `../icone/` no teste e troca por `icone/` ao promover. Quem já tinha o atalho com o "G" precisa apagar e adicionar de novo.
+
 ## Testes
 
 - Sintaxe: extraia os `<script>` de `teste/index.html` e rode `node --check`.

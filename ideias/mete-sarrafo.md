@@ -669,3 +669,7 @@ Pedido do Andre: quem cria o mundo inventa o jogo da forma dele (exemplo: algué
 - Nenhuma regra do jogo mudou.
 - Depois (foto do Andre): na lista de pessoas da Praça e da Pescaria (toque no 👥), cada pessoa tem ➕ Amizade, 🚩 Denunciar e 🚫 Bloquear. O pedido chega em Amigos para aceitar ou recusar.
 - O chat continua só com frases prontas (ganhou mais 12). Texto livre só se o pai pedir pessoalmente.
+
+## Ícone do jogo (19/12/2026)
+
+- Pedido do Andre: no celular, o atalho do jogo aparecia como um "G" cinza. Agora tem ícone próprio (planeta de blocos com o bonequinho) e dá para instalar como app.
