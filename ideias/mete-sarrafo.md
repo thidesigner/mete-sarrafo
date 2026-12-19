@@ -673,3 +673,11 @@ Pedido do Andre: quem cria o mundo inventa o jogo da forma dele (exemplo: algué
 ## Ícone do jogo (19/12/2026)
 
 - Pedido do Andre: no celular, o atalho do jogo aparecia como um "G" cinza. Agora tem ícone próprio (planeta de blocos com o bonequinho) e dá para instalar como app.
+
+## Andar e tela inicial parecida com as fotos (19/12/2026)
+
+- Pedido do Andre (4 fotos de outro jogo): "a última é forma de andar e tenta copiar as outras". Desenho e nomes nossos.
+- Andar: o círculo aparece onde o dedo encosta, o bonequinho anda balançando e levanta os braços no pulo, e a barra de itens foi para baixo com 🛒 Loja e 📖 Livro grandes.
+- Tela inicial: 🎲 Me surpreenda (sorteia um jogo), ⭐ Favoritos, menu ☰ com Continuar jogando, Inventário, Trocas e Mensagens, e no celular em pé a barra de baixo com Início, Descobrir, Avatar, Amigos e Menu.
+- Avatar: botões de desfazer e refazer a roupa.
+- Nenhuma regra do jogo mudou. Moedas continuam só do jogo (sem botão de comprar moedas).

@@ -6028,9 +6028,17 @@ function missaoMuralHTML() {
   return `<div class="mi-caixa"><h2 class="lb-secao">🎯 Missão do evento</h2>${m.st.feito ? `<p class="lb-sub">✔ ${esc(m.cfg.feitoTitulo)} Você já ganhou os prêmios.</p>` : `<p class="lb-sub">${esc(m.cfg.titulo)}: ande pela praça e pegue os fragmentos brilhando.</p><p class="pr-sub">${m.cfg.frag[0].ic} ${contaFrag(m.st, 0)}/${meta} · ${m.cfg.frag[1].ic} ${contaFrag(m.st, 1)}/${meta}</p>`}</div>`;
 }
 function animarBonecoPraca(m, x, y, z, r, anda, dt) {
-  m.g.position.set(x, y, z); m.corpo.rotation.y = r;
-  const s = anda ? Math.sin(m.passo) * .7 : 0;
-  m.pernaE.rotation.x = s; m.pernaD.rotation.x = -s; m.bracoE.rotation.x = -s * .8; m.bracoD.rotation.x = s * .8;
+  // jeito de andar (pedido do Andre): pernas e braços balançam mais e suavizam, o corpo sobe e desce a cada passo,
+  // inclina um pouco para a frente correndo, respira parado e abre os braços no pulo. Carrinho, barco, skate e nado mudam a pose depois.
+  const veiculo = m.kartM || m.barcoM || m.skateOn || m.nadouAntes, k = Math.min(1, (dt || .016) * 14);
+  const vy = m._py == null ? 0 : (y - m._py) / Math.max(dt || .016, .001); m._py = y; m._t = (m._t || 0) + (dt || .016);
+  const noAr = !veiculo && Math.abs(vy) > 2.2, s = anda && !noAr ? Math.sin(m.passo) * .95 : 0;
+  const bob = anda && !veiculo && !noAr ? Math.abs(Math.cos(m.passo)) * .07 : 0;
+  m.g.position.set(x, y + bob, z); m.corpo.rotation.y = r;
+  const vai = (o, a) => { o.rotation.x += (a - o.rotation.x) * k; };
+  if (noAr) { vai(m.pernaE, .55); vai(m.pernaD, -.25); vai(m.bracoE, -2.5); vai(m.bracoD, -2.5); }
+  else { const resp = anda ? 0 : Math.sin(m._t * 2.2) * .05; vai(m.pernaE, s); vai(m.pernaD, -s); vai(m.bracoE, -s * .9 + resp); vai(m.bracoD, s * .9 + resp); }
+  if (!veiculo && m.corpo.rotation.x > -.3) m.corpo.rotation.x += ((anda && !noAr ? -.09 : 0) - m.corpo.rotation.x) * k;
   for (const o of m.giram) { if (o.isGroup) o.rotation.y += o.userData.gira * dt; else o.rotation.z += o.userData.gira * dt; }
 }
 acoes.pegarPresente = () => {
@@ -16088,4 +16096,155 @@ if (typeof TELAS_COM_MUSICA !== "undefined") TELAS_COM_MUSICA.push("avatar", "aj
 `; document.head.appendChild(st); })();
 { const _renderAv = render; render = function () { _renderAv(); document.body.classList.toggle("mm-tela", !!$("app").querySelector("section.lobby.mm, section.av-tela")); if (G.tela !== "lobby") MMN.aberto = false; }; }
 
+
+/* ===================== Andar e barra de itens (pedido do Andre, com foto de outro jogo; desenho nosso) =====================
+   Controle de andar que aparece onde o dedo encosta: na Praça e na Pescaria, encostar na parte de baixo do lado esquerdo da tela
+   leva o círculo para lá (antes era só no lugar fixo). O jeito de andar do bonequinho fica em animarBonecoPraca.
+   Barra de itens embaixo (#pr-itens): em pé fica acima dos controles; deitado, no meio de baixo. Ganhou 🛒 Loja e 📖 Livro grandes (hi-grande),
+   postos no fim do HTML (as teclas 1 a 6 continuam nos mesmos itens) e mostrados primeiro pelo CSS. */
+function joySolto(box) {
+  const joy = $("pr-joy"), cv = PRACA.r && PRACA.r.domElement; if (!joy || !cv || box._joySolto) return; box._joySolto = 1;
+  const bola = joy.querySelector("i"); let id = null, cx = 0, cy = 0;
+  const mexe = e => { const R = joy.offsetWidth / 2; let dx = (e.clientX - cx) / R, dy = (e.clientY - cy) / R; const m = Math.hypot(dx, dy); if (m > 1) { dx /= m; dy /= m; }
+    PRACA.mov = { x: dx, y: dy }; bola.style.transform = `translate(${dx * R * .6}px, ${dy * R * .6}px)`; };
+  box.addEventListener("pointerdown", e => {
+    if (e.target !== cv || id != null || PRACA.painel || box.classList.contains("pr-cena") || joy.offsetParent === null) return;
+    if (e.clientX > innerWidth * .45 || e.clientY < innerHeight * .35) return;   // o resto da tela continua sendo para olhar em volta
+    e.stopPropagation(); e.preventDefault(); id = e.pointerId; const R = joy.offsetWidth / 2, br = box.getBoundingClientRect();
+    cx = Math.max(R, Math.min(e.clientX, innerWidth - R)); cy = Math.max(R, Math.min(e.clientY, innerHeight - R));
+    joy.style.left = (cx - br.left - R) + "px"; joy.style.top = (cy - br.top - R) + "px"; joy.style.bottom = "auto"; joy.classList.add("pr-joy-on"); mexe(e);
+    const $d = $("pr-dica"); if ($d) $d.hidden = true;
+  }, true);
+  addEventListener("pointermove", e => { if (e.pointerId === id) mexe(e); });
+  const solta = e => { if (e.pointerId !== id) return; id = null; PRACA.mov = { x: 0, y: 0 }; bola.style.transform = ""; joy.style.left = joy.style.top = joy.style.bottom = ""; joy.classList.remove("pr-joy-on"); };
+  addEventListener("pointerup", solta); addEventListener("pointercancel", solta);
+}
+{ const _apAndar = abrirPraca; abrirPraca = function () { const r = _apAndar.apply(this, arguments); const box = $("praca"); if (!box) return r;
+  try { joySolto(box); } catch (e) { console.warn(e); }
+  const it = $("pr-itens"); if (it && !it.querySelector(".hi-grande")) it.insertAdjacentHTML("beforeend", [["loja", "🛒", "Loja"], ["livro2", "📖", "Livro"]].map(([k, ic, t]) => `<button type="button" class="hi-grande hi-${k}" data-a="hotItem" data-k="${k}" aria-label="${t}"><span>${ic}</span><small>${t}</small></button>`).join(""));
+  return r; }; }
+{ const _hotAndar = acoes.hotItem; acoes.hotItem = function (el) { const k = el && el.dataset.k;
+  if (k === "loja") { PRACA.pescaAba = "varas"; abrirPainelPraca("🏪 Loja de pesca", lojaPescaHTML); return; }
+  if (k === "livro2") { abrirPainelPraca("📖 Livro dos peixes", aquarioHTML); return; }
+  return _hotAndar.apply(this, arguments); }; }
+(function () { const st = document.createElement("style"); st.textContent = `
+#praca .pr-joy{transition:opacity .15s}#praca .pr-joy:not(.pr-joy-on){opacity:.75}#praca .pr-joy.pr-joy-on{opacity:1}
+#pr-itens.pr-itens{top:auto;right:auto;left:50%;transform:translateX(-50%);bottom:10px;flex-direction:row;flex-wrap:wrap;justify-content:center;align-items:center;gap:6px;max-width:calc(100% - 320px)}
+#pr-itens.pr-itens button{width:52px;height:52px;border-radius:12px;background:rgba(11,27,51,.78)}
+#pr-itens .hi-grande{order:-1;width:auto!important;min-width:84px;padding:0 12px!important;flex-direction:row!important;gap:6px;border:3px solid #0b1b33!important;box-shadow:0 4px 0 #0b1b33;font-weight:800}
+#pr-itens .hi-grande small{font-size:15px!important;margin:0!important}#pr-itens .hi-grande span{font-size:20px}
+#pr-itens .hi-loja{background:#37d99a!important;color:#0b1b33!important}#pr-itens .hi-livro2{background:#3fa9ff!important;color:#0b1b33!important}
+@media (orientation:portrait){
+  #pr-itens.pr-itens{bottom:172px;max-width:calc(100% - 16px);width:340px}
+  #pr-itens.pr-itens button{width:46px;height:46px}
+  #pr-itens .hi-grande{flex:0 0 calc(50% - 4px);height:42px!important}
+  #praca:has(#pr-itens:not([hidden])) .pr-acao{bottom:290px}
+  #praca:has(#pr-itens:not([hidden])) .pr-xpb{bottom:290px}
+  #praca:has(#pr-itens:not([hidden])) .pr-tesouro{bottom:350px}
+}`; document.head.appendChild(st); })();
+
+/* ===================== Tela inicial 3 (pedido do Andre, com fotos de outro jogo; desenho e nomes nossos) =====================
+   - 🎲 "Me surpreenda": primeiro cartão de "Jogos para você", sorteia um jogo (ou um mundo publicado) e abre.
+   - ⭐ Favoritos: no menu ☰ a pessoa marca os jogos preferidos (G.favs[nome]); aparecem numa linha na tela inicial.
+   - Menu ☰ com mais itens: Continuar jogando, Favoritos, Inventário, Trocas e Mensagens (nunca compra de moedas).
+   - Barra de baixo no celular em pé: Início, Descobrir, Avatar, Amigos e Menu (Estúdio, Loja e Missões ficam nos cartões e no menu).
+   - Avatar: ↩️ desfazer e ↪️ refazer o que a pessoa vestiu (AVT.desf/AVT.refaz). */
+MM_JOGOS.surpresa = { t: "Me surpreenda", d: "Um jogo sorteado para você", ic: "🎲", f: ["❓", "✨", "🎉"], c: ["#ffd23f", "#ff4d6d"] };
+MM_JOGOS.jogar = { t: "Jogo de Pergunta", d: "Forca + queimada", ic: "❓", f: ["🔤", "🏐", "🏆"], c: ["#ff4d6d", "#ffb347"] };
+const MM_FAV_OPCOES = ["jogar", "praca", "pescaria", "esportes", "mundos", "personagens", "loja", "missoes"];
+function favsDe(n) { G.favs = G.favs || {}; const l = Array.isArray(G.favs[n]) ? G.favs[n] : []; return (G.favs[n] = l.filter(k => MM_FAV_OPCOES.includes(k))); }
+acoes.mmSurpresa = () => {
+  const ops = ["jogar", "praca", "pescaria", "esportes"].filter(k => acoes[k]).map(k => ({ k }));
+  if (typeof mundosPub === "function") mundosPub().filter(e => e && !e.x && !e.dono).slice(0, 20).forEach(e => ops.push({ k: "pub", e }));
+  const o = ops[Math.floor(Math.random() * ops.length)]; if (!o) return;
+  bip(880, .06);
+  if (o.k === "pub") { toast(`🎲 Sorteado: Mundo de ${o.e.a}!`); jogarPub(o.e); return; }
+  toast(`🎲 Sorteado: ${MM_JOGOS[o.k].t}!`); acoes[o.k]();
+};
+acoes.mmFavs = () => { MMN.favs = !MMN.favs; MMN.aberto = true; abrirMenuMM(); };
+acoes.mmFav = el => { const n = perfil(), l = favsDe(n), k = el.dataset.k, i = l.indexOf(k);
+  if (i >= 0) l.splice(i, 1); else l.push(k); salvar(); bip(760, .04); MMN.aberto = true; render(); };
+acoes.mmIrCont = () => { const s = document.querySelector('.mm-sec[aria-label="Continuar"]'); if (s) s.scrollIntoView({ behavior: "smooth", block: "start" }); else toast("Jogue alguma coisa e ela aparece aqui 🙂"); };
+acoes.mmInventario = () => { AVT.modo = "pers"; acoes.avatar(); };
+acoes.mmTrocas = () => { toast("🏪 O Mercado de Trocas fica na Ilha do Porto"); acoes.pescaria(); };
+{ const _menu3 = menuMMHTML; menuMMHTML = function () {
+    const n = perfil(), favs = favsDe(n), temAmg = typeof amigos === "function";
+    const nl = temAmg && typeof totalNaoLidas === "function" ? totalNaoLidas() : 0;
+    const it = (a, ic, t, extra = "") => `<button type="button" class="mmn-it" data-a="${a}"><span aria-hidden="true">${ic}</span><b>${t}</b>${extra}</button>`;
+    let novos = it("mmIrCont", "🕒", "Continuar jogando") + it("mmFavs", "⭐", "Favoritos", `<i class="mmn-seta" aria-hidden="true">${MMN.favs ? "▾" : "▸"}</i>`);
+    if (MMN.favs) novos += `<div class="mmn-favs">${MM_FAV_OPCOES.filter(k => k === "jogar" || acoes[k]).map(k => { const on = favs.includes(k);
+      return `<button type="button" class="mmn-fav${on ? " on" : ""}" data-a="mmFav" data-k="${k}" aria-pressed="${on}"><span aria-hidden="true">${on ? "⭐" : "☆"}</span>${esc(MM_JOGOS[k].t)}</button>`; }).join("")}</div>`;
+    novos += it("mmInventario", "🎒", "Inventário");
+    if (typeof feiraHTML === "function") novos += it("mmTrocas", "🔁", "Trocas");
+    if (temAmg) novos += it("amigos", "💬", "Mensagens", nl ? `<i class="lb-badge">${nl}</i>` : "");
+    novos += it("loja", "🛍️", "Loja") + it("missoes", "🎯", "Missões");
+    const h = _menu3(), i = h.indexOf('<button type="button" class="mmn-it"');
+    return i < 0 ? h : h.slice(0, i) + novos + '<hr class="mmn-linha">' + h.slice(i);
+  }; }
+{ const _abrirMenu3 = abrirMenuMM; abrirMenuMM = function () { _abrirMenu3();
+    const box = document.querySelector(".mmn-box"); if (!box) return;
+    box.querySelectorAll('[data-a="mmFavs"], [data-a="mmFav"]').forEach(el => el.addEventListener("click", () => { MMN.aberto = true; }, true));
+  }; }
+{ const _lobby3 = lobbyNovo; lobbyNovo = function () {
+    _lobby3();
+    const sec = $("app").querySelector("section.lobby.mm"); if (!sec || sec.querySelector(".mm-surpresa")) return;
+    const novos = [], liga = root => root.querySelectorAll("[data-a]").forEach(el => novos.push(el));
+    const grade = sec.querySelector(".mm-grade");
+    if (grade) { const d = document.createElement("div"); d.innerHTML = mmCartao("surpresa"); const c = d.firstElementChild; c.dataset.a = "mmSurpresa"; c.classList.add("mm-surpresa"); grade.prepend(c); novos.push(c); }
+    const favs = favsDe(perfil()).filter(k => k === "jogar" || acoes[k]);
+    if (favs.length && grade) { const alvo = sec.querySelector('.mm-sec[aria-label="Continuar"]') || grade.closest(".mm-sec");
+      const d = document.createElement("div"); d.innerHTML = `<section class="mm-sec" aria-label="Favoritos"><h2 class="mm-h2">⭐ Favoritos</h2><div class="mm-linha">${favs.map(k => mmCartao(k)).join("")}</div></section>`;
+      const s = d.firstElementChild; alvo.before(s); liga(s); }
+    const nav = sec.querySelector(".mm-nav");
+    if (nav) {
+      ["estudio", "loja", "missoes"].forEach(a => { const b = nav.querySelector(`.mm-nv[data-a="${a}"]`); if (b) b.classList.add("mm-so-largo"); });
+      const b = document.createElement("button"); b.type = "button"; b.className = "mm-nv mm-so-cel mm-desc"; b.dataset.a = "mundos"; b.setAttribute("aria-label", "Descobrir mundos");
+      b.innerHTML = `<span aria-hidden="true">🌎</span><small>Descobrir</small>`;
+      const ini = nav.querySelector('.mm-nv[data-a="mmTopo"]:not(.mm-logo)'); if (ini) ini.after(b); else nav.append(b); novos.push(b);
+    }
+    novos.forEach(el => el.addEventListener("click", e => { const f = acoes[el.dataset.a]; if (f) f(el, e); }));
+  }; }
+/* Avatar: desfazer e refazer */
+AVT.desf = []; AVT.refaz = []; AVT.ult = null; AVT.quem = "";
+function avSnap(n) { const i = (G.inv || {})[n] || {}; return JSON.stringify([i.skin || null, i.rosto || null, i.pet || null, i.roupaUso || null, i.acessUso || null, i.personagem || null, G.fundo || null]); }
+function avAplicar(str) {
+  const n = perfil(), v = JSON.parse(str), inv = (G.inv[n] = G.inv[n] || { vidas: 0 });
+  ["skin", "rosto", "pet", "roupaUso", "acessUso", "personagem"].forEach((k, j) => { if (v[j] == null) delete inv[k]; else inv[k] = v[j]; });
+  if (v[6]) G.fundo = v[6];
+  AVT.ult = str; salvar(); bip(700, .04); render();
+}
+function avAnotar() {
+  const n = perfil(); if (AVT.quem !== n) { AVT.quem = n; AVT.desf = []; AVT.refaz = []; AVT.ult = null; }
+  const cur = avSnap(n);
+  if (AVT.ult != null && cur !== AVT.ult) { AVT.desf.push(AVT.ult); if (AVT.desf.length > 30) AVT.desf.shift(); AVT.refaz = []; }
+  AVT.ult = cur;
+}
+acoes.avDesfazer = () => { if (!AVT.desf.length) return; AVT.refaz.push(avSnap(perfil())); avAplicar(AVT.desf.pop()); };
+acoes.avRefazer = () => { if (!AVT.refaz.length) return; AVT.desf.push(avSnap(perfil())); avAplicar(AVT.refaz.pop()); };
+{ const _avEntra = acoes.avatar; acoes.avatar = function () { AVT.quem = ""; return _avEntra.apply(this, arguments); }; }
+{ const _telaAv3 = TELAS.avatar; TELAS.avatar = function () {
+    avAnotar();
+    const h = _telaAv3.apply(this, arguments);
+    return h.replace('<div class="av-dir">', `<div class="av-dir"><div class="av-ur">
+      <button type="button" class="lb-pill" data-a="avDesfazer" aria-label="Desfazer" ${AVT.desf.length ? "" : "disabled"}>↩️</button>
+      <button type="button" class="lb-pill" data-a="avRefazer" aria-label="Refazer" ${AVT.refaz.length ? "" : "disabled"}>↪️</button></div>`);
+  }; }
+(() => { const st = document.createElement("style"); st.textContent = `
+.mm-surpresa .mm-thumb{box-shadow:inset 0 0 0 3px rgba(255,255,255,.35)}
+.mm-surpresa .mm-ic{animation:mmDado 2.4s ease-in-out infinite}
+@keyframes mmDado{0%,70%,100%{transform:translate(-50%,-50%) rotate(0)}80%{transform:translate(-50%,-50%) rotate(-18deg) scale(1.1)}90%{transform:translate(-50%,-50%) rotate(18deg) scale(1.1)}}
+@media (prefers-reduced-motion:reduce){.mm-surpresa .mm-ic{animation:none}}
+.mmn-seta{margin-left:auto;font-style:normal;color:#8f99a8}
+.mmn-favs{display:flex;flex-direction:column;gap:2px;padding:0 0 4px 36px}
+.mmn-fav{display:flex;align-items:center;gap:8px;border:0;background:none;color:#cfd6e0;font:inherit;font-size:15px;font-weight:700;padding:7px 8px;border-radius:8px;cursor:pointer;text-align:left}
+.mmn-fav:hover,.mmn-fav:focus-visible{background:#262a33}.mmn-fav.on{color:#ffd23f}
+.av-ur{position:absolute;left:10px;top:10px;display:flex;gap:6px;z-index:2}
+.av-ur .lb-pill{min-height:40px;min-width:44px;font-size:18px;padding:0 8px}
+.av-ur .lb-pill:disabled{opacity:.35}
+.mm-so-cel{display:none!important}
+@media (max-width:560px){
+  .mm-so-largo{display:none!important}
+  .mm-so-cel{display:flex!important}
+  .mm-nav .mm-menu-bt{order:9}
+}`; document.head.appendChild(st); })();
 </script>
